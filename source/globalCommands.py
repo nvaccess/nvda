@@ -33,7 +33,6 @@ from speech import (
 	sayAll,
 	shortcutKeys,
 )
-from speech.speech import CHUNK_SEPARATOR
 from NVDAObjects import NVDAObject, NVDAObjectTextInfo
 import globalVars
 from logHandler import log, Logger
@@ -5585,44 +5584,103 @@ class GlobalCommands(ScriptableObject):
 
 	@script(
 		description=_(
-			# Translators: Description for the repeat last speech script
-			"Repeat the last spoken information. Pressing twice shows it in a browsable message.",
+			# Translators: Description for the command to repeat last speech
+			"Repeats the last spoken information. "
+			"Pressing twice shows it in a browseable window; if speech history is enabled, the whole history is shown instead.",
 		),
 		gesture="kb:NVDA+x",
 		category=SCRCAT_SPEECH,
 		speakOnDemand=True,
 	)
 	def script_repeatLastSpokenInformation(self, gesture: "inputCore.InputGesture") -> None:
-		lastSpeech = speech.speech._lastSpeech
-		if lastSpeech is None:
+		try:
+			currentItem = speech.history.speechHistoryBuffer.currentReviewItem()
+		except LookupError:
+			# Translators: Reported when calling command to read last spoken information or currently reviewed speech
+			# history item.
+			ui.message(_("Nothing to repeat"))
 			return
-		lastSpeechSeq, symbolLevel = lastSpeech
 		repeats = getLastScriptRepeatCount()
-		lastSpeechText = CHUNK_SEPARATOR.join(i for i in lastSpeechSeq if isinstance(i, str))
 		if repeats == 0:
-			speech.speak(lastSpeechSeq, symbolLevel=symbolLevel)
-			braille.handler.message(lastSpeechText)
+			with speech.history.speechHistoryBuffer.ignoreSpeech():
+				speech.speak(currentItem.seq, symbolLevel=currentItem.symbLevel)
+			braille.handler.message(currentItem.text)
 		elif repeats == 1:
-			# Translators: title for report last spoken information dialog.
-			title = _("Last spoken information")
-			ui.browseableMessage(lastSpeechText, title, copyButton=True, closeButton=True)
+			from html import escape
+
+			content = "<hr>".join(
+				f"<p>{escape(item.text).replace("\n", "<br>")}</p>" for item in speech.history.speechHistoryBuffer.items
+			)
+			if config.conf["coreSpeechHistory"]["enabled"]:
+				# Translators: title for report last spoken information dialog when speech history is enabled
+				title = _("Speech history")
+			else:
+				# Translators: title for report last spoken information dialog when speech history is disabled
+				title = _("Last spoken information")
+			ui.browseableMessage(content, title, isHtml=True, copyButton=True, closeButton=True)
+
+	@script(
+		# Translators: Description for the command to review previous speech history item
+		description=_("Review the previous item in speech history"),
+		category=SCRCAT_SPEECH,
+	)
+	def script_reviewPreviousItemInSpeechHistory(self, gesture: "inputCore.InputGesture") -> None:
+		if not config.conf["coreSpeechHistory"]["enabled"]:
+			# Translators: Reported when trying to review speech history
+			ui.message(
+				_(
+					"Speech history is disabled. To use it, enable it in the Privacy and Security category of NVDA Settings.",
+				),
+			)
+			return
+		with speech.history.speechHistoryBuffer.ignoreSpeech():
+			try:
+				item = speech.history.speechHistoryBuffer.reviewPrevious()
+			except LookupError:
+				# Translators: Reported when calling command to review speech history items
+				ui.message(_("No previous item"))
+				return
+			ui.message(item.text)
+
+	@script(
+		# Translators: Description for the command to review next speech history item
+		description=_("Review the next item in speech history"),
+		category=SCRCAT_SPEECH,
+	)
+	def script_reviewNextItemInSpeechHistory(self, gesture: "inputCore.InputGesture") -> None:
+		if not config.conf["coreSpeechHistory"]["enabled"]:
+			# Translators: Reported when trying to review speech history
+			ui.message(
+				_(
+					"Speech history is disabled. To use it, enable it in the Privacy and Security category of NVDA Settings.",
+				),
+			)
+			return
+		with speech.history.speechHistoryBuffer.ignoreSpeech():
+			try:
+				item = speech.history.speechHistoryBuffer.reviewNext()
+			except LookupError:
+				# Translators: Reported when calling command to review speech history items
+				ui.message(_("No next item"))
+				return
+			ui.message(item.text)
 
 	@script(
 		description=_(
-			# Translators: Input help mode message for the command to copy the last spoken information.
-			"Copies the last spoken information to the clipboard.",
+			# Translators: Description of the command to copy the last spoken information.
+			"Copy the last spoken information to the clipboard.",
 		),
 		gesture="kb:NVDA+control+x",
 		category=SCRCAT_SPEECH,
 	)
 	def script_copyLastSpokenInformation(self, gesture: "inputCore.InputGesture") -> None:
-		lastSpeech = speech.speech._lastSpeech
-		if lastSpeech is None:
-			# Translators: Reported when there is no last spoken information to copy.
+		try:
+			item = speech.history.speechHistoryBuffer.currentReviewItem()
+		except LookupError:
+			# Translators: Reported when calling command to review speech history items
 			ui.message(_("Nothing to copy"))
 			return
-		lastSpeechText = CHUNK_SEPARATOR.join(item for item in lastSpeech[0] if isinstance(item, str))
-		api.copyToClip(lastSpeechText, notify=True)
+		api.copyToClip(item.text, notify=True)
 
 
 #: The single global commands instance.
