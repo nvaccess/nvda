@@ -232,6 +232,15 @@ class UIATextInfo(textInfos.TextInfo):
 				textPosition = TextPosition.BASELINE
 		formatField["text-position"] = textPosition
 
+	def _getFormatFieldSmallCaps(
+		self,
+		fetch: Callable[[int], int],
+		formatField: textInfos.FormatField,
+	):
+		val = fetch(UIAHandler.UIA_CapStyleAttributeId)
+		if val != UIAHandler.handler.reservedNotSupportedValue:
+			formatField["smallCaps"] = val == 1
+
 	def _getFormatFieldStyle(self, fetch: Callable[[int], int], formatField: textInfos.FormatField):
 		val = fetch(UIAHandler.UIA_StyleNameAttributeId)
 		if val != UIAHandler.handler.reservedNotSupportedValue:
@@ -398,6 +407,8 @@ class UIATextInfo(textInfos.TextInfo):
 			if formatConfig["reportSuperscriptsAndSubscripts"]:
 				IDs.add(UIAHandler.UIA_IsSuperscriptAttributeId)
 				IDs.add(UIAHandler.UIA_IsSubscriptAttributeId)
+			if formatConfig["reportSmallCaps"]:
+				IDs.add(UIAHandler.UIA_CapStyleAttributeId)
 			if formatConfig["reportParagraphIndentation"]:
 				IDs.update(set(paragraphIndentIDs))
 			if formatConfig["reportAlignment"]:
@@ -430,6 +441,8 @@ class UIATextInfo(textInfos.TextInfo):
 			self._getFormatFieldFontAttributes(fetch, formatField)
 		if formatConfig["reportSuperscriptsAndSubscripts"]:
 			self._getFormatFieldSuperscriptsAndSubscripts(fetch, formatField)
+		if formatConfig["reportSmallCaps"]:
+			self._getFormatFieldSmallCaps(fetch, formatField)
 		if formatConfig["reportStyle"]:
 			self._getFormatFieldStyle(fetch, formatField)
 		if formatConfig["reportParagraphIndentation"]:
@@ -802,7 +815,29 @@ class UIATextInfo(textInfos.TextInfo):
 						parentRange,
 						UIAHandler.TextPatternRangeEndpoint_End,
 					)
-					clippedStart = startCmp > 0
+					if startCmp < 0:
+						if debug:
+							log.debug(
+								f"The start of the inner range is before the start of the outer range ({startCmp}). "
+								"This is likely a bug in the UIA implementation. "
+								"Comparing the endpoints of the range between both starts instead",
+							)
+						precedingRange = parentRange.clone()
+						precedingRange.MoveEndpointByRange(
+							UIAHandler.TextPatternRangeEndpoint_End,
+							textRange,
+							UIAHandler.TextPatternRangeEndpoint_Start,
+						)
+						clippedStart = (
+							precedingRange.CompareEndpoints(
+								UIAHandler.TextPatternRangeEndpoint_Start,
+								precedingRange,
+								UIAHandler.TextPatternRangeEndpoint_End,
+							)
+							< 0
+						)
+					else:
+						clippedStart = startCmp > 0
 					if endCmp == startCmp and endCmp > 0:
 						if debug:
 							log.debug(
@@ -1964,7 +1999,8 @@ class UIA(Window):
 		UIAHandler.UIA_DragIsGrabbedPropertyId,
 	}
 
-	_focusPrefetchUIAPropertyIDs = {  # noqa: RUF012
+	_focusPrefetchUIAPropertyIDs: typing.ClassVar[set[int]] = {
+		UIAHandler.UIA_NamePropertyId,
 		UIAHandler.UIA_FullDescriptionPropertyId,
 		UIAHandler.UIA_HelpTextPropertyId,
 		UIAHandler.UIA_AccessKeyPropertyId,
@@ -2554,6 +2590,11 @@ class UIA(Window):
 					speechPriority = speech.priorities.Spri.NOW
 				else:
 					speech.cancelSpeech()
+			elif notificationProcessing in (
+				UIAHandler.NotificationProcessing_ImportantAll,
+				UIAHandler.NotificationProcessing_ImportantCurrentThenMostRecent,
+			):
+				speechPriority = speech.priorities.Spri.NEXT
 			ui.message(displayString, speechPriority=speechPriority)
 
 	def event_UIA_dragDropEffect(self):
