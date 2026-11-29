@@ -95,12 +95,11 @@ def _addSection(sectionName: str, sectionSpec: dict[str, Any], isBaseOnly: bool 
 	:param isBaseOnly: Whether this section should only be in the base configuration, defaults to False.
 	"""
 	_customSections[sectionName] = {"spec": sectionSpec, "isBaseOnly": isBaseOnly}
-	if not globalVars.appArgs.disableAddons:
-		confspec[sectionName] = sectionSpec
-		if isBaseOnly:
-			from . import ConfigManager
+	confspec[sectionName] = sectionSpec
+	if isBaseOnly:
+		from . import ConfigManager
 
-			ConfigManager.BASE_ONLY_SECTIONS.add(sectionName)
+		ConfigManager.BASE_ONLY_SECTIONS.add(sectionName)
 
 
 def registerSection(
