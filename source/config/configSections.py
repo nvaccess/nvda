@@ -74,6 +74,12 @@ def _isValidSpec(spec: dict) -> bool:
 				return False
 			except ValidateError:
 				pass  # Syntax is valid; the empty value just failed the check.
+			try:
+				validator.get_default_value(value)
+			except KeyError:
+				pass  # Specs without defaults are allowed.
+			except (ValidateError, TypeError):
+				return False
 	return True
 
 def _addSection(sectionName: str, sectionSpec: dict[str, Any], isBaseOnly: bool = False):
