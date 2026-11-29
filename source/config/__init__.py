@@ -105,7 +105,6 @@ def __getattr__(attrName: str) -> Any:
 
 
 def initialize():
-	_loadCustomSections()
 	global conf
 	conf = ConfigManager()
 

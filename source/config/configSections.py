@@ -8,7 +8,6 @@ import yaml  # noqa: I001
 from configobj.validate import Validator,  VdtParamError, VdtUnknownCheckError, ValidateError
 from typing import Any
 
-import globalVars
 from .configSpec import confspec
 from .featureFlag import _transformSpec_AddFeatureFlagDefault, _validateConfig_featureFlag
 from logHandler import log
