@@ -99,8 +99,8 @@ def _addSection(sectionName: str, sectionSpec: dict[str, Any], isBaseOnly: bool 
 		confspec[sectionName] = sectionSpec
 		if isBaseOnly:
 			from . import ConfigManager
-			ConfigManager.BASE_ONLY_SECTIONS.add(sectionName)
 
+			ConfigManager.BASE_ONLY_SECTIONS.add(sectionName)
 
 
 def registerSection(
