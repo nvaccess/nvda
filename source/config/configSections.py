@@ -8,6 +8,7 @@ import yaml  # noqa: I001
 from configobj.validate import Validator,  VdtParamError, VdtUnknownCheckError, ValidateError
 from typing import Any
 
+import globalVars
 from .configSpec import confspec
 from .featureFlag import _transformSpec_AddFeatureFlagDefault, _validateConfig_featureFlag
 from logHandler import log
@@ -94,6 +95,8 @@ def _addSection(sectionName: str, sectionSpec: dict[str, Any], isBaseOnly: bool 
 	:param isBaseOnly: Whether this section should only be in the base configuration, defaults to False.
 	"""
 	_customSections[sectionName] = {"spec": sectionSpec, "isBaseOnly": isBaseOnly}
+	if globalVars.appArgs.disableAddons:
+		return
 	confspec[sectionName] = sectionSpec
 	if isBaseOnly:
 		from . import ConfigManager
