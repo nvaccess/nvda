@@ -1389,6 +1389,32 @@ class Config_loadCustomSections(unittest.TestCase):
 		self._callWithYamlData(data)
 		self.assertNotIn("mySection", _customSections)
 
+	def test_sectionWithInvalidSpec_skipped(self):
+		"""Sections with invalid specs are skipped with a debug warning."""
+		data = {"mySection": {"spec": {"key": "boolea(default=False)"}}}
+		with patch("builtins.open", mock_open()):  # noqa: SIM117
+			with patch("config.configSections.yaml.safe_load", return_value=data):
+				with patch("config.configSections.log.debugWarning") as mockLog:
+					_loadCustomSections()
+		mockLog.assert_called_once()
+		self.assertEqual(_customSections, {})
+
+	def test_sectionWithInvalidNestedValueInSpec_skipped(self):
+		"""Sections with invalid nested values in their specs are skipped with a debug warning."""
+		spec = {
+			"topKey": "string(default='top')",
+			"subA": {
+				"keyA1": "int(default=1)",
+			},
+		}
+		data = {"myNestedSection": {"spec": spec}}
+		with patch("builtins.open", mock_open()):  # noqa: SIM117
+			with patch("config.configSections.yaml.safe_load", return_value=data):
+				with patch("config.configSections.log.debugWarning") as mockLog:
+					_loadCustomSections()
+		mockLog.assert_called_once()
+		self.assertEqual(_customSections, {})
+
 	def test_validSection_addedToCustomSections(self):
 		"""A valid section is added to customSections with isBaseOnly defaulting to False."""
 		spec = {"myKey": "string(default='hello')"}
