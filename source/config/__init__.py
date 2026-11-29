@@ -105,8 +105,6 @@ def __getattr__(attrName: str) -> Any:
 
 
 def initialize():
-	if not globalVars.appArgs.disableAddons:
-		_loadCustomSections()
 	global conf
 	conf = ConfigManager()
 

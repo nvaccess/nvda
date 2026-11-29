@@ -8,7 +8,7 @@ import yaml  # noqa: I001
 from configobj.validate import Validator,  VdtParamError, VdtUnknownCheckError, ValidateError
 from typing import Any
 
-import globalVars  # noqa: I001
+import globalVars
 from .configSpec import confspec
 from logHandler import log
 from NVDAState import shouldWriteToDisk, WritePaths
@@ -88,12 +88,13 @@ def _addSection(sectionName: str, sectionSpec: dict[str, Any], isBaseOnly: bool 
 	:param sectionSpec: The configspec for the section to add.
 	:param isBaseOnly: Whether this section should only be in the base configuration, defaults to False.
 	"""
-	confspec[sectionName] = sectionSpec
 	_customSections[sectionName] = {"spec": sectionSpec, "isBaseOnly": isBaseOnly}
-	if isBaseOnly:
-		from . import ConfigManager
+	if not globalVars.appArgs.disableAddons:
+		confspec[sectionName] = sectionSpec
+		if isBaseOnly:
+			from . import ConfigManager
+			ConfigManager.BASE_ONLY_SECTIONS.add(sectionName)
 
-		ConfigManager.BASE_ONLY_SECTIONS.add(sectionName)
 
 
 def registerSection(
