@@ -19,9 +19,6 @@ _customSections: dict[str, dict[str, Any]] = {}
 
 def _loadCustomSections() -> None:
 	"""Add registered customSections to the configuration."""
-	if globalVars.appArgs.disableAddons:
-		return
-
 	path = WritePaths.nvdaCustomSectionsFile
 	try:
 		with open(path, encoding="utf-8") as _f:
