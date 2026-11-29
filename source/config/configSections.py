@@ -10,6 +10,7 @@ from typing import Any
 
 import globalVars
 from .configSpec import confspec
+from .featureFlag import _transformSpec_AddFeatureFlagDefault, _validateConfig_featureFlag
 from logHandler import log
 from NVDAState import shouldWriteToDisk, WritePaths
 
@@ -60,7 +61,12 @@ def _isValidSpec(spec: dict) -> bool:
 	:param spec: The spec dictionary to validate.
 	:return: True if the spec is valid, False otherwise.
 	"""
-	validator = Validator()
+	validator = Validator(
+		{
+			"featureFlag": _transformSpec_AddFeatureFlagDefault,
+			"_featureFlag": _validateConfig_featureFlag,
+		},
+	)
 	for value in spec.values():
 		if isinstance(value, dict):
 			if not _isValidSpec(value):
