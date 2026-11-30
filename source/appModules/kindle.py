@@ -1,303 +1,158 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2016-2021 NV Access Limited
-# This file is covered by the GNU General Public License.
-# See the file COPYING for more details.
+# Copyright (C) 2026 NV Access Limited, Marcos Rodriguez Ruiz
+# This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
+# For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
-from comtypes import COMError  # noqa: I001
-from comtypes.hresult import S_OK
-import appModuleHandler
-import speech
-import textUtils
-from speech import sayAll
-import api
-from scriptHandler import willSayAllResume, isScriptWaiting
+"""App module for Kindle for Windows.
+
+Both the legacy and the new Kindle app run as kindle.exe.
+Support for the legacy app is in :mod:`appModules._kindle`,
+which this module extends for the new app's UI Automation content.
+"""
+
+from collections.abc import Callable
+
+import braille
 import controlTypes
-from controlTypes import OutputReason
-import treeInterceptorHandler
-from cursorManager import ReviewCursorManager
-import browseMode
-from browseMode import BrowseModeDocumentTreeInterceptor
+import inputCore
+import mathPres
+import review
+import speech
 import textInfos
+import UIAHandler
+import vision
+from comtypes import GUID, COMError
+from controlTypes import OutputReason
+from NVDAObjects import NVDAObject
+from NVDAObjects.behaviors import EditableText, EditableTextWithAutoSelectDetection
+from NVDAObjects.UIA import UIA, UIATextInfo
 from speech.types import SpeechSequence
-from textInfos import DocumentWithPageTurns
-from NVDAObjects.IAccessible import IAccessible
-from globalCommands import SCRCAT_SYSTEMCARET
-from NVDAObjects.IAccessible.ia2TextMozilla import MozillaCompoundTextInfo
-from comInterfaces import IAccessible2Lib as IA2
-import winUser
-import mouseHandler
-from logHandler import log
-import ui
-import config
+from UIAHandler.browseMode import UIABrowseModeDocument
+from UIAHandler.constants import UIAutomationType
+from UIAHandler.customProps import CustomPropertyInfo
+from UIAHandler.types import IUIAutomationTextRangeT
+from UIAHandler.utils import UIATextRangeAttributeValueFetcher
+from utils._deprecate import MovedSymbol, handleDeprecations
+
+from ._kindle import AppModule as LegacyKindleAppModule
+
+# Deprecated in 2027.2.
+__getattr__ = handleDeprecations(
+	MovedSymbol("BookPageView", "appModules._kindle"),
+	MovedSymbol("BookPageViewTextInfo", "appModules._kindle"),
+	MovedSymbol("BookPageViewTreeInterceptor", "appModules._kindle"),
+	MovedSymbol("ElementsListDialog", "appModules._kindle"),
+	MovedSymbol("Math", "appModules._kindle"),
+	MovedSymbol("PageTurnFocusIgnorer", "appModules._kindle"),
+)
+"""Module level `__getattr__` used to preserve backward compatibility."""
+
+_MATHML_PROPERTY = CustomPropertyInfo(
+	guid=GUID("{175B9993-7F7A-42F4-88AA-1873624AA940}"),
+	programmaticName="Kindle.MathML",
+	uiaType=UIAutomationType.STRING,
+)
+
+_NOTE_LINK_ARIA_ROLE = "doc-noteref"
 
 
-class ElementsListDialog(browseMode.ElementsListDialog):
-	ELEMENT_TYPES = (
-		browseMode.ElementsListDialog.ELEMENT_TYPES[0],  # Links
-	)
+def _getMathMl(obj: UIA) -> str | None:
+	"""Get the MathML of a math element.
+
+	:param obj: The object to check.
+	:return: The MathML, or None if the object is not a math element.
+	"""
+	try:
+		if obj.UIAElement.cachedControlType != UIAHandler.UIA_GroupControlTypeId:
+			return None
+		mathMl = obj._getUIACacheablePropertyValue(_MATHML_PROPERTY.id)
+	except COMError:
+		return None
+	return mathMl if isinstance(mathMl, str) and mathMl else None
 
 
-class BookPageViewTreeInterceptor(
-	DocumentWithPageTurns,
-	ReviewCursorManager,
-	BrowseModeDocumentTreeInterceptor,
-):
-	ElementsListDialog = ElementsListDialog
-	TextInfo = treeInterceptorHandler.RootProxyTextInfo
-	pageChangeAlreadyHandled = False
+def _isNoteLink(obj: UIA) -> bool:
+	"""Check whether a link points to a footnote.
 
-	def turnPage(self, previous=False):
-		self.rootNVDAObject.turnPage(previous=previous)
-		# turnPage waits for a pageChange event before returning,
-		# but the pageChange event will still get fired.
-		# We need to know that we've already handled it.
-		self.pageChangeAlreadyHandled = True
-
-	def event_pageChange(self, obj, nextHandler):
-		if self.pageChangeAlreadyHandled:
-			# This page change has already been handled.
-			self.pageChangeAlreadyHandled = False
-			return
-		info = self.makeTextInfo(textInfos.POSITION_FIRST)
-		self.selection = info
-		if not self.rootNVDAObject.hasFocus:
-			# Don't report anything if the book area isn't focused.
-			return
-		info.expand(textInfos.UNIT_LINE)
-		speech.speakTextInfo(info, unit=textInfos.UNIT_LINE, reason=OutputReason.CARET)
-
-	def isAlive(self):
-		return winUser.isWindow(self.rootNVDAObject.windowHandle)
-
-	def __contains__(self, obj):
-		return obj == self.rootNVDAObject
-
-	def _getTableCellAt(self, tableID, startPos, destRow, destCol):
-		"""Override of documentBase.DocumentWithTableNavigation._getTableCellAt."""
-		# Locate the table in the object ancestry of the given document position.
-		obj = startPos.NVDAObjectAtStart
-		while not obj.table and obj != startPos.obj.rootNVDAObject:
-			obj = obj.parent
-		if not obj.table:
-			# No table could be found
-			raise LookupError
-		table = obj.table
-		try:
-			cell = table.IAccessibleTable2Object.cellAt(
-				destRow - 1,
-				destCol - 1,
-			).QueryInterface(IA2.IAccessible2)
-			cell = IAccessible(IAccessibleObject=cell, IAccessibleChildID=0)
-			# If the cell we fetched is marked as hidden, raise LookupError which will instruct calling code to try an adjacent cell instead.
-			if cell.IA2Attributes.get("hidden"):
-				raise LookupError("Found hidden cell")
-			# Return the position of the found cell
-			return self.makeTextInfo(cell)
-		except (COMError, RuntimeError):
-			# Any of the above calls could throw a COMError, and sometimes a RuntimeError.
-			# Treet this as the cell not existing.
-			raise LookupError
-
-	def _changePageScriptHelper(self, gesture, previous=False):
-		if isScriptWaiting():
-			return
-		try:
-			self.turnPage(previous=previous)
-		except RuntimeError:
-			return
-		info = self.makeTextInfo(textInfos.POSITION_FIRST)
-		self.selection = info
-		info.expand(textInfos.UNIT_LINE)
-		if not willSayAllResume(gesture):
-			speech.speakTextInfo(info, unit=textInfos.UNIT_LINE, reason=OutputReason.CARET)
-
-	def script_moveByPage_forward(self, gesture):
-		self._changePageScriptHelper(gesture)
-
-	script_moveByPage_forward.resumeSayAllMode = sayAll.CURSOR.CARET
-
-	def script_moveByPage_back(self, gesture):
-		self._changePageScriptHelper(gesture, previous=True)
-
-	script_moveByPage_back.resumeSayAllMode = sayAll.CURSOR.CARET
-
-	def _tabOverride(self, direction):
+	:param obj: The link to check.
+	:return: True if the link has the doc-noteref ARIA role.
+	"""
+	try:
+		ariaRole = obj._getUIACacheablePropertyValue(UIAHandler.UIA_AriaRolePropertyId)
+	except COMError:
 		return False
-
-	def script_showSelectionOptions(self, gesture):
-		fakeSel = self.selection
-		if fakeSel.isCollapsed:
-			# Double click to access the toolbar; e.g. for annotations.
-			try:
-				p = fakeSel.pointAtStart
-			except NotImplementedError:
-				log.debugWarning("Couldn't get point to click")
-				return
-			log.debug("Double clicking")
-			winUser.setCursorPos(p.x, p.y)
-			mouseHandler.doPrimaryClick()
-			mouseHandler.doPrimaryClick()
-			return
-
-		# The user makes a selection using browse mode virtual selection.
-		# Update the selection in Kindle.
-		# This will cause the options to appear.
-		fakeSel.innerTextInfo.updateSelection()
-		# The selection might have been adjusted to meet word boundaries,
-		# so retrieve and report the selection from Kindle.
-		# we can't just use self.makeTextInfo, as that will use our fake selection.
-		realSel = self.rootNVDAObject.makeTextInfo(textInfos.POSITION_SELECTION)
-		speech.speakTextSelected(realSel.text)
-		# Remove our virtual selection and move the caret to the active end.
-		fakeSel.innerTextInfo = realSel
-		fakeSel.collapse(end=not self._lastSelectionMovedStart)
-		self.selection = fakeSel
-
-	# Translators: Describes a command.
-	script_showSelectionOptions.__doc__ = _("Shows options related to selected text or text at the cursor")
-	script_showSelectionOptions.category = SCRCAT_SYSTEMCARET
-
-	__gestures = {  # noqa: RUF012
-		"kb:control+c": "showSelectionOptions",
-		"kb:applications": "showSelectionOptions",
-		"kb:shift+f10": "showSelectionOptions",
-	}
-
-	def _iterEmbeddedObjs(self, hypertext, startIndex, direction):
-		"""Recursively iterate through all embedded objects in a given direction starting at a given hyperlink index."""
-		log.debug("Starting at hyperlink index %d" % startIndex)  # noqa: UP031
-		for index in range(
-			startIndex,
-			hypertext.nHyperlinks if direction == "next" else -1,
-			1 if direction == "next" else -1,
-		):
-			hl = hypertext.hyperlink(index)
-			obj = IAccessible(IAccessibleObject=hl.QueryInterface(IA2.IAccessible2), IAccessibleChildID=0)
-			log.debug("Yielding object at index %d" % index)  # noqa: UP031
-			yield obj
-			try:
-				objHt = obj.iaHypertext
-			except:  # noqa: E722, S112
-				# This is a graphic, etc. which doesn't support text.
-				continue
-			log.debug("Object has hypertext. Recursing")
-			for subObj in self._iterEmbeddedObjs(  # noqa: UP028
-				objHt,
-				0 if direction == "next" else objHt.nHyperlinks - 1,
-				direction,
-			):
-				yield subObj
-
-	NODE_TYPES_TO_ROLES = {  # noqa: RUF012
-		"link": {controlTypes.Role.LINK, controlTypes.Role.FOOTNOTE},
-		"graphic": {controlTypes.Role.GRAPHIC},
-		"table": {controlTypes.Role.TABLE},
-	}
-
-	def _iterNodesByType(self, nodeType, direction="next", pos=None):
-		if not pos:
-			pos = self.makeTextInfo(
-				textInfos.POSITION_FIRST if direction == "next" else textInfos.POSITION_LAST,
-			)
-		obj = pos.innerTextInfo._startObj
-		if nodeType == "container":
-			while obj != self.rootNVDAObject:
-				if obj.role == controlTypes.Role.TABLE:
-					ti = self.makeTextInfo(obj)
-					yield browseMode.TextInfoQuickNavItem(nodeType, self, ti)
-					return
-				obj = obj.parent
-			return
-		roles = self.NODE_TYPES_TO_ROLES.get(nodeType)
-		if not roles:
-			raise NotImplementedError
-		# Find the first embedded object in the requested direction.
-		# Use the text, as enumerating IAccessibleHypertext means more cross-process calls.
-		offset = pos.innerTextInfo._start._startOffset
-		if direction == "next":
-			text = obj.IAccessibleTextObject.text(offset + 1, obj.IAccessibleTextObject.nCharacters)
-			embed = text.find(textUtils.OBJ_REPLACEMENT_CHAR)
-			if embed != -1:
-				embed += offset + 1
-		else:
-			if offset > 0:
-				text = obj.IAccessibleTextObject.text(0, offset)
-				embed = text.rfind(textUtils.OBJ_REPLACEMENT_CHAR)
-			else:
-				# We're at the start; we can't go back any further.
-				embed = -1
-		log.debug("%s embedded object from offset %d: %d" % (direction, offset, embed))  # noqa: UP031
-		hli = -1 if embed == -1 else obj.iaHypertext.hyperlinkIndex(embed)
-		while True:
-			if hli != -1:
-				for embObj in self._iterEmbeddedObjs(obj.iaHypertext, hli, direction):
-					if embObj.role in roles:
-						ti = self.makeTextInfo(embObj)
-						yield browseMode.TextInfoQuickNavItem(nodeType, self, ti)
-			# No more embedded objects here.
-			# We started in an embedded object, so continue in the parent.
-			if obj == self.rootNVDAObject:
-				log.debug("At root, stopping")
-				break  # Can't go any further.
-			log.debug("Continuing in parent")
-			# Get the index of the embedded object we just came from.
-			parent = obj.parent
-			if not getattr(parent, "IAccessibleTextObject", None):
-				obj = parent
-				continue
-			hl = obj.IAccessibleObject.QueryInterface(IA2.IAccessibleHyperlink)
-			offset = hl.startIndex
-			obj = parent
-			hli = obj.iaHypertext.hyperlinkIndex(offset)
-			# Continue the walk from the next embedded object.
-			hli += 1 if direction == "next" else -1
-
-	def script_find(self, gesture):
-		# Translators: Reported when a user tries to use a find command when it isn't supported.
-		ui.message(_("Not supported in this document"))
-
-	def script_findNext(self, gesture):
-		# Translators: Reported when a user tries to use a find command when it isn't supported.
-		ui.message(_("Not supported in this document"))
-
-	def script_findPrevious(self, gesture):
-		# Translators: Reported when a user tries to use a find command when it isn't supported.
-		ui.message(_("Not supported in this document"))
+	return isinstance(ariaRole, str) and _NOTE_LINK_ARIA_ROLE in ariaRole.lower().split()
 
 
-class BookPageViewTextInfo(MozillaCompoundTextInfo):
-	def _get_locationText(self):
-		curLocation = self.obj.IA2Attributes.get("kindle-first-visible-location-number")
-		maxLocation = self.obj.IA2Attributes.get("kindle-max-location-number")
-		pageNumber = self.obj.pageNumber
-		# Translators: A position in a Kindle book
-		# xgettext:no-python-format
-		text = _("{bookPercentage}%, location {curLocation} of {maxLocation}").format(
-			bookPercentage=int((float(curLocation) / float(maxLocation)) * 100),
-			curLocation=curLocation,
-			maxLocation=maxLocation,
+def _isHighlighted(textRange: IUIAutomationTextRangeT, ignoreMixedValues: bool) -> bool:
+	"""Check whether a text range is highlighted by the user.
+
+	:param textRange: The text range to check.
+	:param ignoreMixedValues: If True, annotations that are mixed across the range are ignored.
+	:return: True if the range has the highlighted annotation type.
+	"""
+	annotationTypes = UIATextRangeAttributeValueFetcher(textRange).getValue(
+		UIAHandler.UIA_AnnotationTypesAttributeId,
+		ignoreMixedValues=ignoreMixedValues,
+	)
+	if not isinstance(annotationTypes, tuple):
+		annotationTypes = (annotationTypes,)
+	return UIAHandler.AnnotationType_Highlighted in annotationTypes
+
+
+class KindleMath(UIA):
+	"""A math element, whose MathML is exposed through a custom UI Automation property."""
+
+	def _get_mathMl(self) -> str | None:
+		return _getMathMl(self)
+
+	def _get_role(self) -> controlTypes.Role:
+		return controlTypes.Role.MATH
+
+
+class KindleDocumentTextInfo(UIATextInfo):
+	"""Text info for the book content."""
+
+	def _getControlFieldForUIAObject(
+		self,
+		obj: UIA,
+		isEmbedded: bool = False,
+		startOfNode: bool = False,
+		endOfNode: bool = False,
+	) -> textInfos.ControlField:
+		field = super()._getControlFieldForUIAObject(
+			obj,
+			isEmbedded=isEmbedded,
+			startOfNode=startOfNode,
+			endOfNode=endOfNode,
 		)
-		if pageNumber:
-			# Translators: a page in a Kindle book
-			text += ", " + _("Page {pageNumber}").format(pageNumber=pageNumber)
-		return text
+		mathMl = _getMathMl(obj)
+		if mathMl:
+			field["role"] = controlTypes.Role.MATH
+			field["mathMl"] = mathMl
+			field["alwaysReportName"] = not mathPres.speechProvider
+		return field
 
-	def getTextWithFields(self, formatConfig: dict | None = None) -> textInfos.TextInfo.TextWithFieldsT:
-		if not formatConfig:
-			formatConfig = config.conf["documentFormatting"]
-		items = super().getTextWithFields(formatConfig=formatConfig)
-		for item in items:
-			if isinstance(item, textInfos.FieldCommand) and item.command == "formatChange":
-				if formatConfig["reportPage"]:
-					item.field["page-number"] = self.obj.pageNumber
-			elif (
-				isinstance(item, textInfos.FieldCommand)
-				and item.command == "controlStart"
-				and item.field.get("mathMl")
-			):
-				# We have MathML, so don't report alt text (if any) as content.
-				item.field.pop("content", None)
-		return items
+	def getMathMl(self, field: textInfos.ControlField) -> str:
+		mathMl = field.get("mathMl")
+		if not mathMl:
+			raise LookupError("No MathML")
+		return mathMl
+
+	def _getFormatFieldAtRange(
+		self,
+		textRange: IUIAutomationTextRangeT,
+		formatConfig: dict,
+		ignoreMixedValues: bool = False,
+	) -> textInfos.FormatField:
+		formatField = super()._getFormatFieldAtRange(
+			textRange,
+			formatConfig,
+			ignoreMixedValues=ignoreMixedValues,
+		)
+		if formatConfig["reportHighlight"] and _isHighlighted(textRange, ignoreMixedValues):
+			formatField.field["kindle-highlight"] = True
+		return formatField
 
 	def getFormatFieldSpeech(
 		self,
@@ -309,156 +164,111 @@ class BookPageViewTextInfo(MozillaCompoundTextInfo):
 		extraDetail: bool = False,
 		initialFormat: bool = False,
 	) -> SpeechSequence:
-		out: SpeechSequence = []
-		comment = attrs.get("kindle-user-note")
-		if comment:
-			# For now, we report this the same way we do comments.
-			attrs["comment"] = comment
-		highlight = attrs.get("kindle-highlight")
-		oldHighlight = attrsCache.get("kindle-highlight") if attrsCache is not None else None
-		if oldHighlight != highlight:
-			translation = (
-				# Translators: Reported when text is highlighted.
+		"""Report entering and leaving a user highlight, then the rest of the formatting."""
+		sequence: SpeechSequence = []
+		isHighlighted = attrs.get("kindle-highlight")
+		wasHighlighted = attrsCache.get("kindle-highlight") if attrsCache is not None else None
+		if wasHighlighted != isHighlighted:
+			sequence.append(
+				# Translators: Reported when text in a Kindle book is highlighted by the user.
 				_("highlight")
-				if highlight
-				# Translators: Reported when text is not highlighted.
-				else _("no highlight")
+				if isHighlighted
+				# Translators: Reported when text in a Kindle book is no longer highlighted by the user.
+				else _("no highlight"),
 			)
-			out.append(translation)
-		popular = attrs.get("kindle-popular-highlight-count")
-		oldPopular = attrsCache.get("kindle-popular-highlight-count") if attrsCache is not None else None
-		if oldPopular != popular:
-			translation = (
-				# Translators: Reported in Kindle when text has been identified as a popular highlight;
-				# i.e. it has been highlighted by several people.
-				# %s is replaced with the number of people who have highlighted this text.
-				_("%s highlighted") % popular
-				if popular
-				# Translators: Reported when moving out of a popular highlight.
-				else _("out of popular highlight")
-			)
-			out.append(translation)
-
-		superSpeech = super().getFormatFieldSpeech(
-			attrs,
-			attrsCache=attrsCache,
-			formatConfig=formatConfig,
-			reason=reason,
-			unit=unit,
-			extraDetail=extraDetail,
-			initialFormat=initialFormat,
+		sequence.extend(
+			super().getFormatFieldSpeech(
+				attrs,
+				attrsCache=attrsCache,
+				formatConfig=formatConfig,
+				reason=reason,
+				unit=unit,
+				extraDetail=extraDetail,
+				initialFormat=initialFormat,
+			),
 		)
-		out.extend(superSpeech)
-		textInfos._logBadSequenceTypes(out)
-		return out
-
-	def updateSelection(self):
-		# hack: For now, we need to do all selection on the root.
-		# This means only entire embedded objects can be selected.
-		if self._startObj == self.obj:
-			sel = self._start.copy()
-		else:
-			log.debug("Start object isn't root, getting embedding")
-			sel = self._getEmbedding(self._startObj)
-			assert sel.obj == self.obj
-		if self._endObj == self.obj:
-			end = self._end
-		else:
-			log.debug("End object isn't root, getting embedding")
-			end = self._getEmbedding(self._endObj)
-			assert end.obj == self.obj
-		sel.setEndPoint(end, "endToEnd")
-		log.debug("Setting selection to (%d, %d)" % (sel._startOffset, sel._endOffset))  # noqa: UP031
-		sel.updateSelection()
-
-	def _getControlFieldForObject(self, obj, ignoreEditableText=True):
-		field = super()._getControlFieldForObject(
-			obj,
-			ignoreEditableText=ignoreEditableText,
-		)
-		if field and field["role"] == controlTypes.Role.MATH:
-			try:
-				field["mathMl"] = obj.mathMl
-			except LookupError:
-				pass
-		return field
-
-	def getMathMl(self, field):
-		mathMl = field.get("mathMl")
-		if not mathMl:
-			raise LookupError("No mathml attribute")
-		return mathMl
+		return sequence
 
 
-class BookPageView(DocumentWithPageTurns, IAccessible):
-	"""Allows navigating page text content with the arrow keys."""
+class KindleBrowseModeDocument(UIABrowseModeDocument):
+	"""Browse mode for the book content."""
 
-	treeInterceptorClass = BookPageViewTreeInterceptor
-	TextInfo = BookPageViewTextInfo
+	def event_treeInterceptor_gainFocus(self) -> None:
+		"""Refresh the focus highlight, the review cursor and braille when focus enters the book.
 
-	def _get_pageNumber(self):
-		try:
-			first = self.IA2Attributes["kindle-first-visible-physical-page-label"]
-			last = self.IA2Attributes["kindle-last-visible-physical-page-label"]
-		except KeyError:
-			try:
-				first = self.IA2Attributes["kindle-first-visible-physical-page-number"]
-				last = self.IA2Attributes["kindle-last-visible-physical-page-number"]
-			except KeyError:
-				return None
-		if first != last:
-			return "%s to %s" % (first, last)  # noqa: UP031
-		else:
-			return first
+		Otherwise the focus highlight stays on the whole book until the caret first moves.
+		"""
+		super().event_treeInterceptor_gainFocus()
+		vision.handler.handleGainFocus(self.rootNVDAObject)
+		review.handleCaretMove(self)
+		braille.handler.handleCaretMove(self)
+		vision.handler.handleCaretMove(self)
 
-	def turnPage(self, previous=False):
-		if self.IAccessibleActionObject.doAction(1 if previous else 0) != S_OK:
-			raise RuntimeError("no more pages")
-		self.invalidateCache()
+	def _set_selection(self, info: textInfos.TextInfo, reason: OutputReason = OutputReason.CARET) -> None:
+		"""Set the selection, then report the selection that Kindle kept.
+
+		Kindle may clamp the selection to a smaller one than requested,
+		so the selection is read back after selecting.
+		"""
+		if not info.isCollapsed:
+			info.updateSelection()
+			keptSelection = self.makeTextInfo(textInfos.POSITION_SELECTION)
+			info.setEndPoint(keptSelection, "startToStart")
+			info.setEndPoint(keptSelection, "endToEnd")
+		super()._set_selection(info, reason=reason)
+
+	def event_UIA_activeTextPositionChanged(
+		self,
+		obj: NVDAObject,
+		nextHandler: Callable[[], None],
+		textRange: IUIAutomationTextRangeT | None = None,
+	) -> None:
+		"""Read the line at the new reading position, for example after a page turn or following a link.
+
+		This is the base implementation without its check that skips reading when the caret is already on that line.
+		"""
+		if not self.isReady:
+			self._initialScrollObj = obj
+			return nextHandler()
+		scrollInfo = self.makeTextInfo(textRange)
+		scrollInfo.collapse()
+		scrollInfo.expand(textInfos.UNIT_LINE)
+		speech.speakTextInfo(scrollInfo, reason=OutputReason.CARET)
+		scrollInfo.collapse()
+		self.selection = scrollInfo
+
+	def script_moveByPage_back(self, gesture: inputCore.InputGesture) -> None:
+		gesture.send()
+
+	def script_moveByPage_forward(self, gesture: inputCore.InputGesture) -> None:
+		gesture.send()
 
 
-class PageTurnFocusIgnorer(IAccessible):
-	def _get_shouldAllowIAccessibleFocusEvent(self):
-		# hack: When turning pages to a new section, Kindle  fires focus on the new section in the table of contents treeview.
-		# We must ignore this focus event as it is a hinderance to a screen reader user while reading the book.
-		focus = api.getFocusObject()
-		if isinstance(focus, BookPageView) and focus.hasFocus:
-			# The book area reports that it still has the focus, so this event is bogus.
-			return False
-		return super().shouldAllowIAccessibleFocusEvent
+class KindleUIADocument(UIA):
+	"""The book content document."""
+
+	treeInterceptorClass = KindleBrowseModeDocument
+	TextInfo = KindleDocumentTextInfo
 
 
-class Math(IAccessible):
-	def _get_mathMl(self):
-		mathMl = self.IA2Attributes.get("mathml")
-		if not mathMl:
-			raise LookupError
-		return mathMl
+class AppModule(LegacyKindleAppModule):
+	"""App module for both Kindle apps, adding support for the new app's UI Automation content."""
 
+	def chooseNVDAObjectOverlayClasses(self, obj: NVDAObject, clsList: list[type[NVDAObject]]) -> None:
+		"""Apply the book document and math classes to the new app's UI Automation objects."""
+		super().chooseNVDAObjectOverlayClasses(obj, clsList)
+		if not isinstance(obj, UIA):
+			return
+		if obj.role == controlTypes.Role.DOCUMENT:
+			for cls in (EditableTextWithAutoSelectDetection, EditableText):
+				if cls in clsList:
+					clsList.remove(cls)
+			clsList.insert(0, KindleUIADocument)
+		elif _getMathMl(obj):
+			clsList.insert(0, KindleMath)
 
-class AppModule(appModuleHandler.AppModule):
-	def chooseNVDAObjectOverlayClasses(self, obj, clsList):
-		if isinstance(obj, IAccessible):
-			clsList.insert(0, PageTurnFocusIgnorer)
-			if (
-				(
-					isinstance(obj.IAccessibleObject, IA2.IAccessible2)
-					and obj.IA2Attributes.get("class") == "KindleBookPageView"
-				)
-				# We must rely on .name in Kindle <= 1.19.
-				or (hasattr(obj, "IAccessibleTextObject") and obj.name == "Book Page View")
-			):
-				clsList.insert(0, BookPageView)
-			elif obj.role == controlTypes.Role.MATH:
-				clsList.insert(0, Math)
-		return clsList
-
-	def event_NVDAObject_init(self, obj):
-		if (
-			isinstance(obj, IAccessible)
-			and isinstance(obj.IAccessibleObject, IA2.IAccessible2)
-			and obj.role == controlTypes.Role.LINK
-		):
-			xRoles = obj.IA2Attributes.get("xml-roles", "").split(" ")
-			if "kindle-footnoteref" in xRoles:
-				obj.role = controlTypes.Role.FOOTNOTE
+	def event_NVDAObject_init(self, obj: NVDAObject) -> None:
+		"""Report links to footnotes in the new app as footnotes."""
+		super().event_NVDAObject_init(obj)
+		if isinstance(obj, UIA) and obj.role == controlTypes.Role.LINK and _isNoteLink(obj):
+			obj.role = controlTypes.Role.FOOTNOTE
