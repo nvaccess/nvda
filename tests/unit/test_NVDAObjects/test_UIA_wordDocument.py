@@ -52,7 +52,7 @@ def _makeCachedElement(properties: dict[int, object], **attributes) -> Mock:
 	return element
 
 
-def _commentProperties(commentInfo: "_CommentInfo") -> dict[int, object]:
+def _commentProperties(commentInfo: _CommentInfo) -> dict[int, object]:
 	"""The cached properties of a comment thread element holding the given comment."""
 	return {
 		UIAHandler.UIA_FullDescriptionPropertyId: commentInfo.comment,

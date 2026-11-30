@@ -590,7 +590,7 @@ class UIAHandler(COMObject):
 		if winVersion.getWinVer() >= winVersion.WIN11:
 			UIARemote.terminate()
 
-	def _registerGlobalEventHandlers(self, handler: "UIAHandler"):
+	def _registerGlobalEventHandlers(self, handler: UIAHandler):
 		self.clientObject.AddFocusChangedEventHandler(self.baseCacheRequest, handler)
 		if isinstance(self.clientObject, UIA.IUIAutomation6):
 			self.globalEventHandlerGroup = self.clientObject.CreateEventHandlerGroup()
@@ -640,7 +640,7 @@ class UIAHandler(COMObject):
 			)
 		self.addEventHandlerGroup(self.rootElement, self.globalEventHandlerGroup)
 
-	def _createLocalEventHandlerGroup(self, handler: "UIAHandler"):
+	def _createLocalEventHandlerGroup(self, handler: UIAHandler):
 		if isinstance(self.clientObject, UIA.IUIAutomation6):
 			self.localEventHandlerGroup = self.clientObject.CreateEventHandlerGroup()
 			self.localEventHandlerGroupWithTextChanges = self.clientObject.CreateEventHandlerGroup()
