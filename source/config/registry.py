@@ -3,11 +3,8 @@
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
 
-from enum import Enum, nonmember  # noqa: I001
 import winreg
-
-from winBindings.advapi32 import RegDeleteTree
-
+from enum import Enum, nonmember
 
 EASE_OF_ACCESS_APP_KEY_NAME = "nvda_nvda_v1"
 NVDA_ADDON_PROG_ID = "NVDA.Addon.1"
@@ -67,9 +64,7 @@ class _RegistryKeyX86(str, Enum):  # type: ignore[reportUnusedClass]
 def _deleteKeyAndSubkeys(key: int, subkey: str, access: int = 0) -> None:
 	"""Delete a registry key and all its subkeys using RegDeleteTree via winBindings.advapi32."""
 	with winreg.OpenKey(key, "", 0, winreg.KEY_WRITE | winreg.KEY_READ | access) as parent:
-		result = RegDeleteTree(
+		winreg.DeleteTree(
 			parent.handle,
 			subkey,
 		)
-	if result != 0:
-		raise OSError(result, f"RegDeleteTree failed for {subkey=}")
