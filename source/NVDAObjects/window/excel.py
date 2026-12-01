@@ -4,8 +4,7 @@
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
 
-from __future__ import annotations  # noqa: I001
-import abc
+import abc  # noqa: I001
 import ctypes
 import enum
 from winBindings import user32

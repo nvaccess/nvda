@@ -6,8 +6,7 @@
 
 """Support for UI Automation (UIA) controls."""
 
-from __future__ import annotations  # noqa: I001
-import typing
+import typing  # noqa: I001
 from typing import (  # noqa: UP035
 	List,  # noqa: F401
 	Optional,  # noqa: F401

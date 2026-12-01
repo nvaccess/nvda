@@ -7,9 +7,7 @@
 used, however for more advanced requirements these utilities can be used directly.
 """
 
-# "annotations" Needed to reference BoundMethodWeakref in one of the init params of itself.
-from __future__ import annotations  # noqa: I001
-import weakref
+import weakref  # noqa: I001
 import inspect
 from typing import (
 	Generic,

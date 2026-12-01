@@ -3,8 +3,7 @@
 # See the file COPYING for more details.
 # Copyright (C) 2023-2024 NV Access Limited
 
-from __future__ import annotations  # noqa: I001
-import contextlib
+import contextlib  # noqa: I001
 from typing import (
 	Any,
 )
