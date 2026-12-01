@@ -24,7 +24,7 @@ from baseObject import AutoPropertyObject
 from locationHelper import RectLTWH
 from NVDAObjects import NVDAObject
 
-onRecognizeResultCallbackT = Callable["RecognitionResult | Exception", None]
+onRecognizeResultCallbackT = Callable[["RecognitionResult | Exception"], None]
 
 
 class BaseContentRecogTextInfo(cursorManager._ReviewCursorManagerTextInfo):
