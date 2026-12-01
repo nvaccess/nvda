@@ -5,7 +5,7 @@
 
 
 import yaml  # noqa: I001
-from configobj.validate import Validator,  VdtParamError, VdtUnknownCheckError, ValidateError
+from configobj.validate import Validator, VdtParamError, VdtUnknownCheckError, ValidateError
 from typing import Any
 
 import globalVars
@@ -55,6 +55,7 @@ def _loadCustomSections() -> None:
 		isBaseOnly = bool(entry.get("isBaseOnly", False))
 		_addSection(name, entry["spec"], isBaseOnly)
 
+
 def _isValidSpec(spec: dict) -> bool:
 	"""Check if the given spec is valid.
 
@@ -87,6 +88,7 @@ def _isValidSpec(spec: dict) -> bool:
 			except (ValidateError, TypeError):
 				return False
 	return True
+
 
 def _addSection(sectionName: str, sectionSpec: dict[str, Any], isBaseOnly: bool = False):
 	"""Add a section to the configuration.
