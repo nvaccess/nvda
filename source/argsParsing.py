@@ -35,7 +35,9 @@ class NoConsoleOptionParser(argparse.ArgumentParser):
 	_diagnosticArgs: Sequence[str] | None = None
 
 	def parse_known_args(
-		self, args: Sequence[str] | None = None, namespace: argparse.Namespace | None = None
+		self,
+		args: Sequence[str] | None = None,
+		namespace: argparse.Namespace | None = None,
 	):
 		self._diagnosticArgs = args
 		return super().parse_known_args(args, namespace)

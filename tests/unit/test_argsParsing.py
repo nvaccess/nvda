@@ -209,7 +209,8 @@ class TestNoConsoleOptionParserError(unittest.TestCase):
 				messageBox.assert_called_once()
 				self.assertIn("error:", messageBox.call_args.args[1])
 				self.assertEqual(
-					"The error has been saved to" in messageBox.call_args.args[1], allowDiagnostics
+					"The error has been saved to" in messageBox.call_args.args[1],
+					allowDiagnostics,
 				)
 
 	def test_errorSuppressesDiagnosticsWhenDesktopCheckFails(self):
