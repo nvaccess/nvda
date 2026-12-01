@@ -321,7 +321,7 @@ def internal_keyDownEvent(vkCode: int, scanCode: int, extended: bool, injected: 
 		log.error("internal_keyDownEvent", exc_info=True)  # noqa: G201
 	finally:
 		if _watchdogObserver.isAttemptingRecovery:
-			return True  # noqa: B012
+			return True  # noqa: B012  # pyright: ignore
 		# #6017: handle typed characters in Win10 RS2 and above where we can't detect typed characters in-process
 		# This code must be in the 'finally' block as code above returns in several places yet we still want to execute this particular code.
 		focus = api.getFocusObject()
