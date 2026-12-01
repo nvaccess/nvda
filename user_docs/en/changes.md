@@ -18,6 +18,7 @@ Currently this setting is only supported in Microsoft Word. (#20922, @burrm)
 * While installing or updating NVDA, the progress dialog now reports the actual progress, the current step and the estimated remaining time, following the progress bar output settings. (#2313, @LeonarddeR)
 * The "Maximum number of characters on one line" browse mode setting can now be set from 0 to 1000 characters, instead of 10 to 250. (#20478, @think-tank0)
   * Setting it to 0 means lines are no longer split by length.
+* In speech, mathematical signs, units and the ruble sign such as `%`, `+`, `=`, `/` and `°` are now passed to the synthesizer when the symbol level is too low to speak their names, so that the synthesizer can read "3.5%", "2 + 2 = 4" or "20 °C" in context instead of receiving "3.5", "2 2 4" or "20 C". (#21247, @gtubolcev)
 
 ### Bug Fixes
 

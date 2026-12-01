@@ -51,11 +51,12 @@ $	dollar	all	norep
 €	euro	all	norep
 ¢	cents	all	norep
 ¥	yen	all	norep
+₽	ruble	all	norep
 ₹	rupee	some	norep
 ƒ	florin	all	norep
 ¤	currency sign	all	norep
-%	percent	some
-‰	per mille	some
+%	percent	some	norep
+‰	per mille	some	norep
 &	and	some
 '	tick	all
 (	left paren	most	always
@@ -67,7 +68,7 @@ $	dollar	all	norep
 -	dash	most	always
 .	dot	some
 ．	fullwidth full stop	some
-/	slash	some
+/	slash	some	norep
 :	colon	most	norep
 ：	fullwidth colon	most	norep
 ;	semi	most
@@ -132,7 +133,7 @@ _	line	most
 ♦	black diamond	some
 ◆	black diamond	some
 §	section	all
-°	degrees	some
+°	degrees	some	norep
 «	double left pointing angle bracket	most	always
 »	double right pointing angle bracket	most	always
 µ	micro	some
@@ -193,16 +194,16 @@ _	line	most
 ♬ 	beamed sixteenth notes	some
 
 #Arithmetic operators
-+	plus	some
-−	minus	some
-×	times	some
++	plus	some	norep
+−	minus	some	norep
+×	times	some	norep
 ⋅	times	some
 ⨯	times	none
 ∕	divided by	some
 ⁄	divided by	some
-÷	divide by	some
+÷	divide by	some	norep
 ∓	minus or plus	some
-±	plus or Minus	some
+±	plus or Minus	some	norep
 
 #Set operations
 ∖	set minus	none
@@ -225,7 +226,7 @@ _	line	most
 ⊌	multiset	none
 
 #Equality signs
-=	equals	some
+=	equals	some	norep
 ≃	asymptotically equal to	none
 ≄	not asymptotically equal to	none
 ≅	approximately equal to	none
@@ -247,8 +248,8 @@ _	line	most
 ≟	questioned equal to	none
 
 #comparison signs
-<	less	some
->	greater	some
+<	less	some	norep
+>	greater	some	norep
 ≤	less-than or equal to	none
 ≦	less-than or equal to	none
 ≪	much smaller than	none
