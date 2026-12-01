@@ -92,8 +92,8 @@ def new__getattr__(self, name):
 
 	try:
 		return comtypes.client.lazybind.Dispatch.__getattr__orig(self, name)
-	except (NameError, AttributeError):
-		return getattr(comtypes.client.dynamic._Dispatch(self._comobj), name)
+	except NameError, AttributeError:
+		return getattr(comtypes.client.dynamic._Dispatch(self._comobj), name)  # pyright: ignore[reportPrivateImportUsage]
 
 
 def lazybind_dynamic_to_basic() -> None:
@@ -109,7 +109,7 @@ def lazybind_dynamic_to_basic() -> None:
 def new__call__(self, *args, **kwargs):
 	import comtypes.client
 
-	return comtypes.client.dynamic.MethodCaller(0, self)(*args, **kwargs)
+	return comtypes.client.dynamic.MethodCaller(0, self)(*args, **kwargs)  # pyright: ignore[reportPrivateImportUsage]
 
 
 def support_invoke_zero() -> None:
@@ -117,7 +117,7 @@ def support_invoke_zero() -> None:
 	# to support invoke 0 (calling the actual IDispatch object itself)
 	import comtypes.client
 
-	comtypes.client.dynamic._Dispatch.__call__ = new__call__
+	comtypes.client.dynamic._Dispatch.__call__ = new__call__  # pyright: ignore[reportPrivateImportUsage]
 
 
 def newCpbDel(self):
@@ -179,7 +179,7 @@ def newGetTypeInfo(self, index, lcid=0):
 
 	res = IDispatch._GetTypeInfo_orig(self, index, lcid)
 	if not res:
-		from comtypes import COMError
+		from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 		from comtypes.hresult import E_NOTIMPL
 
 		raise COMError(E_NOTIMPL, None, None)
@@ -196,7 +196,7 @@ def replace_idispatch_getTypeInfo() -> None:
 
 
 def _check_version(actual, tlib_cached_mtime=None):
-	from comtypes.tools.codegenerator import version as required
+	from comtypes.tools.codegenerator import version as required  # pyright: ignore[reportPrivateImportUsage]
 
 	if actual != required:
 		raise ImportError("Wrong version")

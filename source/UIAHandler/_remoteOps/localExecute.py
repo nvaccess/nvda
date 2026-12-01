@@ -6,7 +6,7 @@
 from __future__ import annotations  # noqa: I001
 from typing import cast
 from dataclasses import dataclass
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 from . import lowLevel
 from UIAHandler import UIA
 from . import builder

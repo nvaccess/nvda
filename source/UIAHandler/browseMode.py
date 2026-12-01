@@ -5,7 +5,7 @@
 
 from typing import Optional  # noqa: I001
 from ctypes import byref
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 from comtypes.automation import VARIANT, VT_EMPTY
 
 import array

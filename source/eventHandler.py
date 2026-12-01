@@ -5,7 +5,7 @@
 
 import threading  # noqa: I001
 import typing
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 
 import garbageHandler
 import queueHandler

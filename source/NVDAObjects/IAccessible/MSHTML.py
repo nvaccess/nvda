@@ -4,7 +4,7 @@
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
 
-from comtypes import COMError  # noqa: I001
+from comtypes import COMError  # noqa: I001  # pyright: ignore[reportPrivateImportUsage]
 import comtypes.client
 import comtypes.automation
 from comtypes import IServiceProvider
@@ -190,7 +190,7 @@ def HTMLNodeFromIAccessible(IAccessibleObject):
 		if not i:
 			# QueryService should fail if IHTMLElement is not supported, but some applications misbehave and return a null COM pointer.
 			raise NotImplementedError
-		return comtypes.client.dynamic.Dispatch(i)
+		return comtypes.client.dynamic.Dispatch(i)  # pyright: ignore[reportPrivateImportUsage]
 	except COMError:
 		raise NotImplementedError
 
@@ -266,7 +266,7 @@ class MSHTMLTextInfo(textInfos.TextInfo):
 			return
 		parentRect = parent.getBoundingClientRect()
 		# This can be simplified when comtypes is fixed
-		lineTop = comtypes.client.dynamic._Dispatch(textRange._comobj).offsetTop
+		lineTop = comtypes.client.dynamic._Dispatch(textRange._comobj).offsetTop  # pyright: ignore[reportPrivateImportUsage]
 		lineLeft = parentRect.left + parent.clientLeft
 		# editable documents have a different right most boundary to <textarea> elements.
 		if self.obj.HTMLNode.document.body.isContentEditable:

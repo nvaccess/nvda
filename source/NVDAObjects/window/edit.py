@@ -4,7 +4,7 @@
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 import ctypes  # noqa: I001
-from comtypes import BSTR, COMError
+from comtypes import BSTR, COMError  # pyright: ignore[reportPrivateImportUsage]
 import colors
 import eventHandler
 import comInterfaces.tom

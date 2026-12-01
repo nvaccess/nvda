@@ -13,7 +13,7 @@ from collections.abc import Generator
 
 from comtypes.automation import IEnumVARIANT, VARIANT
 from comtypes import (
-	COMError,
+	COMError,  # pyright: ignore[reportPrivateImportUsage]
 	IServiceProvider,
 	GUID,
 	IUnknown,
@@ -1667,7 +1667,7 @@ class IAccessible(Window):
 		if isinstance(sel, int) and sel != 0:
 			return 1
 		# accSelection can return IDispatch for a single selected child object
-		if isinstance(sel, comtypes.client.dynamic._Dispatch):
+		if isinstance(sel, comtypes.client.dynamic._Dispatch):  # pyright: ignore[reportPrivateImportUsage]
 			return 1
 		enumObj = sel.QueryInterface(IEnumVARIANT)
 		if not enumObj:

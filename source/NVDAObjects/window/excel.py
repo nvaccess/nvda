@@ -16,7 +16,7 @@ from typing import Any
 from collections.abc import Callable
 import warnings
 
-from comtypes import COMError, BSTR
+from comtypes import COMError, BSTR  # pyright: ignore[reportPrivateImportUsage]
 import comtypes.automation
 import inputCore
 import wx

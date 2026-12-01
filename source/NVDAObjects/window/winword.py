@@ -12,7 +12,7 @@ from typing import (
 	TYPE_CHECKING,
 )
 from collections.abc import Generator
-from comtypes import COMError, GUID, BSTR
+from comtypes import COMError, GUID, BSTR  # pyright: ignore[reportPrivateImportUsage]
 import comtypes.client
 import comtypes.automation
 import colorsys
@@ -636,8 +636,8 @@ class WordDocumentSpellingErrorQuickNavItem(WordDocumentCollectionQuickNavItem):
 class WordDocumentReferenceQuickNavItem(WordDocumentCollectionQuickNavItem):
 	def rangeFromCollectionItem(
 		self,
-		item: comtypes.client.lazybind.Dispatch,
-	) -> comtypes.client.lazybind.Dispatch:
+		item: comtypes.client.lazybind.Dispatch,  # pyright: ignore[reportPrivateImportUsage]
+	) -> comtypes.client.lazybind.Dispatch:  # pyright: ignore[reportPrivateImportUsage]
 		return item.reference
 
 
@@ -786,8 +786,8 @@ class FootnoteWinWordCollectionQuicknavIterator(WinWordCollectionQuicknavIterato
 
 	def collectionFromRange(
 		self,
-		rangeObj: comtypes.client.lazybind.Dispatch,
-	) -> comtypes.client.lazybind.Dispatch:
+		rangeObj: comtypes.client.lazybind.Dispatch,  # pyright: ignore[reportPrivateImportUsage]
+	) -> comtypes.client.lazybind.Dispatch:  # pyright: ignore[reportPrivateImportUsage]
 		return rangeObj.footnotes
 
 
@@ -956,7 +956,7 @@ class WordDocumentTextInfo(textInfos.TextInfo):
 			braille.handler.handleCaretMove(self)
 			return
 
-	def _getLinkAtCaretPosition(self) -> comtypes.client.lazybind.Dispatch | None:
+	def _getLinkAtCaretPosition(self) -> comtypes.client.lazybind.Dispatch | None:  # pyright: ignore[reportPrivateImportUsage]
 		# It is necessary to expand to word to get a link as the link's first character is never actually in the link!
 		tempRange = self._rangeObj.duplicate
 		tempRange.expand(wdWord)
@@ -965,7 +965,7 @@ class WordDocumentTextInfo(textInfos.TextInfo):
 			return links[1]
 		return None
 
-	def _getShapeAtCaretPosition(self) -> comtypes.client.lazybind.Dispatch | None:
+	def _getShapeAtCaretPosition(self) -> comtypes.client.lazybind.Dispatch | None:  # pyright: ignore[reportPrivateImportUsage]
 		# It is necessary to expand to word to get a shape as the link's first character is never actually in the link!
 		tempRange = self._rangeObj.duplicate
 		tempRange.expand(wdWord)
@@ -1719,7 +1719,7 @@ class WordDocument(Window, EditableTextBase):
 					exc_info=True,
 				)
 				return None
-			self._WinwordWindowObject = comtypes.client.dynamic.Dispatch(pDispatch)
+			self._WinwordWindowObject = comtypes.client.dynamic.Dispatch(pDispatch)  # pyright: ignore[reportPrivateImportUsage]
 		return self._WinwordWindowObject
 
 	def _get_WinwordDocumentObject(self):

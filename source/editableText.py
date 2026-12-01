@@ -24,7 +24,7 @@ import textInfos
 import controlTypes
 from inputCore import InputGesture
 from logHandler import log
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 
 
 class EditableText(TextContainerObject, ScriptableObject):

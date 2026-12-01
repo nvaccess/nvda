@@ -14,7 +14,7 @@ import textInfos
 import textUtils
 import UIAHandler
 
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 from diffHandler import prefer_difflib
 from logHandler import log
 from UIAHandler.utils import _getConhostAPILevel

@@ -24,7 +24,7 @@ from ctypes import (
 from comtypes import (
 	GUID,
 	IUnknown,
-	COMError,
+	COMError,  # pyright: ignore[reportPrivateImportUsage]
 )
 import enum
 from UIAHandler import UIA
