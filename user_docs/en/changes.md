@@ -102,7 +102,7 @@ Skype for Business remains supported. (#19781, @josephsl)
 * When creating a portable copy, a destination with a drive letter but no backslash after it, such as `D:`, now shows an error that explains the backslash is needed, and the example drive in the error message is now `C:\`. (#20159, @Shimmy0530)
 * Ensure the Input Gestures dialog is still accessible even if a new Input Gesture is not added. (#21058, @theshippeys)
 * Switching configuration profiles no longer overwrites synthesizer, braille display or vision enhancement settings in the new profile, including when profiles use different audio output devices. (#21162, #20292, @cary-rowen)
-* The `--log-level` command line option now accepts level names such as `info` or `debug` in addition to numbers, and command line argument errors are now written to `%TEMP%\nvda-cli-error.log` so unattended launches can be diagnosed. (#20968, @chrisnestrud)
+* The `--log-level` command line option now accepts level names such as `info` or `debug` in addition to numbers, and additional diagnostics for command line argument errors can now be written to `%TEMP%\nvda-cli-error.log` so unattended launches can be diagnosed. (#20968, @chrisnestrud)
 
 #### Performance
 

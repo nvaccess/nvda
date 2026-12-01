@@ -14,6 +14,9 @@ import unittest
 from unittest import mock
 
 import argsParsing
+import globalVars
+import NVDAState
+import systemUtils
 from argsParsing import logLevelFromString
 from config.configFlags import LoggingLevel
 
@@ -154,3 +157,144 @@ class TestNoConsoleOptionParserError(unittest.TestCase):
 					"Command-line Argument Error",
 					argsParsing.winUser.MB_ICONERROR,
 				)
+
+	def test_errorDiagnosticsRespectStartupPolicy(self):
+		invalid = "--log-level=invalid"
+		cases = (
+			("secure before", ["--secure", invalid], False, False, False, "Default", False, False),
+			("secure after", [invalid, "--secure"], False, False, False, "Default", False, False),
+			("short secure before", ["-s", invalid], False, False, False, "Default", False, False),
+			("short secure after", [invalid, "-s"], False, False, False, "Default", False, False),
+			("combined short flags", [invalid, "-ms"], False, False, False, "Default", False, False),
+			("launcher before", ["--launcher", invalid], False, False, False, "Default", False, False),
+			("launcher after", [invalid, "--launcher"], False, False, False, "Default", False, False),
+			("initialized secure", [invalid], True, False, False, "Default", False, False),
+			("initialized launcher", [invalid], False, True, False, "Default", False, False),
+			("forced secure", [invalid], False, False, True, "Default", False, False),
+			("secure desktop", [invalid], False, False, False, "Winlogon", False, False),
+			("service debugging", [invalid], False, False, False, "Winlogon", True, True),
+			("forced overrides debugging", [invalid], False, False, True, "Winlogon", True, False),
+			(
+				"flag as option value",
+				["--config-path=--secure", invalid],
+				False,
+				False,
+				False,
+				"Default",
+				False,
+				True,
+			),
+			("ordinary launch", [invalid], False, False, False, "Default", False, True),
+		)
+		for name, argv, secure, launcher, forced, desktop, serviceDebug, allowDiagnostics in cases:
+			with self.subTest(name=name), tempfile.TemporaryDirectory() as tmpDir:
+				parser = argsParsing._createNVDAArgParser()
+				stderr = io.StringIO()
+				with (
+					mock.patch.object(argsParsing.tempfile, "gettempdir", return_value=tmpDir),
+					mock.patch.object(argsParsing.sys, "argv", ["nvda"]),
+					mock.patch.object(globalVars.appArgs, "secure", secure),
+					mock.patch.object(globalVars.appArgs, "launcher", launcher),
+					mock.patch.object(NVDAState, "_forceSecureModeEnabled", return_value=forced),
+					mock.patch.object(NVDAState, "_serviceDebugEnabled", return_value=serviceDebug),
+					mock.patch.object(systemUtils, "_getDesktopName", return_value=desktop),
+					mock.patch.object(argsParsing.winUser, "MessageBox") as messageBox,
+					contextlib.redirect_stderr(stderr),
+					self.assertRaises(SystemExit) as cm,
+				):
+					parser.parse_known_args(argv)
+				self.assertEqual(cm.exception.code, 2)
+				self.assertEqual(os.path.exists(os.path.join(tmpDir, "nvda-cli-error.log")), allowDiagnostics)
+				self.assertEqual(bool(stderr.getvalue()), allowDiagnostics)
+				messageBox.assert_called_once()
+				self.assertIn("error:", messageBox.call_args.args[1])
+				self.assertEqual(
+					"The error has been saved to" in messageBox.call_args.args[1], allowDiagnostics
+				)
+
+	def test_errorSuppressesDiagnosticsWhenDesktopCheckFails(self):
+		parser = argsParsing._createNVDAArgParser()
+		stderr = io.StringIO()
+		with tempfile.TemporaryDirectory() as tmpDir:
+			with (
+				mock.patch.object(argsParsing.tempfile, "gettempdir", return_value=tmpDir),
+				mock.patch.object(NVDAState, "_forceSecureModeEnabled", return_value=False),
+				mock.patch.object(systemUtils, "_getDesktopName", side_effect=OSError),
+				mock.patch.object(argsParsing.winUser, "MessageBox") as messageBox,
+				contextlib.redirect_stderr(stderr),
+				self.assertRaises(SystemExit) as cm,
+			):
+				parser.parse_known_args(["--log-level=invalid"])
+			self.assertEqual(cm.exception.code, 2)
+			self.assertFalse(os.path.exists(os.path.join(tmpDir, "nvda-cli-error.log")))
+			self.assertEqual(stderr.getvalue(), "")
+			messageBox.assert_called_once()
+
+	def test_errorRecordsUnencodableText(self):
+		parser = argsParsing.NoConsoleOptionParser(prog="nvda")
+		message = "invalid argument: " + chr(0xD800)
+		with tempfile.TemporaryDirectory() as tmpDir:
+			with (
+				mock.patch.object(argsParsing.tempfile, "gettempdir", return_value=tmpDir),
+				mock.patch.object(argsParsing.winUser, "MessageBox") as messageBox,
+				contextlib.redirect_stderr(io.StringIO()),
+				self.assertRaises(SystemExit) as cm,
+			):
+				parser.error(message)
+			self.assertEqual(cm.exception.code, 2)
+			with open(os.path.join(tmpDir, "nvda-cli-error.log"), encoding="utf-8") as f:
+				recorded = f.read()
+			self.assertIn(r"invalid argument: \ud800", recorded)
+			messageBox.assert_called_once()
+			self.assertIn(message, messageBox.call_args.args[1])
+
+	def test_errorRespectsNoLogging(self):
+		invalid = "--log-level=invalid"
+		cases = (
+			(["--no-logging", invalid], False),
+			([invalid, "--no-logging"], False),
+			([invalid, "--no-logging", "--debug-logging"], False),
+			([invalid, "--no-logging", "--log-level=debug"], False),
+			([invalid], True),
+		)
+		for argv, initializedNoLogging in cases:
+			with (
+				self.subTest(argv=argv, initialized=initializedNoLogging),
+				tempfile.TemporaryDirectory() as tmpDir,
+			):
+				stderr = io.StringIO()
+				with (
+					mock.patch.object(argsParsing.tempfile, "gettempdir", return_value=tmpDir),
+					mock.patch.object(globalVars.appArgs, "noLogging", initializedNoLogging),
+					mock.patch.object(NVDAState, "_forceSecureModeEnabled", return_value=False),
+					mock.patch.object(systemUtils, "_getDesktopName", return_value="Default"),
+					mock.patch.object(argsParsing.winUser, "MessageBox") as messageBox,
+					contextlib.redirect_stderr(stderr),
+					self.assertRaises(SystemExit) as cm,
+				):
+					argsParsing._createNVDAArgParser().parse_known_args(argv)
+				self.assertEqual(cm.exception.code, 2)
+				self.assertFalse(os.path.exists(os.path.join(tmpDir, "nvda-cli-error.log")))
+				self.assertEqual(stderr.getvalue(), "")
+				messageBox.assert_called_once()
+				self.assertIn("error:", messageBox.call_args.args[1])
+				self.assertNotIn("The error has been saved to", messageBox.call_args.args[1])
+
+	def test_errorHandlesParserWithPositionalArgument(self):
+		parser = argsParsing._createNVDAArgParser()
+		parser.add_argument("path")
+		stderr = io.StringIO()
+		with tempfile.TemporaryDirectory() as tmpDir:
+			with (
+				mock.patch.object(argsParsing.tempfile, "gettempdir", return_value=tmpDir),
+				mock.patch.object(NVDAState, "_forceSecureModeEnabled", return_value=False),
+				mock.patch.object(systemUtils, "_getDesktopName", return_value="Default"),
+				mock.patch.object(argsParsing.winUser, "MessageBox") as messageBox,
+				contextlib.redirect_stderr(stderr),
+				self.assertRaises(SystemExit) as cm,
+			):
+				parser.parse_known_args(["--log-level=invalid", "example.txt"])
+			self.assertEqual(cm.exception.code, 2)
+			self.assertTrue(os.path.exists(os.path.join(tmpDir, "nvda-cli-error.log")))
+			self.assertIn("error:", stderr.getvalue())
+			messageBox.assert_called_once()

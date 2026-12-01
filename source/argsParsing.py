@@ -4,6 +4,7 @@
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 import argparse  # noqa: I001
+from collections.abc import Sequence
 import os
 import sys
 import tempfile
@@ -31,6 +32,48 @@ class NoConsoleOptionParser(argparse.ArgumentParser):
 	as this pyw file has no dos console window associated with it.
 	"""
 
+	_diagnosticArgs: Sequence[str] | None = None
+
+	def parse_known_args(
+		self, args: Sequence[str] | None = None, namespace: argparse.Namespace | None = None
+	):
+		self._diagnosticArgs = args
+		return super().parse_known_args(args, namespace)
+
+	def _canRecordErrorDiagnostics(self) -> bool:
+		# Argument validation can fail before the normal startup policy has been resolved.
+		import globalVars
+		import NVDAState
+		import systemUtils
+
+		try:
+			if (
+				not NVDAState.shouldWriteToDisk()
+				or globalVars.appArgs.noLogging
+				or NVDAState._forceSecureModeEnabled()
+			):
+				return False
+			if systemUtils._getDesktopName() == "Winlogon" and not NVDAState._serviceDebugEnabled():
+				return False
+			# Preserve option arity and short-option grouping, but skip value conversion
+			# and mutually exclusive groups so a bad option cannot hide a later --secure.
+			policyParser = argparse.ArgumentParser(add_help=False, allow_abbrev=False, exit_on_error=False)
+			for action in self._actions:
+				if action.nargs == 0:
+					policyParser.add_argument(*action.option_strings, dest=action.dest, action="store_true")
+				else:
+					policyParser.add_argument(*action.option_strings, dest=action.dest, nargs=action.nargs)
+			argv = self._diagnosticArgs if self._diagnosticArgs is not None else sys.argv[1:]
+			policy, _ = policyParser.parse_known_args(argv)
+			return not (
+				getattr(policy, "secure", False)
+				or getattr(policy, "launcher", False)
+				or getattr(policy, "noLogging", False)
+			)
+		except (argparse.ArgumentError, OSError):
+			# If startup policy cannot be determined, retain only the error dialog.
+			return False
+
 	def print_help(self, file: IO[str] | None = None):
 		"""Shows help in a standard Windows message dialog"""
 		winUser.MessageBox(0, self.format_help(), "Help", 0)
@@ -40,13 +83,15 @@ class NoConsoleOptionParser(argparse.ArgumentParser):
 		out = self.format_usage()
 		out += f"\nerror: {message}"
 		logPath: str | None = None
-		try:
-			logPath = os.path.join(tempfile.gettempdir(), "nvda-cli-error.log")
-			with open(logPath, "w", encoding="utf-8") as f:
-				f.write(out)
-		except OSError:
-			logPath = None
-		if sys.stderr is not None:
+		allowDiagnostics = self._canRecordErrorDiagnostics()
+		if allowDiagnostics:
+			try:
+				logPath = os.path.join(tempfile.gettempdir(), "nvda-cli-error.log")
+				with open(logPath, "w", encoding="utf-8", errors="backslashreplace") as f:
+					f.write(out)
+			except OSError:
+				logPath = None
+		if allowDiagnostics and sys.stderr is not None:
 			try:
 				print(out, file=sys.stderr)
 			except (OSError, ValueError):

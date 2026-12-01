@@ -6631,6 +6631,15 @@ Following are the command line options for NVDA:
 |None |`--create-portable-silent` |Creates a portable copy of NVDA (without starting the new copy). Requires `--portable-path` to be specified. This option suppresses warnings when writing to non-empty directories and may overwrite files without warning.|
 |None |`--portable-path=PORTABLEPATH` |The path where a portable copy will be created|
 
+Log level names are case insensitive.
+
+If a command line argument is invalid, NVDA displays an error dialog and exits with code 2 after the dialog is dismissed.
+NVDA also attempts to write the usage information and error to standard error and to `%TEMP%\nvda-cli-error.log`.
+Each recorded argument error overwrites the previous contents of this file.
+These additional diagnostics are not recorded in secure mode or when running from the launcher.
+For argument errors, `--no-logging` suppresses these additional diagnostics even if other logging options are also present.
+If diagnostic recording fails, the error dialog is still displayed.
+
 ### Uninstalling NVDA {#UninstallingNVDA}
 
 NVDA's uninstaller is called `uninstall.exe` and resides under the NVDA installation directory, `%ProgramFiles%\nvda`.
