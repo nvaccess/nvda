@@ -101,7 +101,7 @@ jobs:
         - name: Install Python (32 bit)
           uses: actions/setup-python@v7
           with:
-            python-version: 3.13.17
+            python-version: ${{ matrix.pythonVersion }}
             architecture: x86
             update-environment: false
     - name: Install the latest version of uv
