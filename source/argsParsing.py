@@ -39,8 +39,9 @@ class NoConsoleOptionParser(argparse.ArgumentParser):
 		"""Record the error to a file and stderr, show it in a Windows message dialog, and exit NVDA."""
 		out = self.format_usage()
 		out += f"\nerror: {message}"
-		logPath: str | None = os.path.join(tempfile.gettempdir(), "nvda-cli-error.log")
+		logPath: str | None = None
 		try:
+			logPath = os.path.join(tempfile.gettempdir(), "nvda-cli-error.log")
 			with open(logPath, "w", encoding="utf-8") as f:
 				f.write(out)
 		except OSError:
