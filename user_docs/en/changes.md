@@ -14,6 +14,9 @@ Please responsibly disclose security issues following NVDA's [security policy](h
 ### Bug Fixes
 
 * Ensure NVDA can still be used with Windows Smart App Control enabled. (#21124)
+* Fixed bugs related to invalid custom settings provided by add-ons. (#21231, @nvdaes)
+  * If an add-on has registered a custom section with an invalid spec, NVDA won't be restarted indefinitely.
+  * Registered custom sections won't be loaded in configuration when add-ons are disabled.
 
 ### Changes for developers
 
