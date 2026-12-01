@@ -1,7 +1,7 @@
 # A part of NonVisual Desktop Access (NVDA)
-# This file is covered by the GNU General Public License.
-# See the file COPYING for more details.
-# Copyright (C) 2026 NV Access Limited
+# Copyright (C) 2026 NV Access Limited, Chris Nestrud
+# This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
+# For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 """Unit tests for the argsParsing module."""
 
@@ -22,7 +22,7 @@ from config.configFlags import LoggingLevel
 
 
 class TestLogLevelFromString(unittest.TestCase):
-	def test_namesAccepted(self):
+	def test_namesAccepted(self) -> None:
 		expectations = {
 			"debug_unredacted": 5,
 			"DEBUG": 10,
@@ -35,28 +35,28 @@ class TestLogLevelFromString(unittest.TestCase):
 			with self.subTest(name=name):
 				self.assertEqual(logLevelFromString(name), level)
 
-	def test_numbersAccepted(self):
+	def test_numbersAccepted(self) -> None:
 		for value in ("5", "10", "12", "15", "20", "100"):
 			with self.subTest(value=value):
 				self.assertEqual(logLevelFromString(value), int(value))
 
-	def test_invalidRejected(self):
+	def test_invalidRejected(self) -> None:
 		for value in ("nonsense", "25", "", "true", "secrets"):
 			with self.subTest(value=value), self.assertRaises(argparse.ArgumentTypeError):
 				logLevelFromString(value)
 
-	def test_namesMatchConfigLevels(self):
+	def test_namesMatchConfigLevels(self) -> None:
 		"""The accepted names must stay in step with the names used by general.loggingLevel."""
 		expected = {level.name.casefold(): level.value for level in LoggingLevel}
 		self.assertEqual(argsParsing._LOG_LEVEL_NAMES, expected)
 
 
 class TestLogLevelArgument(unittest.TestCase):
-	def test_parserAcceptsName(self):
+	def test_parserAcceptsName(self) -> None:
 		args, _ = argsParsing.getParser().parse_known_args(["--log-level=info"])
 		self.assertEqual(args.logLevel, 20)
 
-	def test_parserRejectsInvalid(self):
+	def test_parserRejectsInvalid(self) -> None:
 		with tempfile.TemporaryDirectory() as tmpDir:
 			with (
 				mock.patch.object(argsParsing.tempfile, "gettempdir", return_value=tmpDir),
@@ -69,7 +69,7 @@ class TestLogLevelArgument(unittest.TestCase):
 
 
 class TestNoConsoleOptionParserError(unittest.TestCase):
-	def test_errorRecordsDiagnostics(self):
+	def test_errorRecordsDiagnostics(self) -> None:
 		parser = argsParsing.NoConsoleOptionParser(prog="nvda")
 		with tempfile.TemporaryDirectory() as tmpDir:
 			with (
@@ -86,7 +86,7 @@ class TestNoConsoleOptionParserError(unittest.TestCase):
 			self.assertEqual(recorded.rstrip("\n"), stderr.getvalue().rstrip("\n"))
 			self.assertIn(os.path.join(tmpDir, "nvda-cli-error.log"), messageBox.call_args.args[1])
 
-	def test_errorHandlesTempDirectoryFailure(self):
+	def test_errorHandlesTempDirectoryFailure(self) -> None:
 		parser = argsParsing.NoConsoleOptionParser(prog="nvda")
 		stderr = io.StringIO()
 		with (
@@ -105,7 +105,7 @@ class TestNoConsoleOptionParserError(unittest.TestCase):
 			argsParsing.winUser.MB_ICONERROR,
 		)
 
-	def test_errorHandlesLogFileFailure(self):
+	def test_errorHandlesLogFileFailure(self) -> None:
 		parser = argsParsing.NoConsoleOptionParser(prog="nvda")
 		for operation in ("open", "write"):
 			with self.subTest(operation=operation):
@@ -131,7 +131,7 @@ class TestNoConsoleOptionParserError(unittest.TestCase):
 					argsParsing.winUser.MB_ICONERROR,
 				)
 
-	def test_errorHandlesUnavailableStderr(self):
+	def test_errorHandlesUnavailableStderr(self) -> None:
 		parser = argsParsing.NoConsoleOptionParser(prog="nvda")
 		closedStderr = io.StringIO()
 		closedStderr.close()
@@ -158,7 +158,7 @@ class TestNoConsoleOptionParserError(unittest.TestCase):
 					argsParsing.winUser.MB_ICONERROR,
 				)
 
-	def test_errorDiagnosticsRespectStartupPolicy(self):
+	def test_errorDiagnosticsRespectStartupPolicy(self) -> None:
 		invalid = "--log-level=invalid"
 		cases = (
 			("secure before", ["--secure", invalid], False, False, False, "Default", False, False),
@@ -186,7 +186,7 @@ class TestNoConsoleOptionParserError(unittest.TestCase):
 			),
 			("ordinary launch", [invalid], False, False, False, "Default", False, True),
 		)
-		for name, argv, secure, launcher, forced, desktop, serviceDebug, allowDiagnostics in cases:
+		for name, argv, secure, launcher, forced, desktop, serviceDebug, shouldRecordDiagnostics in cases:
 			with self.subTest(name=name), tempfile.TemporaryDirectory() as tmpDir:
 				parser = argsParsing._createNVDAArgParser()
 				stderr = io.StringIO()
@@ -204,16 +204,19 @@ class TestNoConsoleOptionParserError(unittest.TestCase):
 				):
 					parser.parse_known_args(argv)
 				self.assertEqual(cm.exception.code, 2)
-				self.assertEqual(os.path.exists(os.path.join(tmpDir, "nvda-cli-error.log")), allowDiagnostics)
-				self.assertEqual(bool(stderr.getvalue()), allowDiagnostics)
+				self.assertEqual(
+					os.path.exists(os.path.join(tmpDir, "nvda-cli-error.log")),
+					shouldRecordDiagnostics,
+				)
+				self.assertEqual(bool(stderr.getvalue()), shouldRecordDiagnostics)
 				messageBox.assert_called_once()
 				self.assertIn("error:", messageBox.call_args.args[1])
 				self.assertEqual(
 					"The error has been saved to" in messageBox.call_args.args[1],
-					allowDiagnostics,
+					shouldRecordDiagnostics,
 				)
 
-	def test_errorSuppressesDiagnosticsWhenDesktopCheckFails(self):
+	def test_errorSuppressesDiagnosticsWhenDesktopCheckFails(self) -> None:
 		parser = argsParsing._createNVDAArgParser()
 		stderr = io.StringIO()
 		with tempfile.TemporaryDirectory() as tmpDir:
@@ -231,7 +234,7 @@ class TestNoConsoleOptionParserError(unittest.TestCase):
 			self.assertEqual(stderr.getvalue(), "")
 			messageBox.assert_called_once()
 
-	def test_errorRecordsUnencodableText(self):
+	def test_errorRecordsUnencodableText(self) -> None:
 		parser = argsParsing.NoConsoleOptionParser(prog="nvda")
 		message = "invalid argument: " + chr(0xD800)
 		with tempfile.TemporaryDirectory() as tmpDir:
@@ -249,7 +252,7 @@ class TestNoConsoleOptionParserError(unittest.TestCase):
 			messageBox.assert_called_once()
 			self.assertIn(message, messageBox.call_args.args[1])
 
-	def test_errorRespectsNoLogging(self):
+	def test_errorRespectsNoLogging(self) -> None:
 		invalid = "--log-level=invalid"
 		cases = (
 			(["--no-logging", invalid], False),
@@ -281,7 +284,7 @@ class TestNoConsoleOptionParserError(unittest.TestCase):
 				self.assertIn("error:", messageBox.call_args.args[1])
 				self.assertNotIn("The error has been saved to", messageBox.call_args.args[1])
 
-	def test_errorHandlesParserWithPositionalArgument(self):
+	def test_errorHandlesParserWithPositionalArgument(self) -> None:
 		parser = argsParsing._createNVDAArgParser()
 		parser.add_argument("path")
 		stderr = io.StringIO()

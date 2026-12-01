@@ -1,5 +1,5 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2024-2026 NV Access Limited, Cyrille Bougot
+# Copyright (C) 2024-2026 NV Access Limited, Cyrille Bougot, Chris Nestrud
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
@@ -10,7 +10,7 @@ import sys
 import tempfile
 import winUser
 
-from typing import IO
+from typing import IO, NoReturn
 
 
 class _WideParserHelpFormatter(argparse.RawTextHelpFormatter):
@@ -33,16 +33,19 @@ class NoConsoleOptionParser(argparse.ArgumentParser):
 	"""
 
 	_diagnosticArgs: Sequence[str] | None = None
+	"""Arguments being validated, or None to use the process command line."""
 
 	def parse_known_args(
 		self,
 		args: Sequence[str] | None = None,
 		namespace: argparse.Namespace | None = None,
-	):
+	) -> tuple[argparse.Namespace, list[str]]:
+		"""Retain the full argument sequence for startup policy checks if validation fails."""
 		self._diagnosticArgs = args
 		return super().parse_known_args(args, namespace)
 
 	def _canRecordErrorDiagnostics(self) -> bool:
+		"""Determine whether startup policy permits file and stderr diagnostics."""
 		# Argument validation can fail before the normal startup policy has been resolved.
 		import globalVars
 		import NVDAState
@@ -80,20 +83,20 @@ class NoConsoleOptionParser(argparse.ArgumentParser):
 		"""Shows help in a standard Windows message dialog"""
 		winUser.MessageBox(0, self.format_help(), "Help", 0)
 
-	def error(self, message: str):
+	def error(self, message: str) -> NoReturn:
 		"""Record the error to a file and stderr, show it in a Windows message dialog, and exit NVDA."""
 		out = self.format_usage()
 		out += f"\nerror: {message}"
 		logPath: str | None = None
-		allowDiagnostics = self._canRecordErrorDiagnostics()
-		if allowDiagnostics:
+		canRecordDiagnostics = self._canRecordErrorDiagnostics()
+		if canRecordDiagnostics:
 			try:
 				logPath = os.path.join(tempfile.gettempdir(), "nvda-cli-error.log")
 				with open(logPath, "w", encoding="utf-8", errors="backslashreplace") as f:
 					f.write(out)
 			except OSError:
 				logPath = None
-		if allowDiagnostics and sys.stderr is not None:
+		if canRecordDiagnostics and sys.stderr is not None:
 			try:
 				print(out, file=sys.stderr)
 			except (OSError, ValueError):
@@ -128,7 +131,7 @@ def stringToLang(value: str) -> str:
 
 
 #: Level names accepted by --log-level, mirroring the level names used by general.loggingLevel.
-_LOG_LEVEL_NAMES = {
+_LOG_LEVEL_NAMES: dict[str, int] = {
 	"debug_unredacted": 5,
 	"debug": 10,
 	"io": 12,
@@ -138,7 +141,7 @@ _LOG_LEVEL_NAMES = {
 }
 
 #: Numeric level values accepted by --log-level.
-_LOG_LEVEL_VALUES = frozenset(_LOG_LEVEL_NAMES.values())
+_LOG_LEVEL_VALUES: frozenset[int] = frozenset(_LOG_LEVEL_NAMES.values())
 
 
 def logLevelFromString(value: str) -> int:
