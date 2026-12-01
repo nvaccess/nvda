@@ -59,7 +59,7 @@ Windows Server 2016, 2019, 2022 and 2025.
 ### Internationalization {#Internationalization}
 
 It is important that people anywhere in the world, no matter what language they speak, get equal access to technology.
-Besides English, NVDA has been translated into 61 languages including: Afrikaans, Albanian, Amharic, Arabic, Aragonese, Azerbaijani, Bosnian, Bulgarian, Burmese, Cambodian, Catalan, Chinese (Simplified and Traditional), Croatian, Czech, Danish, Dutch, Farsi, Finnish, French, Galician, Georgian, German (Germany and Switzerland), Greek, Hebrew, Hindi, Hungarian, Icelandic, Irish, Italian, Japanese, Kannada, Korean, Kurdish (Central and Northern), Kyrgyz, Lithuanian, Macedonian, Mongolian, Nepali, Norwegian (Bokmål and Nynorsk), Polish, Portuguese (Brazil and Portugal), Punjabi, Romanian, Russian, Serbian, Slovak, Slovenian, Spanish (Colombia and Spain), Swedish, Tamil, Thai, Turkish, Turkmen, Ukrainian and Vietnamese.
+Besides English, NVDA has been translated into 61 languages including: Afrikaans, Albanian, Amharic, Arabic, Aragonese, Azerbaijani, Bosnian, Bulgarian, Burmese, Cambodian, Catalan, Chinese (simplified and traditional), Croatian, Czech, Danish, Dutch, Farsi, Finnish, French, Galician, Georgian, German (Germany and Switzerland), Greek, Hebrew, Hindi, Hungarian, Icelandic, Irish, Italian, Japanese, Kannada, Korean, Kurdish (Central and Northern), Kyrgyz, Lithuanian, Macedonian, Mongolian, Nepali, Norwegian (Bokm�l and Nynorsk), Polish, Portuguese (Brazil and Portugal), Punjabi, Romanian, Russian, Serbian, Slovak, Slovenian, Spanish (Colombia and Spain), Swedish, Tamil, Thai, Turkish, Turkmen, Ukrainian and Vietnamese.
 
 ### Speech Synthesizer Support {#SpeechSynthesizerSupport}
 
@@ -1510,7 +1510,7 @@ In order to fit as much information as possible on a braille display, the follow
 |tvitem |tree view item|
 |lv N |a tree view item has a hierarchical level N|
 |wnd |window|
-|â ¤â ¤â ¤â ¤â ¤ |separator|
+|⠤⠤⠤⠤⠤ |separator|
 |mrkd |marked content|
 
 The following state indicators are also defined:
@@ -1518,11 +1518,11 @@ The following state indicators are also defined:
 | Abbreviation |Control state|
 |---|---|
 |... |displayed when an object supports autocompletion|
-|â¢â£¿â¡± |displayed when an object (e.g. a toggle button) is pressed|
-|â¢â£â¡± |displayed when an object (e.g. a toggle button) is not pressed|
-|â£â£¿â£¹ |displayed when an object (e.g. a checkbox) is checked|
-|â£â£¸â£¹ |displayed when an object (e.g. a checkbox) is half checked|
-|â£â£â£¹ |displayed when an object (e.g. a checkbox) is not checked|
+|⢎⣿⡱ |displayed when an object (e.g. a toggle button) is pressed|
+|⢎⣀⡱ |displayed when an object (e.g. a toggle button) is not pressed|
+|⣏⣿⣹ |displayed when an object (e.g. a checkbox) is checked|
+|⣏⣸⣹ |displayed when an object (e.g. a checkbox) is half checked|
+|⣏⣀⣹ |displayed when an object (e.g. a checkbox) is not checked|
 |- |displayed when an object (e.g. a tree view item) is collapsible|
 |+ |displayed when an object (e.g. a tree view item) is Expandable|
 |*** |displayed when a protected control or document is encountered|
@@ -2291,25 +2291,25 @@ NVDA uses the NFKC (Normalization Form Compatibility Composition) algorithm, wit
 NFKC provides the following benefits, among others:
 
 1. The bold and italic versions of characters that are part of the Unicode standard and are commonly used on social media are normalized to their most common compatible equivalent.
-For example, the Latin letter "h" can also be presented as "ð¡" (bold), "â" (italic), etc. but will always be spoken as "h" when normalization is enabled.
+For example, the Latin letter "h" can also be presented as "𝐡" (bold), "ℎ" (italic), etc. but will always be spoken as "h" when normalization is enabled.
 This aspect of normalization also aids in reading equations in the Microsoft Word equation editor.
 
 1. Normalization to composed characters.
-   For example, the character "Ã¼" (u with umlaut/diaeresis), a common character in languages like German and Turkish can be represented in two forms:
+   For example, the character "ü" (u with umlaut/diaeresis), a common character in languages like German and Turkish can be represented in two forms:
 
-   1. One standalone Unicode character (Ã¼)
-   1. A decomposition into two characters (uÌ), namely the normal Latin letter u and a diaeresis modifier
+   1. One standalone Unicode character (ü)
+   1. A decomposition into two characters (ü), namely the normal Latin letter u and a diaeresis modifier
 
    Unicode normalization ensures that only one form will be used throughout all speech output, which is the single-character variant.
 
-1. Decomposition of some ligatures, including "Ä³" (ligature ij) to their two letter form ("ij").
+1. Decomposition of some ligatures, including "ĳ" (ligature ij) to their two letter form ("ij").
 
 1. Stable ordering of modifiers in composite characters, for example in ancient Hebrew.
 
 The additional normalization in NVDA handles decorative letter variants that the standard NFKC algorithm does not decompose.
-Certain Unicode characters, such as negative circled Latin capital letters (ðâð©) and negative squared Latin capital letters (ð²âð), are treated as autonomous symbols by the Unicode standard and have no compatibility decomposition.
-NVDA extends NFKC by mapping these characters to their plain Latin letter equivalents (AâZ).
-Note that a small number of negative squared letters that have emoji semantics (ð°, ð±, ð¾, ð¿) are excluded from this mapping to preserve their distinct meaning.
+Certain Unicode characters, such as negative circled Latin capital letters (🅐–🅩) and negative squared Latin capital letters (🅲–🆉), are treated as autonomous symbols by the Unicode standard and have no compatibility decomposition.
+NVDA extends NFKC by mapping these characters to their plain Latin letter equivalents (A–Z).
+Note that a small number of negative squared letters that have emoji semantics (🅰, 🅱, 🅾, 🅿) are excluded from this mapping to preserve their distinct meaning.
 
 To toggle Unicode normalization from anywhere, please assign a custom gesture using the [Input Gestures dialog](#InputGestures).
 
@@ -2336,7 +2336,7 @@ For example, when set to "Line", say all reads by line in Rich Edit controls suc
 ##### Report "Normalized" when navigating by character {#SpeechReportNormalizedForCharacterNavigation}
 
 This setting is a checkbox that, when checked, tells NVDA to explicitly report that a character is normalized when spoken as an individual character such as when spelling.
-For example, when this option is enabled, spelling the character "Ä³" will pronounce it as "i j normalized".
+For example, when this option is enabled, spelling the character "ĳ" will pronounce it as "i j normalized".
 
 Note that this setting is only available when "[Unicode normalization](#SpeechUnicodeNormalization)" is enabled.
 
@@ -2576,11 +2576,11 @@ If "Read by paragraph" is checked, the selected start marker will be displayed t
 This can be especially helpful in applications used to read large pieces of text, like structured documents or books.
 In such documents, knowing where paragraphs start may be useful to understand the structure of the content, or to set bookmarks or annotations based on paragraph position.
 
-The options include using two spaces as a subtle paragraph break, and the paragraph symbol, pilcrow (Â¶), as a more obvious one.
+The options include using two spaces as a subtle paragraph break, and the paragraph symbol, pilcrow (¶), as a more obvious one.
 
 | . {.hideHeaderRow} |.|
 |---|---|
-|Options |No paragraph start marker, Double space (  ), Pilcrow (Â¶)|
+|Options |No paragraph start marker, Double space (  ), Pilcrow (¶)|
 |Default |No paragraph start marker|
 
 ##### Focus context presentation {#BrailleSettingsFocusContextPresentation}
@@ -2642,24 +2642,24 @@ This option only has an effect if NVDA is set to [display font attributes in bra
 ###### Tags {#BrailleFormattingDisplayTags}
 
 When "Formatting display" is set to "Tags", a formatting tag is displayed in braille when a change in formatting is detected.
-These tags start with â£ and end with â£.
+These tags start with ⣋ and end with ⣙.
 A formatting tag will contain one or more symbols which describe the text formatting.
 The following symbols are defined:
 
 | Symbol | Meaning |
 |---|---|
-| â  ("b") | Start bold |
-| â¡ ("b" with dot 7) | End bold |
-| â  ("i") | Start italic |
-| â¡ ("i" with dot 7) | End italic |
-| â ¥ ("u") | Start underline |
-| â¡¥ ("u" with dot 7) | End underline |
-| â  ("s")| Start strikethrough |
-| â¡ ("s" with dot 7) | End strikethrough |
-| â  ("e")| Start spelling error |
-| â¡ ("e" with dot 7) | End spelling error |
-| â  ("g")| Start grammar error |
-| â¡ ("g" with dot 7) | End grammar error |
+| ⠃ ("b") | Start bold |
+| ⡃ ("b" with dot 7) | End bold |
+| ⠊ ("i") | Start italic |
+| ⡊ ("i" with dot 7) | End italic |
+| ⠥ ("u") | Start underline |
+| ⡥ ("u" with dot 7) | End underline |
+| ⠎ ("s")| Start strikethrough |
+| ⡎ ("s" with dot 7) | End strikethrough |
+| ⠑ ("e")| Start spelling error |
+| ⡑ ("e" with dot 7) | End spelling error |
+| ⠛ ("g")| Start grammar error |
+| ⡛ ("g" with dot 7) | End grammar error |
 
 ##### Speak character when routing cursor in text {#BrailleSpeakOnRouting}
 
@@ -3783,7 +3783,7 @@ Examples of each type of speech:
 | Expression | LiteralSpeak | SimpleSpeak | ClearSpeak |
 | -- | -- | -- | -- |
 | 1/2 | 1 slash 2 | 1 divided by 2 | one half |
-| âx | radical x | square root x | square root of x |
+| √x | radical x | square root x | square root of x |
 
 | . {.hideHeaderRow} | . |
 |---|---|
