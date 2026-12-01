@@ -12,6 +12,8 @@ The NVDA interface is now translated to Turkmen and Azerbaijani.
 ### Changes
 
 * Update CLDR to version 49.0. (#21093, @OzancanKaratas)
+* Updated Liblouis Braille translator to [3.40.0](https://github.com/liblouis/liblouis/releases/tag/v3.40.0). (#21243, @LeonarddeR)
+  * Added new tables for Kyrgyz and for Ukrainian with European letters.
 * The NVDA interface is now translated to Turkmen and Azerbaijani. (#21171, #21193)
 * The magnifier now follows what is being read when navigating in math expressions. (#20321, @CyrilleB79)
 * Windows OneCore voices now support spelling functionality. (#8237, #13596, #15301)
