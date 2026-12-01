@@ -18,7 +18,7 @@ from ctypes.wintypes import (
 	LPVOID,
 	ULONG,
 )
-from comtypes import HRESULT
+from comtypes import HRESULT  # pyright: ignore[reportPrivateImportUsage]
 from objidl import (
 	IRunningObjectTable,
 	IBindCtx,

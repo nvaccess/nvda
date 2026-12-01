@@ -11,7 +11,7 @@ from typing import (  # noqa: I001
 from collections.abc import Generator
 import re
 from ctypes import c_short
-from comtypes import COMError, BSTR
+from comtypes import COMError, BSTR  # pyright: ignore[reportPrivateImportUsage]
 from comtypes.hresult import E_NOTIMPL
 
 import oleacc

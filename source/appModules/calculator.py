@@ -18,7 +18,7 @@ import scriptHandler
 import braille
 import speech
 import UIAHandler
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 from collections.abc import Callable
 
 # #9428: do not announce current values until calculations are done in order to avoid repetitions.

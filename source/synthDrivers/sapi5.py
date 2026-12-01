@@ -40,7 +40,7 @@ from comInterfaces.SpeechLib import (
 	WAVEFORMATEX,
 )
 import comtypes.client
-from comtypes import COMError, COMObject, hresult
+from comtypes import COMError, COMObject, hresult  # pyright: ignore[reportPrivateImportUsage]
 import winreg
 import nvwave
 from synthDriverHandler import SynthDriver, VoiceInfo, synthIndexReached, synthDoneSpeaking

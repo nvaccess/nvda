@@ -25,7 +25,7 @@ from comInterfaces.IAccessible2Lib import (
 	IA2TextSelection,
 	IAccessibleText,
 )
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 from comtypes.hresult import E_INVALIDARG
 import aria
 import config

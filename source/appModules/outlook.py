@@ -4,7 +4,7 @@
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
 
-from comtypes import COMError  # noqa: I001
+from comtypes import COMError  # noqa: I001  # pyright: ignore[reportPrivateImportUsage]
 from comtypes.hresult import S_OK
 import comtypes.client
 import comtypes.automation

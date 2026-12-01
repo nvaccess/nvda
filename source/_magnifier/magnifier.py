@@ -9,7 +9,7 @@ Implements the magnifier global class and its basic functionalities.
 """
 
 from collections.abc import Callable  # noqa: I001
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 from logHandler import log
 from NVDAState import _TrackNVDAInitialization
 import wx

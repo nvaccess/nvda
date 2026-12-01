@@ -11,7 +11,7 @@ import documentBase
 import textInfos
 import treeInterceptorHandler
 import winUser
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 from comtypes.automation import VARIANT, VT_EMPTY
 from logHandler import log
 from NVDAObjects.UIA import UIA, UIATextInfo

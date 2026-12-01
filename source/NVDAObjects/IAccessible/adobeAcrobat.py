@@ -12,7 +12,7 @@ import html
 from . import IAccessible, getNVDAObjectFromEvent
 from NVDAObjects import NVDAObjectTextInfo
 from NVDAObjects.behaviors import EditableText
-from comtypes import GUID, COMError, IServiceProvider
+from comtypes import GUID, COMError, IServiceProvider  # pyright: ignore[reportPrivateImportUsage]
 from comtypes.gen.AcrobatAccessLib import IAccID, IGetPDDomNode, IPDDomElement  # type: ignore[reportMissingImports]
 from logHandler import log
 

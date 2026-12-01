@@ -23,7 +23,7 @@ import ui
 import UIAHandler
 import UIAHandler.remote as UIARemote
 from baseObject import AutoPropertyObject
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 from globalCommands import SCRCAT_SYSTEMCARET
 from logHandler import log
 from scriptHandler import isScriptWaiting, script

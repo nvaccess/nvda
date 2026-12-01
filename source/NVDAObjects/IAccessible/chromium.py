@@ -6,7 +6,7 @@
 """NVDAObjects for the Chromium browser project"""
 
 import typing  # noqa: I001
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 
 import config
 import controlTypes

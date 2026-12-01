@@ -10,7 +10,7 @@ import itertools  # noqa: I001
 from typing import (
 	TYPE_CHECKING,
 )
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 from annotation import (
 	_AnnotationNavigation,
 	_AnnotationNavigationNode,
