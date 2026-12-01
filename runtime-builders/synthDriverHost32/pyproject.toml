@@ -40,7 +40,7 @@ environments = ["sys_platform == 'win32'"]
 required-version = ">=0.13.5"
 
 [tool.uv.sources]
-py2exe = { path = "../../py2exe-0.14.2.0-cp315-cp315-win_amd64.whl" }
+py2exe = { path = "./py2exe-0.14.2.0-cp315-cp315-win32.whl" }
 
 [dependency-groups]
 dev = [

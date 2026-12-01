@@ -65,14 +65,14 @@ wheels = [
 [[package]]
 name = "py2exe"
 version = "0.14.2.0"
-source = { path = "../../py2exe-0.14.2.0-cp315-cp315-win_amd64.whl" }
+source = { path = "py2exe-0.14.2.0-cp315-cp315-win32.whl" }
 dependencies = [
     { name = "cachetools" },
     { name = "packaging" },
     { name = "pefile" },
 ]
 wheels = [
-    { filename = "py2exe-0.14.2.0-cp315-cp315-win_amd64.whl", hash = "sha256:77ccaed7c99a489e29a8df50cd10ac669b1a961b92c4c8fa7ae34678198c2f06" },
+    { filename = "py2exe-0.14.2.0-cp315-cp315-win32.whl", hash = "sha256:4216f1d85be9a83e8819fbc8a744b5c911f4e6845ec7cd07c658e829d9e6d91e" },
 ]
 
 [package.metadata]
@@ -151,6 +151,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "py2exe", path = "../../py2exe-0.14.2.0-cp315-cp315-win_amd64.whl" },
+    { name = "py2exe", path = "py2exe-0.14.2.0-cp315-cp315-win32.whl" },
     { name = "setuptools", specifier = "~=84.2.0" },
 ]
