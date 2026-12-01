@@ -8,6 +8,7 @@ used, however for more advanced requirements these utilities can be used directl
 """
 
 import inspect
+import weakref
 from annotationlib import Format
 from collections import OrderedDict
 from collections.abc import Callable, Generator

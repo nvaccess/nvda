@@ -3,8 +3,7 @@
 # See the file COPYING for more details.
 # Copyright (C) 2023-2024 NV Access Limited
 
-from __future__ import annotations  # noqa: I001
-from typing import cast
+from typing import cast  # noqa: I001
 from dataclasses import dataclass
 from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 from . import lowLevel

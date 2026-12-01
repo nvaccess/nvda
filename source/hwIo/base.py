@@ -10,8 +10,7 @@ See L{braille.BrailleDisplayDriver.isThreadSafe}.
 """
 
 # "annotations" Needed to provide the inner type for weakref.ReferenceType.
-from __future__ import annotations  # noqa: I001
-import functools
+import functools  # noqa: I001
 import sys
 import ctypes
 import threading

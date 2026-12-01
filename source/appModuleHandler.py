@@ -8,8 +8,7 @@
 @var runningTable: a dictionary of the currently running appModules, using their application's main window handle as a key.
 """
 
-from __future__ import annotations  # noqa: I001
-import itertools
+import itertools  # noqa: I001
 import ctypes
 import ctypes.wintypes
 import os
