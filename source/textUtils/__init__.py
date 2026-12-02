@@ -1,7 +1,7 @@
 # A part of NonVisual Desktop Access (NVDA)
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
-# Copyright (C) 2018-2026 NV Access Limited, Babbage B.V., Łukasz Golonka
+# Copyright (C) 2018-2026 NV Access Limited, Babbage B.V., Łukasz Golonka, Bill Dengler
 
 """
 Classes and utilities to deal with offsets variable width encodings, particularly utf_16.
@@ -22,7 +22,8 @@ from .uniscribe import splitAtCharacterBoundaries
 
 WCHAR_ENCODING = "utf_16_le"
 UTF8_ENCODING = "utf-8"
-USER_ANSI_CODE_PAGE = locale.getpreferredencoding()
+# #21250: getpreferredencoding returns "utf-8" on Python 3.15 (PEP 686).
+USER_ANSI_CODE_PAGE = locale.getencoding()
 
 
 class OffsetConverter(metaclass=ABCMeta):
