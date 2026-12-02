@@ -40,6 +40,9 @@ _STARTUP_TIMEOUT: Final[float] = 30.0
 _HEARTBEAT_INTERVAL: Final[float] = 5.0
 #: Limit on how many heartbeat requests a host may fail to acknowledge in a timely manner before being considered unresponsive.
 _CONSECUTIVE_HEARTBEAT_MISS_LIMIT: Final[int] = 3
+#: Maximum time from requesting shutdown to the host exiting, in seconds.
+#: After this time, NVDA may forcibly kill the host.
+_SHUTDOWN_TIMEOUT: Final[float] = 3.0
 
 
 def dbg(msg: str) -> None:
@@ -541,7 +544,7 @@ class AddonSession:
 
 		return callback
 
-	def stop(self) -> None:
+	def stop(self, *, timeout: float = _SHUTDOWN_TIMEOUT) -> None:
 		"""Stop the session and its host.
 
 		Blocks until the session is ``STOPPED`` or ``FAILED``.
@@ -566,14 +569,14 @@ class AddonSession:
 					return
 				case SessionState.READY:
 					self._setState(SessionState.STOPPING)
-		self._finishStopping()
+		self._finishStopping(timeout)
 
-	def _finishStopping(self) -> None:
+	def _finishStopping(self, timeout: float = _SHUTDOWN_TIMEOUT) -> None:
 		"""Stop the host of a ``STOPPING`` session, and mark the session ``STOPPED``.
 
 		Must be called by exactly one thread per session, without :attr:`_stateChanged` held.
 		"""
-		self._stopHost()
+		self._stopHost(timeout=timeout)
 		with self._stateChanged:
 			# The session may have failed while the host was being stopped.
 			if self._state is SessionState.STOPPING:
@@ -594,19 +597,34 @@ class AddonSession:
 			self._failureReason = reason
 			try:
 				if stopHost:
-					self._stopHost()
+					self._stopHost(cooperative=False)
 			finally:
 				self._setState(SessionState.FAILED)
 
-	def _stopHost(self) -> None:
+	def _stopHost(self, *, cooperative: bool = True, timeout: float = _SHUTDOWN_TIMEOUT) -> None:
 		"""Close the control connection, then stop the host.
 
 		Closing the connection first lets a healthy host see end-of-file and exit by itself.
 		"""
+		hostRoot = self._hostRoot
 		self._hostRoot = None
 		with self._stateChanged:
 			conn = self._conn
 			self._conn = None
+		if cooperative and conn is not None and hostRoot is not None and self._state is SessionState.STOPPING:
+			deadline = time.monotonic() + timeout
+			try:
+				dbg(f"Attempting cooperative shutdown with {deadline=}...")
+				rpyc.async_(hostRoot.shutdown)()
+			except Exception as e:  # noqa: BLE001
+				dbg(f"{e!r}")
+			else:
+				exp = max(0, deadline - time.monotonic())
+				dbg(f"Waiting on controller for {exp}...")
+				if self._controller.wait(exp) is None:
+					dbg("Failing...")
+					self._fail("Session failed to end in time", stopHost=False)
 		if conn is not None:
 			conn.close()
+		dbg("terminating host...")
 		self._controller.terminate()

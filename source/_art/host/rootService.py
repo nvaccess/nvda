@@ -83,3 +83,13 @@ class HostRootService(Service):
 		"""
 		log.debug(f"Component load requested before components exist: {name!r}")
 		raise NotImplementedError("Component loading arrives with the manifest and component registry")
+
+	@Service.exposed
+	def shutdown(self) -> None:
+		"""Called by core to shutdown this add-on.
+
+		Add-ons must complete allrequired finalization as quickly as possible.
+		Add-ons which fail to complete finalization and shutdown in a timely manner may be forcibly terminated by NVDA.
+		"""
+		self.terminate()
+		self._conn.close()
