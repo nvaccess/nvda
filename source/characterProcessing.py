@@ -1,30 +1,30 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2010-2024 NV Access Limited, World Light Information Limited,
-# Hong Kong Blind Union, Babbage B.V., Julien Cochuyt, Cyrille Bougot, Leonard de Ruijter
-# This file is covered by the GNU General Public License.
-# See the file COPYING for more details.
+# Copyright (C) 2010-2026 NV Access Limited, World Light Information Limited,
+# Hong Kong Blind Union, Babbage B.V., Julien Cochuyt, Cyrille Bougot, Leonard de Ruijter, Eliza Fury
+# This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
+# For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
-import dataclasses  # noqa: I001
-from enum import IntEnum, StrEnum
-from functools import cached_property
-import glob
-from locale import strxfrm
-import os
 import codecs
 import collections
+import dataclasses
+import glob
+import os
 import re
+from collections.abc import Callable
+from enum import IntEnum, StrEnum
+from functools import cached_property
+from locale import strxfrm
 from typing import (
 	Generic,
 	TypeVar,
+	cast,
 )
-from collections.abc import Callable
 
+import config
+import globalVars
 import NVDAState
 from logHandler import log
-import globalVars
-import config
 from NVDAState import WritePaths
-
 
 _LocaleDataT = TypeVar("_LocaleDataT")
 
@@ -537,7 +537,6 @@ class SpeechSymbolProcessor:
 		characters = "[%s]" % re.escape("".join(characters))  # noqa: UP031
 		# The simple symbols must be ordered longest first so that the longer symbols will match.
 		multiChars.sort(key=lambda identifier: len(identifier), reverse=True)
-
 		# Build the regexp.
 		patterns: list[str] = []
 		# Complex symbols.
@@ -547,8 +546,12 @@ class SpeechSymbolProcessor:
 			[
 				# Strip repeated spaces from the end of the line to stop them from being picked up by repeated.
 				r"(?P<rstripSpace>  +$)",
-				# Repeated characters: more than 3 repeats.
-				r"(?P<repeated>(?P<repTmp>%s)(?P=repTmp){3,})" % characters,  # noqa: UP031
+				# Match any run of two or more identical symbols.
+				# Whether the run is announced as a count is decided in _regexpRepl,
+				# using the live symbolRepeatAnnounceThreshold setting.
+				# This keeps the compiled regexp independent of the setting,
+				# so changing it takes effect without clearing the cache.
+				r"(?P<repeated>(?P<repTmp>" + characters + r")(?P=repTmp)+)",
 			],
 		)
 		# Simple symbols.
@@ -606,6 +609,9 @@ class SpeechSymbolProcessor:
 			# Repeated character.
 			text = m.group()
 			symbol = self.computedSymbols[text[0]]
+			threshold = cast(int, config.conf["speech"]["symbolRepeatAnnounceThreshold"])
+			if threshold == 0 or len(text) < threshold:
+				return "".join(self._regexp.sub(self._regexpRepl, char) for char in text)
 			if self._level >= symbol.level:
 				return f"  {len(text)} {symbol.replacement} "
 			elif symbol.preserve in [SYMPRES_ALWAYS, SYMPRES_NOREP]:
