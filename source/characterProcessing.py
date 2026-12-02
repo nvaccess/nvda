@@ -537,9 +537,7 @@ class SpeechSymbolProcessor:
 		characters = "[%s]" % re.escape("".join(characters))  # noqa: UP031
 		# The simple symbols must be ordered longest first so that the longer symbols will match.
 		multiChars.sort(key=lambda identifier: len(identifier), reverse=True)
-		# Number of times a symbol must repeat in a row before it is announced as a repeat.
-		threshold: int = config.conf["speech"]["symbolRepeatAnnounceThreshold"] 
-			# Buildthe regexp.
+		# Build the regexp.
 		patterns: list[str] = []
 		# Complex symbols.
 		# Each complex symbol has its own named group so we know which symbol matched.
@@ -548,8 +546,12 @@ class SpeechSymbolProcessor:
 			[
 				# Strip repeated spaces from the end of the line to stop them from being picked up by repeated.
 				r"(?P<rstripSpace>  +$)",
-				# Whether characters are counted is decided by the symbolRepeatAnnouceThreshold setting.
-				rf"(?P<repeated>(?P<repTmp>{characters})(?P=repTmp){{{threshold - 1},}})",
+				# Match any run of two or more identical symbols.
+				# Whether the run is announced as a count is decided in _regexpRepl,
+				# using the live symbolRepeatAnnounceThreshold setting.
+				# This keeps the compiled regexp independent of the setting,
+				# so changing it takes effect without clearing the cache.
+				r"(?P<repeated>(?P<repTmp>" + characters + r")(?P=repTmp)+)",
 			],
 		)
 		# Simple symbols.
