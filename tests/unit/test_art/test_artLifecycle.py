@@ -32,7 +32,7 @@ from rpyc.core.stream import Stream
 from .threadHostController import ThreadHostController
 
 #: Bound on anything involving a real process or a background thread, in seconds.
-_TIMEOUT: float = 30.0
+_TIMEOUT: float = 3.0
 #: Grace given to a host to exit once its control connection closes, in tests that expect it not to.
 _SHORT_GRACE: float = 0.2
 
@@ -1021,6 +1021,14 @@ class TestHeartbeat(unittest.TestCase):
 					realStartWatchdog()
 
 			session._startWatchdog = startWatchdog
+
+		realStop = session.stop
+
+		def stop(*args, **kwargs):
+			self.release.set()
+			return realStop(*args, **kwargs)
+
+		session.stop = stop
 		return session
 
 	def test_consecutiveHeartbeatFailuresFailSession(self):
