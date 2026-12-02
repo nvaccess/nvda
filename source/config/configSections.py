@@ -4,16 +4,16 @@
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 
-import yaml  # noqa: I001
-from configobj.validate import Validator, VdtParamError, VdtUnknownCheckError, ValidateError
 from typing import Any
 
 import globalVars
+import yaml
+from configobj.validate import ValidateError, Validator, VdtParamError, VdtUnknownCheckError
+from logHandler import log
+from NVDAState import WritePaths, shouldWriteToDisk
+
 from .configSpec import confspec
 from .featureFlag import _transformSpec_AddFeatureFlagDefault, _validateConfig_featureFlag
-from logHandler import log
-from NVDAState import shouldWriteToDisk, WritePaths
-
 
 _customSections: dict[str, dict[str, Any]] = {}
 
