@@ -538,8 +538,8 @@ class SpeechSymbolProcessor:
 		# The simple symbols must be ordered longest first so that the longer symbols will match.
 		multiChars.sort(key=lambda identifier: len(identifier), reverse=True)
 		# Number of times a symbol must repeat in a row before it is announced as a repeat.
-		threshold: int = speechConf["symbolRepeatAnnounceThreshold"] 
-		# Buildthe regexp.
+		threshold: int = config.conf["speech"]["symbolRepeatAnnounceThreshold"] 
+			# Buildthe regexp.
 		patterns: list[str] = []
 		# Complex symbols.
 		# Each complex symbol has its own named group so we know which symbol matched.
