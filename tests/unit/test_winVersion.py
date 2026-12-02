@@ -5,9 +5,10 @@
 
 """Unit tests for the Windows version module."""
 
-import unittest  # noqa: I001
 import sys
+import unittest
 from unittest.mock import patch
+
 import winVersion
 
 

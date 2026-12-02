@@ -10,18 +10,18 @@ making sure NVDA can run on a minimum supported version of Windows.
 When working on this file, consider moving to winAPI.
 """
 
-from typing import Any  # noqa: I001
-import sys
-import os
 import functools
+import os
+import sys
 import winreg
 from ctypes import WinError, byref
 from ctypes.wintypes import USHORT
+from typing import Any
+
 import NVDAState
 import winBindings.kernel32
 from config.registry import RegistryKey
 from logHandler import log
-
 
 # Records a mapping between Windows builds and release names.
 # These include build 10240 for Windows 10 1507 and releases with multiple release builds.
