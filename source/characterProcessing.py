@@ -4,27 +4,27 @@
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
-import dataclasses  # noqa: I001
-from enum import IntEnum, StrEnum
-from functools import cached_property
-import glob
-from locale import strxfrm
-import os
 import codecs
 import collections
+import dataclasses
+import glob
+import os
 import re
+from collections.abc import Callable
+from enum import IntEnum, StrEnum
+from functools import cached_property
+from locale import strxfrm
 from typing import (
 	Generic,
 	TypeVar,
 	cast,
 )
-from collections.abc import Callable
+
+import config
+import globalVars
 import NVDAState
 from logHandler import log
-import globalVars
-import config
 from NVDAState import WritePaths
-
 
 _LocaleDataT = TypeVar("_LocaleDataT")
 
