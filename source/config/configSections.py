@@ -4,13 +4,16 @@
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 
-import yaml  # noqa: I001
 from typing import Any
 
-from .configSpec import confspec
+import globalVars
+import yaml
+from configobj.validate import ValidateError, Validator, VdtParamError, VdtUnknownCheckError
 from logHandler import log
-from NVDAState import shouldWriteToDisk, WritePaths
+from NVDAState import WritePaths, shouldWriteToDisk
 
+from .configSpec import confspec
+from .featureFlag import _transformSpec_AddFeatureFlagDefault, _validateConfig_featureFlag
 
 _customSections: dict[str, dict[str, Any]] = {}
 
@@ -46,8 +49,45 @@ def _loadCustomSections() -> None:
 		if not isinstance(entry["spec"], dict):
 			log.debugWarning(f"Custom section {name} has a non-mapping spec; skipping.")
 			continue
+		if not _isValidSpec(entry["spec"]):
+			log.debugWarning(f"Custom section {name} has an invalid spec; skipping.")
+			continue
 		isBaseOnly = bool(entry.get("isBaseOnly", False))
 		_addSection(name, entry["spec"], isBaseOnly)
+
+
+def _isValidSpec(spec: dict) -> bool:
+	"""Check if the given spec is valid.
+
+	:param spec: The spec dictionary to validate.
+	:return: True if the spec is valid, False otherwise.
+	"""
+	validator = Validator(
+		{
+			"featureFlag": _transformSpec_AddFeatureFlagDefault,
+			"_featureFlag": _validateConfig_featureFlag,
+		},
+	)
+	for value in spec.values():
+		if isinstance(value, dict):
+			if not _isValidSpec(value):
+				return False
+		elif not isinstance(value, str):
+			return False
+		else:
+			try:
+				validator.check(value, "")
+			except (VdtUnknownCheckError, VdtParamError, TypeError):
+				return False
+			except ValidateError:
+				pass  # Syntax is valid; the empty value just failed the check.
+			try:
+				validator.get_default_value(value)
+			except KeyError:
+				pass  # Specs without defaults are allowed.
+			except (ValidateError, TypeError):
+				return False
+	return True
 
 
 def _addSection(sectionName: str, sectionSpec: dict[str, Any], isBaseOnly: bool = False):
@@ -56,8 +96,10 @@ def _addSection(sectionName: str, sectionSpec: dict[str, Any], isBaseOnly: bool 
 	:param sectionSpec: The configspec for the section to add.
 	:param isBaseOnly: Whether this section should only be in the base configuration, defaults to False.
 	"""
-	confspec[sectionName] = sectionSpec
 	_customSections[sectionName] = {"spec": sectionSpec, "isBaseOnly": isBaseOnly}
+	if globalVars.appArgs.disableAddons:
+		return
+	confspec[sectionName] = sectionSpec
 	if isBaseOnly:
 		from . import ConfigManager
 
@@ -79,6 +121,8 @@ def registerSection(
 		log.debugWarning(f"Registering custom section {sectionName!r} that is already registered.")
 	if not isinstance(sectionSpec, dict):
 		raise TypeError(f"sectionSpec for {sectionName!r} must be a dict.")
+	if not _isValidSpec(sectionSpec):
+		raise ValueError(f"sectionSpec for {sectionName!r} is not valid.")
 	_customSections[sectionName] = {"spec": sectionSpec, "isBaseOnly": isBaseOnly}
 	_saveCustomSections()
 
