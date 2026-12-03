@@ -132,6 +132,22 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		self._pump(IAccessibleHandler.LEFT_BEHIND_GRACE)
 		self.queueEvent.assert_not_called()
 
+	def test_waitsAgainWhenFocusIsLeftBehindAgain(self) -> None:
+		"""The wait counts from when NVDA's focus was last left behind, not from the first time."""
+		IAccessibleHandler._noteDroppedFocusWinEvent()
+		self._switch()
+		self._pump(0.01)
+		eventHandler.lastQueuedFocusObject = self._windowObject(NEW_WINDOW)
+		self._pump(0.01)
+		eventHandler.lastQueuedFocusObject = self.focus
+		step = IAccessibleHandler.LEFT_BEHIND_GRACE * 0.6
+		self._pump(step)
+		self._pump(step)
+		# Longer than the wait since first left behind, but not since left behind again.
+		self.queueEvent.assert_not_called()
+		self._pump(step)
+		self.queueEvent.assert_called_once_with("gainFocus", self.realFocus)
+
 	def test_keepsFocusThatWouldStillBeAccepted(self) -> None:
 		"""Such as a menu, which isn't inside the foreground window."""
 		IAccessibleHandler._noteDroppedFocusWinEvent()
