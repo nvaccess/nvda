@@ -298,7 +298,7 @@ class CursorManager(documentBase.TextContainerObject, baseObject.ScriptableObjec
 		self,
 		text: str,
 		reverse: bool = False,
-		caseSensitive: bool=False,
+		caseSensitive: bool = False,
 		willSayAllResume: bool = False,
 		shouldUseNotFoundDialog: bool = True,
 	) -> None:
@@ -382,7 +382,7 @@ class CursorManager(documentBase.TextContainerObject, baseObject.ScriptableObjec
 			self._lastFindText,
 			caseSensitive=self._lastCaseSensitivity,
 			willSayAllResume=willSayAllResume(gesture),
-			shouldUseNotFoundDialog = False
+			shouldUseNotFoundDialog=False,
 		)
 
 	@script(
@@ -402,7 +402,7 @@ class CursorManager(documentBase.TextContainerObject, baseObject.ScriptableObjec
 			reverse=True,
 			caseSensitive=self._lastCaseSensitivity,
 			willSayAllResume=willSayAllResume(gesture),
-			shouldUseNotFoundDialog = False
+			shouldUseNotFoundDialog=False,
 		)
 
 	def script_moveByPage_back(self, gesture):
