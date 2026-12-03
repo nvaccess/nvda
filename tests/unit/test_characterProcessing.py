@@ -183,3 +183,35 @@ class TestUsingCLDR(unittest.TestCase):
 				CHAR_IN_SYMB_FILE_DESC,
 				msg=f'Test failure for locale={locale} with "{CHAR_IN_SYMB_FILE_DESC}"',
 			)
+
+
+class TestPreserveBelowLevel(unittest.TestCase):
+	"""Signs with preserve "norep" are left in the text for the synthesizer
+	when the symbol level is too low to speak their names (#21247).
+	"""
+
+	SIGNS = (
+		"3.5%",
+		"5‰",
+		"20 °C",
+		"km/h",
+		"2 + 2 = 4",
+		"5 × 3 ÷ 2",
+		"±0.5",
+		"a < b > c",
+		"100 ₽",
+	)
+
+	def test_signsKeptBelowLevel(self):
+		for text in self.SIGNS:
+			self.assertEqual(
+				process("en", text, SymbolLevel.NONE),
+				text,
+				msg=f"Test failure with {text!r}",
+			)
+
+	def test_namesSpokenAtLevel(self):
+		self.assertEqual(process("en", "3.5%", SymbolLevel.SOME), "3.5 percent ")
+		self.assertEqual(process("en", "2 + 2 = 4", SymbolLevel.SOME), "2  plus  2  equals  4")
+		self.assertEqual(process("en", "km/h", SymbolLevel.SOME), "km slash h")
+		self.assertEqual(process("en", "100 ₽", SymbolLevel.ALL), "100  ruble ")
