@@ -1154,9 +1154,14 @@ def pumpAll():
 # but NVDA's focus is hidden or would not be accepted, and move NVDA's focus to the real focus.
 # Hidden windows don't count, such as the topmost one Windows focuses during alt+tab.
 #: How long to keep watching after a focus or foreground winEvent is dropped.
-#: This only bounds the watch: recovery happens as soon as the focus is left behind.
 DROPPED_FOCUS_TIMEOUT = 2.0
+#: How long NVDA's focus must stay left behind before recovering.
+#: Apps often report their own focus a little later, such as through UI Automation.
+#: Recovering before then would announce the focus twice.
+LEFT_BEHIND_GRACE = 0.5
 _droppedFocusDeadline = 0.0
+#: When NVDA's focus was first seen left behind while watching, or 0 if it isn't.
+_leftBehindSince = 0.0
 
 
 def _noteDroppedFocusWinEvent() -> None:
@@ -1190,21 +1195,29 @@ def _isFocusLeftBehind() -> bool:
 
 def _recoverDroppedFocus() -> None:
 	"""#20822: While watching after a dropped focus winEvent,
-	once NVDA's focus has been left behind, move it to the real focus.
+	once NVDA's focus has been left behind for LEFT_BEHIND_GRACE, move it to the real focus.
 	Keeps the core pumping while watching.
 	"""
-	global _droppedFocusDeadline
+	global _droppedFocusDeadline, _leftBehindSince
 	if not _droppedFocusDeadline:
 		return
-	if time.monotonic() > _droppedFocusDeadline:
-		_droppedFocusDeadline = 0.0
+	now = time.monotonic()
+	if now > _droppedFocusDeadline:
+		_droppedFocusDeadline = _leftBehindSince = 0.0
 		return
 	foregroundWindow = winUser.getForegroundWindow()
 	# During a switch, there can briefly be no foreground window.
 	if not foregroundWindow or not _isFocusLeftBehind():
+		_leftBehindSince = 0.0
 		core.requestPump()
 		return
-	_droppedFocusDeadline = 0.0
+	# Give the app's own focus event a chance to arrive first.
+	if not _leftBehindSince:
+		_leftBehindSince = now
+	if now - _leftBehindSince < LEFT_BEHIND_GRACE:
+		core.requestPump()
+		return
+	_droppedFocusDeadline = _leftBehindSince = 0.0
 	obj = NVDAObjects.NVDAObject.objectWithFocus()
 	if not obj or obj == eventHandler.lastQueuedFocusObject:
 		return

@@ -50,6 +50,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 			patch.object(NVDAObjects.NVDAObject, "objectWithFocus", lambda: self.realFocus),
 			patch.object(eventHandler, "queueEvent"),
 			patch.object(IAccessibleHandler, "_droppedFocusDeadline", 0.0),
+			patch.object(IAccessibleHandler, "_leftBehindSince", 0.0),
 		]
 		for p in patches:
 			p.start()
@@ -69,6 +70,11 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 	def _pump(self, seconds: float = 0.0) -> None:
 		self.now += seconds
 		IAccessibleHandler._recoverDroppedFocus()
+
+	def _pumpPastGrace(self) -> None:
+		"""Pump, then pump again once NVDA's focus could have been left behind for LEFT_BEHIND_GRACE."""
+		self._pump(0.01)
+		self._pump(IAccessibleHandler.LEFT_BEHIND_GRACE)
 
 	def _switch(self) -> None:
 		"""Windows has moved the foreground and the real focus to the new window."""
@@ -91,6 +97,9 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		self.queueEvent.assert_not_called()
 		self.foreground = NEW_WINDOW
 		self._pump(0.01)
+		# Give the app's own focus event a chance first.
+		self.queueEvent.assert_not_called()
+		self._pump(IAccessibleHandler.LEFT_BEHIND_GRACE)
 		self.queueEvent.assert_called_once_with("gainFocus", self.realFocus)
 		# Only recovered once.
 		self.requestPump.reset_mock()
@@ -106,18 +115,29 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		# Still attached to a hidden window.
 		self.realFocusWindow = 300
 		IAccessibleHandler._noteDroppedFocusWinEvent()
-		self._pump(0.01)
+		self._pumpPastGrace()
 		self.queueEvent.assert_not_called()
 		self.realFocusWindow = NEW_WINDOW
-		self._pump(0.01)
+		self._pumpPastGrace()
 		self.queueEvent.assert_called_once_with("gainFocus", self.realFocus)
+
+	def test_waitsForAppsOwnFocusEvent(self) -> None:
+		"""Apps often report their own focus a little late, such as through UI Automation.
+		Don't announce the focus a second time before then.
+		"""
+		IAccessibleHandler._noteDroppedFocusWinEvent()
+		self._switch()
+		self._pump(0.01)
+		eventHandler.lastQueuedFocusObject = self._windowObject(NEW_WINDOW)
+		self._pump(IAccessibleHandler.LEFT_BEHIND_GRACE)
+		self.queueEvent.assert_not_called()
 
 	def test_keepsFocusThatWouldStillBeAccepted(self) -> None:
 		"""Such as a menu, which isn't inside the foreground window."""
 		IAccessibleHandler._noteDroppedFocusWinEvent()
 		self._switch()
 		self.accepted = lambda window: window in (NEW_WINDOW, OLD_WINDOW)
-		self._pump(0.01)
+		self._pumpPastGrace()
 		self.queueEvent.assert_not_called()
 
 	def test_movesFocusFromHiddenWindowThatWouldStillBeAccepted(self) -> None:
@@ -126,7 +146,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		self._switch()
 		self.accepted = lambda window: window in (NEW_WINDOW, OLD_WINDOW)
 		self.hiddenWindows.add(OLD_WINDOW)
-		self._pump(0.01)
+		self._pumpPastGrace()
 		self.queueEvent.assert_called_once_with("gainFocus", self.realFocus)
 
 	def test_keepsFocusWhenRealFocusIsHidden(self) -> None:
@@ -135,21 +155,21 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		self._switch()
 		self.accepted = lambda window: window == NEW_WINDOW
 		self.hiddenWindows.add(NEW_WINDOW)
-		self._pump(0.01)
+		self._pumpPastGrace()
 		self.queueEvent.assert_not_called()
 
 	def test_keepsFocusWithoutRealFocus(self) -> None:
 		IAccessibleHandler._noteDroppedFocusWinEvent()
 		self.foreground = NEW_WINDOW
 		self.realFocusWindow = 0
-		self._pump(0.01)
+		self._pumpPastGrace()
 		self.queueEvent.assert_not_called()
 
 	def test_keepsFocusWhenRealFocusIsHung(self) -> None:
 		IAccessibleHandler._noteDroppedFocusWinEvent()
 		self._switch()
 		self.hungWindows.add(NEW_WINDOW)
-		self._pump(0.01)
+		self._pumpPastGrace()
 		self.queueEvent.assert_not_called()
 
 	def test_waitsWhileThereIsNoForeground(self) -> None:
@@ -157,7 +177,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		self.foreground = 0
 		self.realFocusWindow = NEW_WINDOW
 		self.accepted = lambda window: window == NEW_WINDOW
-		self._pump(0.01)
+		self._pumpPastGrace()
 		self.queueEvent.assert_not_called()
 		self.requestPump.assert_called()
 
@@ -165,7 +185,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		IAccessibleHandler._noteDroppedFocusWinEvent()
 		self._switch()
 		self.realFocus = self.focus
-		self._pump(0.01)
+		self._pumpPastGrace()
 		self.queueEvent.assert_not_called()
 
 	def test_stopsWatchingAfterTimeout(self) -> None:
