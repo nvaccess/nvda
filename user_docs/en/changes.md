@@ -79,6 +79,8 @@ The NVDA interface is now translated to Turkmen and Azerbaijani.
 ### Changes
 
 * Update CLDR to version 49.0. (#21093, @OzancanKaratas)
+* Updated Liblouis Braille translator to [3.40.0](https://github.com/liblouis/liblouis/releases/tag/v3.40.0). (#21243, @LeonarddeR)
+  * Added new tables for Kyrgyz and for Ukrainian with European letters.
 * The NVDA interface is now translated to Turkmen and Azerbaijani. (#21171, #21193)
 * The magnifier now follows what is being read when navigating in math expressions. (#20321, @CyrilleB79)
 * Windows OneCore voices now support spelling functionality. (#8237, #13596, #15301)
@@ -102,6 +104,7 @@ Skype for Business remains supported. (#19781, @josephsl)
 * When creating a portable copy, a destination with a drive letter but no backslash after it, such as `D:`, now shows an error that explains the backslash is needed, and the example drive in the error message is now `C:\`. (#20159, @Shimmy0530)
 * Ensure the Input Gestures dialog is still accessible even if a new Input Gesture is not added. (#21058, @theshippeys)
 * Switching configuration profiles no longer overwrites synthesizer, braille display or vision enhancement settings in the new profile, including when profiles use different audio output devices. (#21162, #20292, @cary-rowen)
+* On ARM64 Windows, NVDA started automatically at sign-in no longer fails to read content in Mozilla Firefox, and no longer reads only the first letter of controls in Chromium-based apps. (#20767, @LeonarddeR)
 
 #### Performance
 

@@ -1,5 +1,5 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2025-2026 NV Access Limited
+# Copyright (C) 2025-2026 NV Access Limited, Leonard de Ruijter
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
@@ -1072,6 +1072,23 @@ IsWow64Process.argtypes = (
 	PBOOL,  # Wow64Process: A pointer to a value that is set to TRUE if the process is running under WOW64
 )
 IsWow64Process.restype = BOOL
+
+
+class IMAGE_FILE_MACHINE(IntEnum):
+	"""Machine architectures, as reported by :func:`IsWow64Process2`.
+
+	.. seealso::
+		https://learn.microsoft.com/en-us/windows/win32/sysinfo/image-file-machine-constants
+	"""
+
+	UNKNOWN = 0
+	"""Unknown, or a process not running under WOW64."""
+
+	AMD64 = 0x8664
+	"""AMD64 (K8)."""
+
+	ARM64 = 0xAA64
+	"""ARM64 Little-Endian."""
 
 
 IsWow64Process2 = WINFUNCTYPE(None)(("IsWow64Process2", dll))

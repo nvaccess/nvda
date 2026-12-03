@@ -1,7 +1,7 @@
 # A part of NonVisual Desktop Access (NVDA)
-# This file is covered by the GNU General Public License.
-# See the file COPYING for more details.
-# Copyright (C) 2008-2024 NV Access Limited, Joseph Lee, Babbage B.V., Julien Cochuyt, Leonard de Ruijter
+# Copyright (C) 2008-2026 NV Access Limited, Joseph Lee, Babbage B.V., Julien Cochuyt, Leonard de Ruijter
+# This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
+# For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 """Contains the braille table definitions as used in NVDA.
 Note that importing this module for the first time will add all tables to the internal table store.
@@ -420,6 +420,9 @@ addTable(
 )
 # Translators: The name of a braille table displayed in the
 # braille settings dialog.
+addTable("ky-g1.utb", _("Kyrgyz braille"), inputForLangs={"ky"}, outputForLangs={"ky"})
+# Translators: The name of a braille table displayed in the
+# braille settings dialog.
 addTable("lo-g1.utb", _("Lao Grade 1"))
 # Translators: The name of a braille table displayed in the
 # braille settings dialog.
@@ -782,6 +785,9 @@ addTable("uk.utb", _("Ukrainian grade 1"), inputForLangs={"uk"}, outputForLangs=
 # Translators: The name of a braille table displayed in the
 # braille settings dialog.
 addTable("uk-detailed.utb", _("Ukrainian literary braille (detailed)"))
+# Translators: The name of a braille table displayed in the
+# braille settings dialog.
+addTable("uk-eu.utb", _("Ukrainian braille with European letters"))
 # Translators: The name of a braille table displayed in the
 # braille settings dialog.
 addTable("uk-comp.utb", _("Ukrainian computer braille"))
