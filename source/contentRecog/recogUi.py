@@ -158,6 +158,14 @@ class RecogResultNVDAObject(cursorManager.CursorManager, NVDAObjects.window.Wind
 		# Translators: Reported when a user tries to use a find command when it isn't supported.
 		ui.message(_("Not supported in this document"))
 
+	def script_findNext(self, gesture):
+		# Translators: Reported when a user tries to use a find command when it isn't supported.
+		ui.message(_("Not supported in this document"))
+
+	def script_findPrevious(self, gesture):
+		# Translators: Reported when a user tries to use a find command when it isn't supported.
+		ui.message(_("Not supported in this document"))
+
 	__gestures = {  # noqa: RUF012
 		"kb:enter": "activatePosition",
 		"kb:space": "activatePosition",
