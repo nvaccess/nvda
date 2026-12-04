@@ -345,7 +345,7 @@ class BrailleDisplayDriver(braille.display.driver.BrailleDisplayDriver):
 	def __init__(self, port: str = "auto"):
 		self._receiveBuffer: bytearray = bytearray()
 		for match in self._getTryPorts(port):
-			if self._tryConnect(match.port, match.type, match.deviceInfo):
+			if self._tryConnect(match.port, match.type):
 				break
 		else:
 			raise RuntimeError(f"No DotPad device found for port {port!r}")
@@ -360,7 +360,7 @@ class BrailleDisplayDriver(braille.display.driver.BrailleDisplayDriver):
 		for group in DP_KeyGroup:
 			self._keyGroupsReleased[group] = True
 
-	def _tryConnect(self, port: str, portType: str, portInfo: dict) -> bool:
+	def _tryConnect(self, port: str, portType: str) -> bool:
 		"""Try to connect to a DotPad device on the given port.
 
 		Attempts to open a serial or BLE connection and verifies that the connected
@@ -375,7 +375,6 @@ class BrailleDisplayDriver(braille.display.driver.BrailleDisplayDriver):
 
 		:param port: The port to connect to (COM port or BLE address).
 		:param portType: The protocol type (from bdDetect.ProtocolType).
-		:param portInfo: Additional port information dictionary.
 		:return: True if connection successful, False otherwise.
 		"""
 		# Start each probe with a clean buffer so stray bytes from a previously
@@ -383,14 +382,13 @@ class BrailleDisplayDriver(braille.display.driver.BrailleDisplayDriver):
 		self._receiveBuffer.clear()
 		try:
 			if portType == bdDetect.ProtocolType.BLE:
-				address = portInfo.get("address") or port
 				# A device from the scanner can be connected to without implicit discovery.
 				# The lookup must not block: a display picked in the settings dialog is
 				# connected on the main thread.
-				device = hwIo.ble.getDiscoveredDevice(address)
+				device = hwIo.ble.getDiscoveredDevice(port)
 				if device is None:
-					log.debug(f"BLE device {address} not in scan results, using address for connection")
-					device = address
+					log.debug(f"BLE device {port} not in scan results, using address for connection")
+					device = port
 				self._dev = hwIo.ble.Ble(
 					device=device,
 					writeServiceUuid=BLE_SERVICE_UUID,

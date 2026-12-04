@@ -5449,10 +5449,14 @@ class BrailleDisplaySelectionDialog(SettingsDialog):
 
 	def _stopBleScanner(self):
 		"""Stop the shared BLE scanner, unless automatic detection owns it."""
-		if (
-			hwIo.ble.scanner.isScanning
-			and config.conf["braille"]["display"] != braille.constants.AUTO_DISPLAY_NAME
-		):
+		import bdDetect
+
+		# DotPad is excluded from automatic detection by default, in which case detection never
+		# stops the scanner itself.
+		detectionUsesBle = config.conf["braille"]["display"] == braille.constants.AUTO_DISPLAY_NAME and (
+			bdDetect._hasBleDrivers(list(bdDetect.getBrailleDisplayDriversEnabledForDetection()))
+		)
+		if hwIo.ble.scanner.isScanning and not detectionUsesBle:
 			try:
 				hwIo.ble.scanner.stop()
 				log.debug("Stopped BLE scanner after braille display selection dialog closed")

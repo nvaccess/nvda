@@ -293,7 +293,6 @@ class TestDotPadBle(unittest.TestCase):
 			result = driver._tryConnect(
 				port=self._ADDRESS,
 				portType=bdDetect.ProtocolType.BLE,
-				portInfo={"address": self._ADDRESS},
 			)
 
 		self.assertTrue(result)
@@ -310,7 +309,6 @@ class TestDotPadBle(unittest.TestCase):
 			result = driver._tryConnect(
 				port=self._ADDRESS,
 				portType=bdDetect.ProtocolType.BLE,
-				portInfo={"address": self._ADDRESS},
 			)
 
 		self.assertTrue(result)

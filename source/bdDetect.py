@@ -742,19 +742,14 @@ class _Detector:
 		:return: Tuple of (driver_name, DeviceMatch) if match found, None otherwise
 		"""
 		match = _bleDeviceToMatch(device)
-
-		driversToCheck = (
-			((driver, devs) for driver, devs in _driverDevices.items() if driver in self._limitToDevices)
-			if self._limitToDevices
-			else _driverDevices.items()
+		return next(
+			(
+				(driver, match)
+				for driver, matchFunc in _getBleMatchers(self._limitToDevices)
+				if matchFunc(match)
+			),
+			None,
 		)
-
-		for driver, devs in driversToCheck:
-			matchFunc = devs.get(CommunicationType.BLE)
-			if callable(matchFunc) and matchFunc(match):
-				return (driver, match)
-
-		return None
 
 	def _onBleDeviceDiscovered(
 		self,
