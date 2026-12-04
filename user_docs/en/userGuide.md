@@ -1007,7 +1007,7 @@ This includes documents in the following applications:
 * Microsoft Edge
 * Adobe Reader
 * Foxit Reader
-* Supported books in Amazon Kindle for PC
+* Supported books in Kindle for Windows
 
 Browse mode is also optionally available for Microsoft Word documents.
 
@@ -1270,8 +1270,8 @@ It can be downloaded from the [MathType presentation page](https://www.wiris.com
 Tagged PDF with MathML structure elements.
 * Foxit PDF Reader:
 Tagged PDF with MathML embedded as associated files or MathML structure elements.
-* Kindle Reader for PC:
-NVDA can read and navigate Math in Kindle for PC for books with accessible math.
+* Kindle for Windows:
+NVDA can read and navigate Math in Kindle for Windows for books with accessible math.
 
 When reading a document, NVDA will speak any supported mathematical content where it occurs.
 If you are using a braille display, it will also be displayed in braille.
@@ -1958,10 +1958,10 @@ NVDA offers enhanced support for Poedit 3.5 or newer.
 
 <!-- KC:endInclude -->
 
-### Kindle for PC {#Kindle}
+### Kindle for Windows {#Kindle}
 
-NVDA supports reading and navigating books in Amazon Kindle for PC.
-This functionality is only available in Kindle books designated with "Screen Reader: Supported" which you can check on the details page for the book.
+NVDA supports reading and navigating books in Kindle for Windows.
+This functionality is only available in Kindle books designated with "Enhanced typesetting: Enabled" which you can check on the details page for the book.
 
 Browse mode is used to read books.
 It is enabled automatically when you open a book or focus the book area.
@@ -1970,7 +1970,7 @@ The page will be turned automatically as appropriate when you move the cursor or
 You can manually turn to the next page with the pageDown key and turn to the previous page with the pageUp key.
 <!-- KC:endInclude -->
 
-Single letter navigation is supported for links and graphics, but only within the current page.
+Single letter navigation is supported for headings, links, graphics and tables, but only within the current page.
 Navigating by link also includes footnotes.
 
 NVDA provides early support for reading and interactive navigation of mathematical content for books with accessible math.
@@ -1983,7 +1983,6 @@ To do this, first select text as you normally would in browse mode; e.g. by usin
 <!-- KC:beginInclude -->
 Once you have selected text, press the applications key or shift+f10 to show the available options for working with the selection.
 <!-- KC:endInclude -->
-If you do this with no text selected, options will be shown for the word at the cursor.
 
 #### User Notes {#KindleUserNotes}
 
