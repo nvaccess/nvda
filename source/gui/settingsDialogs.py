@@ -140,9 +140,9 @@ class SettingsDialog(
 		pass
 
 	class MultiInstanceErrorWithDialog(MultiInstanceError):
-		dialog: "SettingsDialog"
+		dialog: SettingsDialog
 
-		def __init__(self, dialog: "SettingsDialog", *args: object) -> None:
+		def __init__(self, dialog: SettingsDialog, *args: object) -> None:
 			self.dialog = dialog
 			super().__init__(*args)
 
@@ -1076,7 +1076,7 @@ class GeneralSettingsPanel(SettingsPanel):
 		if self.startAfterLogonCheckBox.IsEnabled() and self._hasStartAfterLogonChanged:
 			try:
 				config.setStartAfterLogon(self.startAfterLogonCheckBox.GetValue())
-			except (OSError, TypeError):
+			except OSError, TypeError:
 				log.exception("Unable to set start after sign-in")
 				if not core._hasShutdownBeenTriggered:
 					gui.message.MessageDialog(
@@ -1094,7 +1094,7 @@ class GeneralSettingsPanel(SettingsPanel):
 		if self.startOnLogonScreenCheckBox.IsEnabled() and self._hasStartOnLogonScreenChanged:
 			try:
 				config.setStartOnLogonScreen(self.startOnLogonScreenCheckBox.GetValue())
-			except (OSError, RuntimeError, TypeError):
+			except OSError, RuntimeError, TypeError:
 				log.exception("Unable to set start during sign-in")
 				if not core._hasShutdownBeenTriggered:
 					gui.message.MessageDialog(
@@ -2804,7 +2804,7 @@ class MathSettingsPanel(SettingsPanel):
 		"""
 		try:
 			return list(enumClass).index(enumClass(configValue))
-		except (ValueError, KeyError):
+		except ValueError, KeyError:
 			# If the config value is not found, default to the first option
 			return 0
 
@@ -2821,7 +2821,7 @@ class MathSettingsPanel(SettingsPanel):
 		"""
 		try:
 			return list(enumClass)[selectionIndex].value
-		except (IndexError, AttributeError):
+		except IndexError, AttributeError:
 			# If the selection is invalid, return the first option's value
 			return list(enumClass)[0].value  # noqa: RUF015
 
@@ -5222,7 +5222,7 @@ class BrailleDisplaySelectionDialog(SettingsDialog):
 				selectedPort = config.conf["braille"][displayName].get("port")
 				portNames = [p[0] for p in self.possiblePorts]
 				selection = portNames.index(selectedPort)
-			except (KeyError, ValueError):
+			except KeyError, ValueError:
 				# Display name not in config or port not valid
 				selection = 0
 			self.portsList.SetSelection(selection)

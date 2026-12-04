@@ -8,7 +8,7 @@ Focus Manager for the magnifier module.
 Handles all focus tracking logic and coordinate calculations.
 """
 
-from comtypes import COMError  # noqa: I001
+from comtypes import COMError  # noqa: I001  # pyright: ignore[reportPrivateImportUsage]
 from logHandler import log
 import api
 import winUser
@@ -238,7 +238,7 @@ class FocusManager:
 				if coords != Coordinates(0, 0):
 					self._lastValidReviewPosition = coords
 				return coords
-			except (NotImplementedError, LookupError, AttributeError, COMError, RuntimeError):
+			except NotImplementedError, LookupError, AttributeError, COMError, RuntimeError:
 				# Review position may not support pointAtStart, or COM object may not be IAccessible
 				pass
 		return None

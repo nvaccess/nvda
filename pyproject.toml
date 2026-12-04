@@ -9,7 +9,7 @@ description = "NonVisual Desktop Access (NVDA)"
 maintainers = [
 	{name = "NV Access", email = "info@nvaccess.org"},
 ]
-requires-python = ">=3.13,<3.14"
+requires-python = ">=3.15,<3.16"
 classifiers = [
 	"Development Status :: 5 - Production/Stable",
 	"Intended Audience :: End Users/Desktop",
@@ -23,7 +23,7 @@ license = {file = "copying.txt"}
 dependencies = [
 	# NVDA's runtime dependencies
 	"bleak==3.0.2",
-	"comtypes==1.4.16",
+	"comtypes==1.5.0",
 	"cryptography==50.0.2",
 	"pyserial==3.5",
 	"wxPython==4.3.2",
@@ -90,6 +90,7 @@ exclude = [
 	"__pycache__",
 	".tox",
 	"build",
+	"dist",
 	"output",
 	".venv",
 	# When excluding concrete paths relative to a directory,
@@ -176,6 +177,7 @@ exclude = [
 	"__pycache__",
 	".tox",
 	"build",
+	"dist",
 	"output",
 	".venv",
 	# When excluding concrete paths relative to a directory,
@@ -399,6 +401,7 @@ package-dir = {"" = "source"}
 nvda-misc-deps = { workspace = true }
 configobj = { git = "https://github.com/DiffSK/configobj", rev = "9c8a0a80c767bf8a3d6493ed01df6c351bddca42" }
 nvda-mathcat = { workspace = true }
+py2exe = { path = "./py2exe-0.14.2.0-cp315-cp315-win_amd64.whl" }
 
 [tool.uv.workspace]
 members = [
@@ -412,7 +415,7 @@ dev = [
 	# NVDA's build system is SCons
 	"scons==4.11.1",
 	# Packaging NVDA
-	"py2exe==0.14.2.0",
+	"py2exe",
 	"setuptools~=84.2.0",
 	"nvda-mathcat",
 	"uv==0.13.5",

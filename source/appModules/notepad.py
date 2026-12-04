@@ -7,7 +7,7 @@
 While this app module also covers older Notepad releases,
 this module provides workarounds for Windows 11 Notepad."""
 
-from comtypes import COMError  # noqa: I001
+from comtypes import COMError  # noqa: I001  # pyright: ignore[reportPrivateImportUsage]
 import appModuleHandler
 import api
 import braille
@@ -73,7 +73,7 @@ class AppModule(appModuleHandler.AppModule):
 			element = walker.getFirstChildElement(notepadWindow)
 			# Is status bar even showing?
 			element = element.buildUpdatedCache(UIAHandler.handler.baseCacheRequest)
-		except (ValueError, COMError):
+		except ValueError, COMError:
 			raise NotImplementedError
 		statusBar = UIA(UIAElement=element).parent
 		return statusBar

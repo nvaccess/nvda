@@ -16,7 +16,7 @@ from winBindings import user32
 import winBindings.winmm
 import languageHandler
 from winBindings.mmeapi import WAVEFORMATEX
-from comtypes import CoCreateInstance, CoInitialize, COMObject, COMError, GUID, hresult, ReturnHRESULT
+from comtypes import CoCreateInstance, CoInitialize, COMObject, COMError, GUID, hresult, ReturnHRESULT  # pyright: ignore[reportPrivateImportUsage]
 from ctypes import (
 	addressof,
 	byref,

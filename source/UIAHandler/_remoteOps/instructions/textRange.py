@@ -7,8 +7,7 @@
 This module contains the instructions that operate on UI Automation text ranges.
 """
 
-from __future__ import annotations  # noqa: I001
-from typing import cast
+from typing import cast  # noqa: I001
 from dataclasses import dataclass
 from UIAHandler import UIA
 from .. import lowLevel
