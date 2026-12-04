@@ -42,7 +42,6 @@ class TestScanner(unittest.TestCase):
 		def fakeRunCoroutineSync(coro: object, timeout: float | None = None) -> None:
 			if hasattr(coro, "close"):
 				coro.close()
-			return None
 
 		self.runCoroutinePatcher = patch(
 			"hwIo.ble._scanner.runCoroutineSync",
@@ -332,15 +331,15 @@ class TestBle(unittest.TestCase):
 		mockDevice = MagicMock(spec=BLEDevice)
 		mockDevice.address = "AA:BB:CC:DD:EE:FF"
 		mockDevice.name = "TestDevice"
-		kwargs = dict(
-			device=mockDevice,
-			writeServiceUuid="service-uuid",
-			writeCharacteristicUuid="write-char-uuid",
-			readServiceUuid="service-uuid",
-			readCharacteristicUuid="read-char-uuid",
-			onReceive=lambda data: None,
-			ioThread=MagicMock(),
-		)
+		kwargs = {
+			"device": mockDevice,
+			"writeServiceUuid": "service-uuid",
+			"writeCharacteristicUuid": "write-char-uuid",
+			"readServiceUuid": "service-uuid",
+			"readCharacteristicUuid": "read-char-uuid",
+			"onReceive": lambda data: None,
+			"ioThread": MagicMock(),
+		}
 		kwargs.update(overrides)
 		return kwargs
 
@@ -366,7 +365,6 @@ class TestBle(unittest.TestCase):
 			if not failed:
 				failed.append(True)
 				raise TimeoutError("timed out")
-			return None
 
 		self.mockRunCoroutineSync.side_effect = timeOut
 
@@ -379,9 +377,8 @@ class TestBle(unittest.TestCase):
 	def test_connectTimeoutStopsReaderThread(self):
 		"""A failed constructor leaves no reader thread behind, as nothing owns the instance."""
 		self._makeConnectTimeOut()
-		with patch("hwIo.ble._io.Thread") as mockThread:
-			with self.assertRaises(TimeoutError):
-				self.Ble(**self._bleKwargs())
+		with patch("hwIo.ble._io.Thread") as mockThread, self.assertRaises(TimeoutError):
+			self.Ble(**self._bleKwargs())
 		stopEvent = mockThread.call_args.kwargs["args"][2]
 		self.assertTrue(stopEvent.is_set())
 
@@ -502,7 +499,7 @@ class TestIsAvailable(unittest.TestCase):
 		adapterClass = MagicMock()
 		adapterClass.get_default_async = getDefault
 		return (
-			patch("_asyncioEventLoop.isRunning", return_value=True),
+			patch("hwIo.ble.isRunning", return_value=True),
 			patch("hwIo.ble.BluetoothAdapter", adapterClass),
 			patch("hwIo.ble.runCoroutineSync", new=_runCoroutineHere),
 		)
@@ -531,7 +528,7 @@ class TestIsAvailable(unittest.TestCase):
 		Hiding a driver on a machine that may well support BLE is worse than
 		offering one that cannot connect.
 		"""
-		with patch("_asyncioEventLoop.isRunning", return_value=False):
+		with patch("hwIo.ble.isRunning", return_value=False):
 			self.assertTrue(isAvailable())
 
 	def test_noAdapter(self):
@@ -553,7 +550,7 @@ class TestIsAvailable(unittest.TestCase):
 	def test_failureToAsk(self):
 		"""A question that cannot be answered does not hide the driver."""
 		with (
-			patch("_asyncioEventLoop.isRunning", return_value=True),
+			patch("hwIo.ble.isRunning", return_value=True),
 			patch("hwIo.ble.runCoroutineSync", side_effect=TimeoutError("timed out")),
 		):
 			self.assertTrue(isAvailable())

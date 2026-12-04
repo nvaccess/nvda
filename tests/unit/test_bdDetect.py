@@ -113,7 +113,6 @@ class TestDriverRegistration(unittest.TestCase):
 
 		storedMatchFunc = registrar._getDriverDict().get(bdDetect.CommunicationType.BLE)
 		self.assertEqual(storedMatchFunc, matchFunc)
-		self.assertTrue(callable(storedMatchFunc))
 
 	def test_bleDeviceMatching(self):
 		"""The registered DotPad match function accepts DotPad devices and rejects others."""

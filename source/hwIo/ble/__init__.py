@@ -13,13 +13,13 @@ Bluetooth Classic devices should be paired through Windows' Bluetooth settings a
 """
 
 import time  # noqa: I001
+from typing import Final
 from bleak.exc import BleakError
 from bleak.backends.device import BLEDevice
 from winrt.windows.devices.bluetooth import BluetoothAdapter
 from winrt.windows.devices.radios import RadioState
 
-import _asyncioEventLoop
-from _asyncioEventLoop.utils import runCoroutineSync
+from _asyncioEventLoop.utils import isRunning, runCoroutineSync
 from logHandler import log
 
 from ._scanner import Scanner
@@ -51,12 +51,12 @@ def terminate() -> None:
 			try:
 				scanner.stop()
 			except (BleakError, OSError):
-				# NVDA is shutting down, so there is nothing left to salvage.
+				# We're terminating, so there is nothing to salvage.
 				log.debugWarning("Failed to stop BLE scanner", exc_info=True)
 		scanner = None
 
 
-AVAILABILITY_TIMEOUT_SECONDS: int = 5
+AVAILABILITY_TIMEOUT_SECONDS: Final[int] = 5
 """How long to wait for Windows to report on the Bluetooth hardware."""
 
 
@@ -72,14 +72,14 @@ async def _isBluetoothUsable() -> bool:
 def isAvailable() -> bool:
 	"""Determine whether this machine can reach BLE devices.
 
-	Answering takes a few milliseconds, as it asks the Bluetooth stack rather than
-	reading a cached value, so the answer also reflects the radio being switched off.
+	Answering takes up to :const:`AVAILABILITY_TIMEOUT_SECONDS`, as the Bluetooth stack is queried
+	on every call rather than read from a cache, so the answer also reflects the radio being switched off.
 
 	:return: ``False`` only when Windows reports there is no usable Bluetooth hardware.
 		Anything that prevents asking reports ``True``: hiding a driver on a machine
 		that may well support it is worse than offering one that cannot connect.
 	"""
-	if not _asyncioEventLoop.isRunning():
+	if not isRunning():
 		# There is nothing to ask on, such as in unit tests.
 		return True
 	try:

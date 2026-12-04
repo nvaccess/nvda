@@ -4,6 +4,7 @@
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 import time  # noqa: I001
+from typing import Final
 from threading import Event
 from collections.abc import Callable
 
@@ -15,7 +16,7 @@ import bleak
 from bleak.backends.device import BLEDevice
 from bleak.backends.scanner import AdvertisementData
 
-SCAN_CONTROL_TIMEOUT_SECONDS: int = 10
+SCAN_CONTROL_TIMEOUT_SECONDS: Final[int] = 10
 """How long to wait for a scan to start or stop.
 
 Both reach the Bluetooth stack, which can be slow to answer when the adapter is

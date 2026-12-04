@@ -261,7 +261,7 @@ class BrailleDisplayDriver(driverHandler.Driver):
 		return ports
 
 	@classmethod
-	def _getBlePorts(cls) -> typing.Iterator[typing.Tuple[str, str]]:
+	def _getBlePorts(cls) -> typing.Iterator[tuple[str, str]]:
 		"""Get the BLE devices currently known to :mod:`bdDetect` as selectable ports.
 
 		:return: An iterator of ``(port, description)`` pairs,
@@ -271,12 +271,13 @@ class BrailleDisplayDriver(driverHandler.Driver):
 			bleDevices = list(bdDetect.getBleDevicesForDriver(cls.name))
 		except Exception:
 			# Failing to enumerate BLE devices must not prevent the other ports from being offered.
-			log.error(f"Could not enumerate BLE devices for driver {cls.name}", exc_info=True)
+			log.exception(f"Could not enumerate BLE devices for driver {cls.name}")
 			return
 		for match in bleDevices:
 			# The address is part of the port to tell apart several devices sharing a name.
 			port = f"{cls._BLE_PORT_PREFIX}{match.id}@{match.port}"
-			# Translators: Name of a Bluetooth Low Energy braille display port
+			# Translators: Name of a Bluetooth Low Energy braille display port.
+			# {deviceName} will be replaced with the name of a braille display.
 			description = _("Bluetooth: {deviceName}").format(deviceName=match.id)
 			yield port, description
 

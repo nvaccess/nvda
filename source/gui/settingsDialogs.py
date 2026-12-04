@@ -22,6 +22,7 @@ from enum import IntEnum
 from locale import strxfrm
 from typing import (
 	Any,
+	Final,
 	TYPE_CHECKING,
 	cast,
 )
@@ -55,6 +56,7 @@ import vision
 import vision.providerBase
 import vision.providerInfo
 import winUser
+from bleak.exc import BleakBluetoothNotAvailableError
 import wx
 from wx.lib import scrolledpanel
 
@@ -5225,7 +5227,7 @@ class BrailleDisplaySelectionDialog(SettingsDialog):
 	displayNames = []  # noqa: RUF012
 	possiblePorts = []  # noqa: RUF012
 
-	_BLE_REFRESH_INTERVAL = 1000
+	_BLE_REFRESH_INTERVAL: Final[int] = 1000
 	"""Interval in milliseconds at which the port list is checked for newly discovered BLE devices."""
 
 	def makeSettings(self, settingsSizer):
@@ -5272,8 +5274,11 @@ class BrailleDisplaySelectionDialog(SettingsDialog):
 			try:
 				hwIo.ble.scanner.start()
 				log.debug("Started BLE scanner for braille display selection")
+			except BleakBluetoothNotAvailableError:
+				# Such as the radio being off, which is the user's choice rather than an error.
+				log.debugWarning("Bluetooth unavailable, not scanning for BLE devices", exc_info=True)
 			except Exception:
-				log.error("Failed to start BLE scanner", exc_info=True)
+				log.exception("Failed to start BLE scanner")
 
 	def _refreshBlePorts(self):
 		"""Offer the BLE devices discovered since the port list was built.
@@ -5302,14 +5307,13 @@ class BrailleDisplaySelectionDialog(SettingsDialog):
 		else:
 			self.possiblePorts.extend(newPorts)
 			# Appending leaves the existing entries, and therefore the selection, in place.
-			selection = self.portsList.GetSelection()
-			self.portsList.SetItems([description for port, description in self.possiblePorts])
-			self.portsList.SetSelection(selection)
+			self.portsList.AppendItems([description for port, description in newPorts])
 			self.portsList.Enable(True)
 		ui.message(
 			ngettext(
 				# Translators: Reported when a braille display is discovered over Bluetooth
 				# while the braille display selection dialog is open.
+				# {count} will be replaced with the number of new displays.
 				"{count} new Bluetooth device found",
 				"{count} new Bluetooth devices found",
 				len(newPorts),
@@ -5384,7 +5388,7 @@ class BrailleDisplaySelectionDialog(SettingsDialog):
 			self.portsList.SetSelection(selection)
 		else:
 			# Ports from the previously selected display would otherwise stay on screen.
-			self.portsList.SetItems([])
+			self.portsList.Clear()
 		# If no port selection is possible or only automatic selection is available, disable the port selection control
 		enable = len(self.possiblePorts) > 0 and not (
 			len(self.possiblePorts) == 1 and self.possiblePorts[0][0] == "auto"
@@ -5453,7 +5457,7 @@ class BrailleDisplaySelectionDialog(SettingsDialog):
 				hwIo.ble.scanner.stop()
 				log.debug("Stopped BLE scanner after braille display selection dialog closed")
 			except Exception:
-				log.error("Failed to stop BLE scanner", exc_info=True)
+				log.exception("Failed to stop BLE scanner")
 
 
 class BrailleSettingsSubPanel(AutoSettingsMixin, SettingsPanel):

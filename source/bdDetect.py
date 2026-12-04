@@ -517,12 +517,7 @@ class _Detector:
 		"""
 		if _isDebug():
 			log.debug(
-				"Queuing background scan: usb=%r, bluetooth=%r, ble=%r, limitToDevices=%r, preferredDevice=%r",
-				usb,
-				bluetooth,
-				ble,
-				limitToDevices,
-				preferredDevice,
+				f"Queuing background scan: {usb=}, {bluetooth=}, {ble=}, {limitToDevices=}, {preferredDevice=}",
 			)
 
 		self._detectUsb = usb
@@ -605,7 +600,7 @@ class _Detector:
 	def _bgScanBle(
 		ble: bool = True,
 		limitToDevices: list[str] | None = None,
-	):
+	) -> Iterator[DriverAndDeviceMatch]:
 		"""Handler for :data:`scanForDevices` that yields BLE devices.
 		See the :data:`scanForDevices` documentation for information about the parameters.
 		"""
@@ -633,12 +628,7 @@ class _Detector:
 		"""
 		if _isDebug():
 			log.debug(
-				"Starting background scan: usb=%r, bluetooth=%r, ble=%r, limitToDevices=%r, preferredDevice=%r",
-				usb,
-				bluetooth,
-				ble,
-				limitToDevices,
-				preferredDevice,
+				f"Starting background scan: {usb=}, {bluetooth=}, {ble=}, {limitToDevices=}, {preferredDevice=}",
 			)
 		# Clear the stop event before a scan is started.
 		# Since a scan can take some time to complete, another thread can set the stop event to cancel it.
@@ -875,7 +865,7 @@ def getDriversForBleDevices(
 	:return: Generator of pairs of drivers and device information.
 	"""
 	if limitToDevices and _isDebug():
-		log.debug("Limiting BLE device detection to drivers: %r", limitToDevices)
+		log.debug(f"Limiting BLE device detection to drivers: {limitToDevices!r}")
 
 	matchers = _getBleMatchers(limitToDevices)
 	if not matchers:
@@ -884,9 +874,8 @@ def getDriversForBleDevices(
 		return
 
 	scanner = hwIo.ble.scanner
-	if not scanner.isScanning:
-		if _isDebug():
-			log.debugWarning("BLE scanner not running, results may be incomplete")
+	if not scanner.isScanning and _isDebug():
+		log.debugWarning("BLE scanner not running, results may be incomplete")
 
 	# Devices are the outer loop, as in the USB and Bluetooth equivalents above, so that
 	# the device discovered first is offered first rather than whichever driver registered first.
@@ -895,12 +884,13 @@ def getDriversForBleDevices(
 		for driver, matchFunc in matchers:
 			if matchFunc(match):
 				if _isDebug():
-					log.debug("Found BLE device match: %r for driver %r", match, driver)
+					log.debug(f"Found BLE device match: {match!r} for driver {driver!r}")
 				yield (driver, match)
 
 
 def getBleDevicesForDriver(driver: str) -> Iterator[DeviceMatch]:
 	"""Get any BLE devices associated with a particular driver.
+
 	:param driver: The name of the driver.
 	:return: Generator of device information for matching BLE devices.
 	"""
@@ -1117,7 +1107,7 @@ class DriverRegistrar:
 		devs = self._getDriverDict()
 		devs[CommunicationType.BLUETOOTH] = matchFunc
 
-	def addBleDevices(self, matchFunc: MatchFuncT):
+	def addBleDevices(self, matchFunc: MatchFuncT) -> None:
 		"""Associate BLE devices with the driver on this instance.
 
 		:param matchFunc: A function which determines whether a given BLE device matches.
@@ -1133,6 +1123,7 @@ class DriverRegistrar:
 		moveToStart: bool = False,
 	):
 		"""Register a callable to scan devices.
+
 		This adds a handler to :data:`scanForDevices`.
 
 		:param scanFunc: Callable that should yield a tuple containing a driver name as str and DeviceMatch.

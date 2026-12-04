@@ -4,6 +4,7 @@
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 import time  # noqa: I001
+from typing import Final
 from itertools import count, takewhile
 from queue import Empty, Queue
 from threading import Event, Thread
@@ -23,7 +24,7 @@ from bleak.backends.winrt.client import WinRTClientArgs
 CONNECT_TIMEOUT_SECONDS: int = 2
 """How long to wait for the connection to be established and its services discovered."""
 
-LINK_TIMEOUT_SECONDS: int = 10
+LINK_TIMEOUT_SECONDS: Final[int] = 10
 """How long to wait for the connection attempt itself, including any implicit discovery.
 
 A device that is switched off or out of range would otherwise hold the calling thread
