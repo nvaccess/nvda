@@ -8,7 +8,7 @@
 
 from brailleDisplayDrivers import seikantk  # noqa: I001
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 import bdDetect
 import braille
 import braille.display
@@ -416,6 +416,37 @@ class TestBleDisplayPorts(unittest.TestCase):
 		"""A failing scan yields no ports rather than propagating."""
 		with patch("bdDetect.getBleDevicesForDriver", side_effect=RuntimeError("scan failed")):
 			self.assertEqual(list(_FakeBleDriver._getBlePorts()), [])
+
+	def _inUse(self, configuredPort: str | None = None, detected: bdDetect.DeviceMatch | None = None):
+		"""Make the driver the active display, detected as the given device and configured with the given port."""
+		handler = MagicMock()
+		handler.display.name = _FakeBleDriver.name
+		handler._lastRequestedDeviceMatch = detected
+		driverConf = {_FakeBleDriver.name: {"port": configuredPort}} if configuredPort else {}
+		return patch("braille.handler", handler), patch("config.conf", {"braille": driverConf})
+
+	def test_getBlePorts_offersConfiguredDeviceNotAdvertising(self):
+		"""A configured device that is switched off stays selectable rather than being replaced."""
+		port = f"ble:DotPad320@{self._ADDRESS}"
+		handlerPatch, confPatch = self._inUse(configuredPort=port)
+		with handlerPatch, confPatch, self._patchBleDevices():
+			ports = list(_FakeBleDriver._getBlePorts())
+		self.assertEqual([p for p, description in ports], [port])
+		self.assertIn("DotPad320", ports[0][1])
+
+	def test_getBlePorts_offersConnectedDevice(self):
+		"""A detected device that stopped advertising once connected is still offered."""
+		handlerPatch, confPatch = self._inUse(detected=_bleMatch("DotPad320", self._ADDRESS))
+		with handlerPatch, confPatch, self._patchBleDevices():
+			ports = [port for port, description in _FakeBleDriver._getBlePorts()]
+		self.assertEqual(ports, [f"ble:DotPad320@{self._ADDRESS}"])
+
+	def test_getBlePorts_configuredAndScannedDeviceListedOnce(self):
+		port = f"ble:DotPad320@{self._ADDRESS}"
+		handlerPatch, confPatch = self._inUse(configuredPort=port)
+		with handlerPatch, confPatch, self._patchBleDevices(_bleMatch("DotPad320", self._ADDRESS)):
+			ports = [port for port, description in _FakeBleDriver._getBlePorts()]
+		self.assertEqual(ports, [port])
 
 	def test_getPossiblePorts_bleDevicesBringTheAutomaticPort(self):
 		"""A discovered BLE device never leaves the automatic port on its own.

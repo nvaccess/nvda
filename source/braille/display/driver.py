@@ -15,6 +15,7 @@ from collections.abc import Iterable
 
 import bdDetect
 import brailleDisplayDrivers
+import config
 import driverHandler
 import hwPortUtils
 import inputCore
@@ -261,8 +262,22 @@ class BrailleDisplayDriver(driverHandler.Driver):
 		return ports
 
 	@classmethod
+	def _getBlePort(cls, match: bdDetect.DeviceMatch) -> str:
+		"""Get the port selecting the given BLE device.
+
+		:param match: The BLE device.
+		:return: A port of the form ``ble:DeviceName@Address``.
+			The address is part of it to tell apart several devices sharing a name.
+		"""
+		return f"{cls._BLE_PORT_PREFIX}{match.id}@{match.port}"
+
+	@classmethod
 	def _getBlePorts(cls) -> typing.Iterator[tuple[str, str]]:
-		"""Get the BLE devices currently known to :mod:`bdDetect` as selectable ports.
+		"""Get the BLE devices known for this driver as selectable ports.
+
+		These are the devices the scanner has discovered, plus the device in use and the configured one:
+		a connected device stops advertising and a switched off one never starts,
+		so neither would be offered otherwise.
 
 		:return: An iterator of ``(port, description)`` pairs,
 			where ``port`` is of the form ``ble:DeviceName@Address``.
@@ -272,14 +287,36 @@ class BrailleDisplayDriver(driverHandler.Driver):
 		except Exception:
 			# Failing to enumerate BLE devices must not prevent the other ports from being offered.
 			log.exception(f"Could not enumerate BLE devices for driver {cls.name}")
-			return
-		for match in bleDevices:
-			# The address is part of the port to tell apart several devices sharing a name.
-			port = f"{cls._BLE_PORT_PREFIX}{match.id}@{match.port}"
+			bleDevices = []
+		deviceNames = {cls._getBlePort(match): match.id for match in bleDevices}
+		for port in cls._getInUseBlePorts():
+			deviceNames.setdefault(port, port.removeprefix(cls._BLE_PORT_PREFIX).rsplit("@", 1)[0])
+		for port, deviceName in deviceNames.items():
 			# Translators: Name of a Bluetooth Low Energy braille display port.
 			# {deviceName} will be replaced with the name of a braille display.
-			description = _("Bluetooth: {deviceName}").format(deviceName=match.id)
-			yield port, description
+			yield port, _("Bluetooth: {deviceName}").format(deviceName=deviceName)
+
+	@classmethod
+	def _getInUseBlePorts(cls) -> typing.Iterator[str]:
+		"""Get the ports of the BLE device this driver is connected to through detection and the configured one.
+
+		:return: An iterator of ports of the form ``ble:DeviceName@Address``.
+		"""
+		handler = braille.handler
+		if handler and handler.display and handler.display.name == cls.name:
+			detected = handler._lastRequestedDeviceMatch
+			if detected and detected.type == bdDetect.ProtocolType.BLE:
+				yield cls._getBlePort(detected)
+		try:
+			configuredPort = config.conf["braille"][cls.name]["port"]
+		except KeyError:
+			return
+		if (
+			isinstance(configuredPort, str)
+			and configuredPort.startswith(cls._BLE_PORT_PREFIX)
+			and "@" in configuredPort
+		):
+			yield configuredPort
 
 	@classmethod
 	def _getBleTryPorts(cls, port: str) -> typing.Iterator[bdDetect.DeviceMatch]:
