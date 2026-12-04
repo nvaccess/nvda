@@ -74,8 +74,10 @@ class SessionState(enum.Enum):
 	"""Stop has been called on the session, but it has not yet finished shutting down."""
 	STOPPED = enum.auto()
 	"""The session was stopped. Final."""
+	FAILING = enum.auto()
+	"""A failure has been detected, but the session has not yet been terminated."""
 	FAILED = enum.auto()
-	"""The session failed. Final. A blocked launch is cleaned up when it returns."""
+	"""The session failed and the session has been cleaned up. Final."""
 
 	@property
 	def isFinal(self) -> bool:
@@ -149,6 +151,7 @@ class AddonSession:
 		self._heartbeatAckId = None
 		self._heartbeatSender: threading.Thread | None = None
 		self._heartbeatWatcher: threading.Thread | None = None
+		self._stopClaimed: bool = False
 
 	@property
 	def state(self) -> SessionState:
@@ -186,13 +189,14 @@ class AddonSession:
 		See :class:`SessionState` for the allowed transitions.
 		"""
 		match old, new:
-			case (_, SessionState.FAILED):
+			case (_, SessionState.FAILING):
 				return old is not SessionState.NEW and old is not SessionState.STOPPED
 			case (
 				(SessionState.NEW, SessionState.STARTING | SessionState.STOPPED)
 				| (SessionState.STARTING, SessionState.READY | SessionState.STOPPING)
 				| (SessionState.READY, SessionState.STOPPING)
 				| (SessionState.STOPPING, SessionState.STOPPED)
+				| (SessionState.FAILING, SessionState.FAILED)
 			):
 				return True
 			case _:
@@ -289,6 +293,10 @@ class AddonSession:
 					result.close()
 			finally:
 				self._controller.terminate()
+				with self._stateChanged:
+					if not self._state.isFinal:
+						self._stateChanged.wait_for(lambda: self._state is SessionState.FAILING)
+						self._setState(SessionState.FAILED)
 
 		with self._stateChanged:
 			threading.Thread(target=connect, name="ART host launch", daemon=True).start()
@@ -562,10 +570,11 @@ class AddonSession:
 					return
 				case SessionState.STOPPED | SessionState.FAILED:
 					return
-				case SessionState.STARTING | SessionState.STOPPING:
+				case SessionState.STARTING | SessionState.STOPPING | SessionState.FAILING:
 					# ``start`` stops the host if ``state`` is ``STOPPING`` when launch has finished.
-					self._setState(SessionState.STOPPING)
-					self._stateChanged.wait_for(lambda: self._state.isFinal)
+					if self._state is SessionState.STARTING:
+						self._setState(SessionState.STOPPING)
+					self._stateChanged.wait_for(lambda: self._state.isFinal or self._state.FAILING)
 					return
 				case SessionState.READY:
 					self._setState(SessionState.STOPPING)
@@ -591,40 +600,81 @@ class AddonSession:
 		:param stopHost: False when a blocked launch must clean up its own resources later.
 		"""
 		with self._stateChanged:
-			if self._state.isFinal:
+			if self._state.isFinal or self._state is SessionState.FAILING:
 				return
 			log.warning(f"ART add-on session failed: {reason}")
 			self._failureReason = reason
-			try:
-				if stopHost:
-					self._stopHost(cooperative=False)
-			finally:
-				self._setState(SessionState.FAILED)
+			self._setState(SessionState.FAILING)
+			if stopHost:
+				self._stopHost(cooperative=False)
 
 	def _stopHost(self, *, cooperative: bool = True, timeout: float = _SHUTDOWN_TIMEOUT) -> None:
 		"""Close the control connection, then stop the host.
 
 		Closing the connection first lets a healthy host see end-of-file and exit by itself.
 		"""
-		hostRoot = self._hostRoot
-		self._hostRoot = None
 		with self._stateChanged:
-			conn = self._conn
-			self._conn = None
-		if cooperative and conn is not None and hostRoot is not None and self._state is SessionState.STOPPING:
-			deadline = time.monotonic() + timeout
+			if not self._stopClaimed:
+				self._stopClaimed = True
+				threading.Thread(target=self._doShutdown, args=(timeout,), daemon=True).start()
+			self._stateChanged.wait_for(lambda: self._state.isFinal or self._state is SessionState.FAILING)
+			if self._state is SessionState.FAILED:
+				raise RuntimeError(f"Shutdown failed: {self._failureReason}")
+
+	def _doCooperativeShutdown(
+		self,
+		hostRoot: HostRootService,
+		deadline: float,
+		result: list[Exception | None],
+	) -> None:
+		try:
+			rpyc.async_(hostRoot.shutdown)()
+			result.append(self._controller.wait(max(0, deadline - time.monotonic())))
+		except Exception as e:  # noqa: BLE001
+			result.append(e)
+			del e
+		finally:
+			with self._stateChanged:
+				self._stateChanged.notify_all()
+
+	def _doShutdown(self, timeout: float):
+		with self._stateChanged:
 			try:
-				dbg(f"Attempting cooperative shutdown with {deadline=}...")
-				rpyc.async_(hostRoot.shutdown)()
-			except Exception as e:  # noqa: BLE001
-				dbg(f"{e!r}")
-			else:
-				exp = max(0, deadline - time.monotonic())
-				dbg(f"Waiting on controller for {exp}...")
-				if self._controller.wait(exp) is None:
-					dbg("Failing...")
-					self._fail("Session failed to end in time", stopHost=False)
-		if conn is not None:
-			conn.close()
-		dbg("terminating host...")
-		self._controller.terminate()
+				hostRoot, self._hostRoot = self._hostRoot, None
+				conn, self._conn = self._conn, None
+				if self._state is SessionState.STOPPING and hostRoot is not None and conn is not None:
+					resultContainer: list[Exception | int | None] = []
+					deadline = time.monotonic() + timeout
+					threading.Thread(
+						target=self._doCooperativeShutdown,
+						args=(hostRoot, deadline, resultContainer),
+						daemon=True,
+					).start()
+					self._stateChanged.wait_for(
+						lambda: resultContainer or self._state is not SessionState.STOPPING,
+					)
+					if self._state is not SessionState.STOPPING:
+						del resultContainer
+						return
+					result = resultContainer[0]
+					del resultContainer
+					if isinstance(result, Exception):
+						self._fail(f"Cooperative shutdown failed: {result}", stopHost=False)
+						del result
+					elif result is None and (result := self._controller.poll()) is None:
+						self._fail(
+							f"Cooperative shutdown did not complete within {timeout} seconds",
+							stopHost=False,
+						)
+					elif result != 0:
+						self._fail(f"Host exited with status {result}", stopHost=False)
+					else:
+						self._setState(SessionState.STOPPED)
+			finally:
+				self._controller.terminate()
+				if conn is not None and not conn.closed:
+					conn.close()
+				if self._state is SessionState.FAILING:
+					self._setState(SessionState.FAILED)
+				elif self._state is SessionState.STOPPING:
+					self._setState(SessionState.STOPPED)
