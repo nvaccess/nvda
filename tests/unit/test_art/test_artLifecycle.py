@@ -222,8 +222,9 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		)
 		with self.assertRaises(HostLaunchError) as cm:
 			startWithin(self, session)
+		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
 		self.assertIn(FAILURE_REASON, str(cm.exception))
-		self.assertIs(session.state, SessionState.FAILED)
+		self.assertTrue(waitForState(session, SessionState.FAILED))
 		self.assertIn(FAILURE_REASON, session.failureReason)
 		self.assertIsNotNone(self.controller.wait(_TIMEOUT))
 		with self.assertRaises(RuntimeError):
@@ -253,8 +254,9 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		session = AddonSession(controller)
 		with self.assertRaises(HostLaunchError):
 			session.start()
-		self.assertIs(session.state, SessionState.FAILED)
+		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
 		self.assertIn(FAILURE_REASON, session.failureReason)
+		self.assertTrue(waitForState(session, SessionState.FAILED))
 		controller.terminate.assert_called()
 
 	def test_startingTwiceIsRefused(self):
@@ -276,23 +278,17 @@ class TestAddonSessionLaunch(unittest.TestCase):
 
 	def test_stopPassesThroughStopping(self):
 		"""The host is stopped while the session is ``STOPPING``, so its exit is expected rather than a failure."""
-		statesWhenTerminated: list[SessionState] = []
-		controller = ThreadHostController()
-		realTerminate = controller.terminate
-
-		def terminate() -> None:
-			# In the case of a healthy session, the session must move its state to ``STOPPING`` before terminating the host,
-			# so this test is a valid check of the state we're interested in.
-			statesWhenTerminated.append(session.state)
-			realTerminate()
-
-		controller.terminate = terminate
-		session = self.makeSession(controller)
+		session = self.makeSession()
 		startWithin(self, session)
-		session.stop()
-		# It is safe to call ``terminate`` on a terminated host,
-		# but the terminating call must occur when the session is ``STOPPING``.
-		# Thus, we only care about the session's state at the time of the first ``terminate``.
+		statesWhenTerminated: list[SessionState] = []
+		realShutdown = HostRootService.shutdown
+
+		def shutdown(service):
+			statesWhenTerminated.append(session.state)
+			realShutdown(service)
+
+		with patch.object(HostRootService, "exposed_shutdown", new=shutdown):
+			session.stop()
 		self.assertEqual(statesWhenTerminated[0], SessionState.STOPPING)
 		self.assertIs(session.state, SessionState.STOPPED)
 
@@ -310,7 +306,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		)
 		with self.assertRaises(HostLaunchError):
 			startWithin(self, session)
-		self.assertIs(session.state, SessionState.FAILED)
+		self.assertTrue(waitForState(session, SessionState.FAILED))
 		session.stop()
 		self.assertIs(session.state, SessionState.FAILED)
 
@@ -374,9 +370,10 @@ class TestStartupTimeout(unittest.TestCase):
 			startWithin(self, session)
 		self.assertIsInstance(raised.exception.__cause__, TimeoutError)
 		print("assertTimedOut: asserting session is FAILED")
-		self.assertIs(session.state, SessionState.FAILED)
+		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
 		print("assertTimedOut: asserting failure was due to timeout")
 		self.assertIn("startup timed out", session.failureReason)
+		self.assertTrue(waitForState(session, SessionState.FAILED))
 		print("assertTimedOut: asserting host is no-longer running")
 		self.assertIsNotNone(self.controller.poll(), "Timed-out host was left running")
 		print("assertTimedOut: asserting connection is gone")
@@ -480,10 +477,12 @@ class TestStartupTimeout(unittest.TestCase):
 					startWithin(self, session, timeout=2.0)
 				self.assertIsInstance(raised.exception.__cause__, TimeoutError)
 				self.assertTrue(blockedOperationStarted.is_set())
-				self.assertIs(session.state, SessionState.FAILED)
+				self.assertIs(session.state, SessionState.FAILING)
+				# self.assertTrue(waitForState(session, SessionState.STOPPED))
 				self.assertIsNone(session._conn)
 				# Terminating a controller while it is creating resources would race launch.
 				controller.terminate.assert_not_called()
+				release.set()
 				if stopDuringLaunch:
 					stopper.join(2.0)
 					self.assertFalse(stopper.is_alive(), "Stop waited for the blocked launch")
@@ -500,8 +499,9 @@ class TestStartupTimeout(unittest.TestCase):
 			stream.close.assert_called_once()
 		# A late result or exception must not replace the timeout or revive the session.
 		self.assertIsNone(session._conn)
-		self.assertIs(session.state, SessionState.FAILED)
+		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
 		self.assertIn("startup timed out", session.failureReason)
+		self.assertTrue(waitForState(session, SessionState.FAILED))
 
 	def test_stopDuringStartupCannotWaitForever(self):
 		"""Stopping a starting session does not block indefinitely."""
@@ -831,11 +831,13 @@ class TestHeartbeat(unittest.TestCase):
 			(SessionState.NEW, SessionState.STARTING, False),
 			(SessionState.NEW, SessionState.STOPPED, False),
 			(SessionState.STARTING, SessionState.READY, False),
-			(SessionState.STARTING, SessionState.FAILED, False),
+			(SessionState.STARTING, SessionState.STOPPING, False),
+			(SessionState.STARTING, SessionState.FAILING, False),
 			(SessionState.READY, SessionState.STOPPING, True),
-			(SessionState.READY, SessionState.FAILED, True),
+			(SessionState.READY, SessionState.FAILING, True),
 			(SessionState.STOPPING, SessionState.STOPPED, False),
-			(SessionState.STOPPING, SessionState.FAILED, False),
+			(SessionState.STOPPING, SessionState.FAILING, False),
+			(SessionState.FAILING, SessionState.FAILED, False),
 		):
 			session._state = old
 			with self.subTest(old=old, new=new):
@@ -950,6 +952,13 @@ class TestHeartbeat(unittest.TestCase):
 
 		def body(conn: Connection) -> None:
 			conn._conn._HANDLERS[rpyc.core.consts.HANDLE_PING] = pingHandler
+			realClose = conn._localService._conn.close
+
+			def close():
+				self.release.set()
+				return realClose()
+
+			conn._localService._conn.close = close
 			entrypoint._signalReadiness(conn)
 			conn.bgEventLoop(daemon=True)
 			self.release.wait(timeout=_TIMEOUT)
@@ -1022,13 +1031,6 @@ class TestHeartbeat(unittest.TestCase):
 
 			session._startWatchdog = startWatchdog
 
-		realStop = session.stop
-
-		def stop(*args, **kwargs):
-			self.release.set()
-			return realStop(*args, **kwargs)
-
-		session.stop = stop
 		return session
 
 	def test_consecutiveHeartbeatFailuresFailSession(self):
