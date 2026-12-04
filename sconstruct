@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2010-2026 NV Access Limited, James Teh, Michael Curran, Peter Vágner, Joseph Lee,
+# Copyright (C) 2010-2025 NV Access Limited, James Teh, Michael Curran, Peter Vágner, Joseph Lee,
 # Reef Turner, Babbage B.V., Leonard de Ruijter, Łukasz Golonka, Accessolutions, Julien Cochuyt,
 # Cyrille Bougot
 # This file may be used under the terms of the GNU General Public License, version 2 or later.
@@ -437,12 +437,6 @@ def NVDADistGenerator(target, source, env, for_signature):
 		buildCmd.append("--enable-uiAccess")
 
 	action.append(buildCmd)
-
-	python3tDllPath = Path(sys.base_prefix, "python3t.dll")
-	if not python3tDllPath.is_file():
-		# Cryptography's abi3t extension requires this filename, but setup-python omits the trampoline.
-		python3tDllPath = Path(sys.base_prefix, "python3.dll")
-	action.append(Copy(os.path.join(target[0].abspath, "python3t.dll"), str(python3tDllPath)))
 
 	if certFile or apiSigningToken:
 		action.append(signAllBinaries)
