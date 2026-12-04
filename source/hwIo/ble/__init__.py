@@ -17,7 +17,6 @@ from typing import Final
 from bleak.exc import BleakError
 from bleak.backends.device import BLEDevice
 from winrt.windows.devices.bluetooth import BluetoothAdapter
-from winrt.windows.devices.radios import RadioState
 
 from _asyncioEventLoop.utils import isRunning, runCoroutineSync
 from logHandler import log
@@ -60,20 +59,19 @@ AVAILABILITY_TIMEOUT_SECONDS: Final[int] = 5
 """How long to wait for Windows to report on the Bluetooth hardware."""
 
 
-async def _isBluetoothUsable() -> bool:
+async def _hasBleHardware() -> bool:
 	"""Ask Windows whether this machine has Bluetooth hardware able to act as a central."""
 	adapter = await BluetoothAdapter.get_default_async()
-	if adapter is None or not adapter.is_central_role_supported:
-		return False
-	radio = await adapter.get_radio_async()
-	return radio.state == RadioState.ON
+	return adapter is not None and adapter.is_central_role_supported
 
 
 def isAvailable() -> bool:
-	"""Determine whether this machine can reach BLE devices.
+	"""Determine whether this machine has the hardware to reach BLE devices.
 
+	Whether the radio is switched on is deliberately not checked:
+	that is the user's choice, and the driver should stay selectable while it is off.
 	Answering takes up to :const:`AVAILABILITY_TIMEOUT_SECONDS`, as the Bluetooth stack is queried
-	on every call rather than read from a cache, so the answer also reflects the radio being switched off.
+	on every call rather than read from a cache.
 
 	:return: ``False`` only when Windows reports there is no usable Bluetooth hardware.
 		Anything that prevents asking reports ``True``: hiding a driver on a machine
@@ -83,7 +81,7 @@ def isAvailable() -> bool:
 		# There is nothing to ask on, such as in unit tests.
 		return True
 	try:
-		return runCoroutineSync(_isBluetoothUsable(), AVAILABILITY_TIMEOUT_SECONDS)
+		return runCoroutineSync(_hasBleHardware(), AVAILABILITY_TIMEOUT_SECONDS)
 	except (BleakError, OSError, TimeoutError, RuntimeError):
 		log.debugWarning("Could not determine whether Bluetooth is available", exc_info=True)
 		return True

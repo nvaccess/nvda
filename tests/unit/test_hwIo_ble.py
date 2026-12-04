@@ -13,7 +13,6 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from bleak.backends.device import BLEDevice
-from winrt.windows.devices.radios import RadioState
 from bleak.backends.scanner import AdvertisementData
 from bleak.exc import BleakBluetoothNotAvailableError, BleakBluetoothNotAvailableReason
 from hwIo.ble._scanner import Scanner, SCAN_CONTROL_TIMEOUT_SECONDS
@@ -504,17 +503,10 @@ class TestIsAvailable(unittest.TestCase):
 			patch("hwIo.ble.runCoroutineSync", new=_runCoroutineHere),
 		)
 
-	def _adapter(self, radioState: object, centralRole: bool = True) -> MagicMock:
-		"""Build an adapter reporting the given radio state and central role support."""
-		radio = MagicMock()
-		radio.state = radioState
-
-		async def getRadio():
-			return radio
-
+	def _adapter(self, centralRole: bool = True) -> MagicMock:
+		"""Build an adapter reporting the given central role support."""
 		adapter = MagicMock()
 		adapter.is_central_role_supported = centralRole
-		adapter.get_radio_async = getRadio
 		return adapter
 
 	def _availableWith(self, adapter: object) -> bool:
@@ -535,17 +527,15 @@ class TestIsAvailable(unittest.TestCase):
 		"""A machine without a Bluetooth adapter cannot reach BLE devices."""
 		self.assertFalse(self._availableWith(None))
 
-	def test_radioOff(self):
-		"""A switched off radio cannot reach BLE devices."""
-		self.assertFalse(self._availableWith(self._adapter(RadioState.OFF)))
-
-	def test_radioOn(self):
-		"""A powered adapter able to act as a central can reach BLE devices."""
-		self.assertTrue(self._availableWith(self._adapter(RadioState.ON)))
+	def test_radioStateIgnored(self):
+		"""The radio is not queried, so switching it off does not hide the driver."""
+		adapter = self._adapter()
+		self.assertTrue(self._availableWith(adapter))
+		adapter.get_radio_async.assert_not_called()
 
 	def test_noCentralRole(self):
 		"""An adapter that cannot act as a central is of no use for BLE."""
-		self.assertFalse(self._availableWith(self._adapter(RadioState.ON, centralRole=False)))
+		self.assertFalse(self._availableWith(self._adapter(centralRole=False)))
 
 	def test_failureToAsk(self):
 		"""A question that cannot be answered does not hide the driver."""
