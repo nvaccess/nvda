@@ -148,6 +148,19 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		self._pump(step)
 		self.queueEvent.assert_called_once_with("gainFocus", self.realFocus)
 
+	def test_waitsForAppsOwnFocusEventWhileGettingFocus(self) -> None:
+		"""Getting the focus can be slow, and the app may report its own focus meanwhile."""
+		IAccessibleHandler._noteDroppedFocusWinEvent()
+		self._switch()
+
+		def objectWithFocus():
+			eventHandler.lastQueuedFocusObject = self._windowObject(NEW_WINDOW)
+			return self.realFocus
+
+		with patch.object(NVDAObjects.NVDAObject, "objectWithFocus", objectWithFocus):
+			self._pumpPastGrace()
+		self.queueEvent.assert_not_called()
+
 	def test_keepsFocusThatWouldStillBeAccepted(self) -> None:
 		"""Such as a menu, which isn't inside the foreground window."""
 		IAccessibleHandler._noteDroppedFocusWinEvent()
