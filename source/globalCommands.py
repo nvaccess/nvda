@@ -306,23 +306,51 @@ class GlobalCommands(ScriptableObject):
 		speakOnDemand=True,
 	)
 	def script_reportCurrentLine(self, gesture):
-		obj = api.getFocusObject()
-		treeInterceptor = obj.treeInterceptor
-		if (
-			isinstance(treeInterceptor, treeInterceptorHandler.DocumentTreeInterceptor)
-			and not treeInterceptor.passThrough
-		):
-			obj = treeInterceptor
-		try:
-			info = obj.makeTextInfo(textInfos.POSITION_CARET)
-		except (NotImplementedError, RuntimeError):
-			info = obj.makeTextInfo(textInfos.POSITION_FIRST)
+		self._readLineHelper("all")
+
+	def _readLineHelper(self, part: str) -> None:
+		if part not in ["all", "start", "end"]:
+			raise ValueError(f"'part' should be one of 'all', 'start', 'end'; got {part}")
+		info = self._getTIAtCaret(fallbackToPOSITION_FIRST=(part == "all"), reportFailure=True)
+		if info is None:
+			return
+		caretInfo = info.copy()
 		info.expand(textInfos.UNIT_LINE)
+		if part == "end":
+			info.start = caretInfo.start
+		elif part == "start":
+			info.end = caretInfo.end
 		scriptCount = getLastScriptRepeatCount()
 		if scriptCount == 0:
 			speech.speakTextInfo(info, unit=textInfos.UNIT_LINE, reason=controlTypes.OutputReason.CARET)
 		else:
 			speech.spellTextInfo(info, useCharacterDescriptions=scriptCount > 1)
+
+	@script(
+		description=_(
+			# Translators: Input help mode message for read from beginning of line to caret command.
+			"Reads text from the beginning of the line to the caret position. "
+			"Pressing this key twice spells this text. "
+			"Pressing three times spells this text using character descriptions.",
+		),
+		category=SCRCAT_SYSTEMCARET,
+		speakOnDemand=True,
+	)
+	def script_readLineStartToCaret(self, gesture):
+		self._readLineHelper("start")
+
+	@script(
+		description=_(
+			# Translators: Input help mode message for read from caret to end of line command.
+			"Reads text from the caret position to the end of the line. "
+			"Pressing this key twice spells this text. "
+			"Pressing three times spells this text using character descriptions.",
+		),
+		category=SCRCAT_SYSTEMCARET,
+		speakOnDemand=True,
+	)
+	def script_readCaretToLineEnd(self, gesture):
+		self._readLineHelper("end")
 
 	@script(
 		# Translators: Input help mode message for left mouse click command.
