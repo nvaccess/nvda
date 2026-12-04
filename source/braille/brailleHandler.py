@@ -1030,7 +1030,7 @@ class BrailleHandler(baseObject.AutoPropertyObject):
 			# to switch from bluetooth to USB.
 			and self.display.name == NO_BRAILLE_DISPLAY_NAME
 		):
-			self._detector._limitToDevices = bdDetect.getBrailleDisplayDriversEnabledForDetection()
+			self._detector._limitToDevices = list(bdDetect.getBrailleDisplayDriversEnabledForDetection())
 		if self.display is not None and self.display is oldDisplay:
 			try:
 				self.display.loadSettings(onlyChanged=True)

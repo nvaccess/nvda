@@ -487,6 +487,12 @@ class TestBleDisplayPorts(unittest.TestCase):
 			result = list(_FakeBleDriver._getBleTryPorts(f"ble:DotPad320@{self._ADDRESS}"))
 		self.assertEqual(result, [byAddress])
 
+	def test_getBleTryPorts_ignoresOtherDeviceWithSameName(self):
+		"""Another device sharing the name is never connected to in place of the configured one."""
+		with self._patchBleDevices(_bleMatch("DotPad320", "11:22:33:44:55:66")):
+			result = list(_FakeBleDriver._getBleTryPorts(f"ble:DotPad320@{self._ADDRESS}"))
+		self.assertEqual([match.port for match in result], [self._ADDRESS])
+
 	def test_getTryPorts_automaticPortYieldsBleDevices(self):
 		"""The automatic port tries BLE devices, as it is offered when only those are known."""
 		match = _bleMatch("DotPad320", self._ADDRESS)

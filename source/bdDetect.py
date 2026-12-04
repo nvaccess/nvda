@@ -724,16 +724,21 @@ class _Detector:
 	def pollBluetoothDevices(self):
 		"""Poll bluetooth devices that might be in range.
 		This does not cancel the current scan."""
-		if not self._detectBluetooth:
-			# Do not poll bluetooth devices at all when bluetooth is disabled.
-			return
-		if not deviceInfoFetcher.btDevsCache:
+		# BLE devices are retried here as well, should their connection attempt on discovery have failed.
+		if not self._scansBle() and (not self._detectBluetooth or not deviceInfoFetcher.btDevsCache):
 			return
 		self._queueBgScan(
 			bluetooth=self._detectBluetooth,
 			ble=self._detectBle,
 			limitToDevices=self._limitToDevices,
 		)
+
+	def _scansBle(self) -> bool:
+		"""Determine whether this detector looks for BLE devices, and so relies on the BLE scanner.
+
+		:return: ``True`` if BLE detection is on and a driver in scope can match a BLE device.
+		"""
+		return self._detectBle and _hasBleDrivers(self._limitToDevices)
 
 	def _getBleDeviceMatch(self, device: BLEDevice) -> DriverAndDeviceMatch | None:
 		"""Check if BLE device matches any registered driver.
@@ -807,7 +812,8 @@ class _Detector:
 		self._stopBgScan()
 		# Clear the cache of bluetooth devices so new devices can be picked up with a new instance.
 		deviceInfoFetcher.btDevsCache = None
-		self._executor.shutdown(wait=False)
+		# A BLE discovery may have queued a scan; it must not connect a display once detection is off.
+		self._executor.shutdown(wait=False, cancel_futures=True)
 
 
 def getConnectedUsbDevicesForDriver(driver: str) -> Iterator[DeviceMatch]:

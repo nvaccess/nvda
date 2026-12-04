@@ -269,3 +269,30 @@ class TestBleDriverMatching(unittest.TestCase):
 		with self._scannerWith("Alpha1") as scanner:
 			self.assertEqual(list(bdDetect.getDriversForBleDevices()), [])
 		scanner.results.assert_not_called()
+
+
+class TestPollBluetoothDevices(unittest.TestCase):
+	"""Tests for :meth:`bdDetect._Detector.pollBluetoothDevices`, which also retries BLE devices."""
+
+	def _poll(self, detectBle: bool, hasBleDrivers: bool) -> MagicMock:
+		"""Poll with no classic Bluetooth devices known, and return the detector stub."""
+		detector = MagicMock(spec=bdDetect._Detector)
+		detector._detectBluetooth = True
+		detector._detectBle = detectBle
+		detector._limitToDevices = None
+		detector._scansBle = bdDetect._Detector._scansBle.__get__(detector)
+		fetcher = MagicMock(btDevsCache=None)
+		with (
+			patch("bdDetect.deviceInfoFetcher", fetcher),
+			patch("bdDetect._hasBleDrivers", return_value=hasBleDrivers),
+		):
+			bdDetect._Detector.pollBluetoothDevices(detector)
+		return detector
+
+	def test_pollsBleWithoutClassicBluetoothDevices(self):
+		"""A BLE device whose connection on discovery failed is retried without classic devices."""
+		self._poll(detectBle=True, hasBleDrivers=True)._queueBgScan.assert_called_once()
+
+	def test_noPollWithoutBleDrivers(self):
+		"""Without classic devices or BLE drivers in scope there is nothing to poll."""
+		self._poll(detectBle=True, hasBleDrivers=False)._queueBgScan.assert_not_called()

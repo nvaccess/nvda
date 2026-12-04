@@ -165,6 +165,27 @@ class TestScanner(unittest.TestCase):
 		self.assertEqual(len(handlerCalls), 2)
 		self.assertFalse(handlerCalls[1]["isNew"])
 
+	def test_deviceReportedAgainWhenNameArrives(self):
+		"""A device first seen without a name is reported as new once the scan response names it.
+
+		Bleak updates the same device object in place, as it is here.
+		"""
+		scanner = self.Scanner()
+		isNewCalls: list[bool] = []
+		handler = lambda device, isNew: isNewCalls.append(isNew)
+		scanner.deviceDiscovered.register(handler)
+		device = MagicMock(spec=BLEDevice)
+		device.address = "AA:BB:CC:DD:EE:FF"
+		device.name = None
+		advertisement = MagicMock(spec=AdvertisementData)
+
+		scanner._onDeviceAdvertised(device, advertisement)
+		device.name = "DotPad320"
+		scanner._onDeviceAdvertised(device, advertisement)
+		scanner._onDeviceAdvertised(device, advertisement)
+
+		self.assertEqual(isNewCalls, [True, True, False])
+
 	def test_deviceTracking(self):
 		"""Test that devices are tracked in internal dict and returned by results()."""
 		scanner = self.Scanner()
@@ -380,6 +401,14 @@ class TestBle(unittest.TestCase):
 			self.Ble(**self._bleKwargs())
 		stopEvent = mockThread.call_args.kwargs["args"][2]
 		self.assertTrue(stopEvent.is_set())
+
+	def test_failedConstructorDisconnects(self):
+		"""A link that came up before the constructor failed is released, so the device can be retried."""
+		self._makeConnectTimeOut()
+		# Garbage collection would also close the instance, but only at some later moment.
+		with patch.object(self.Ble, "close"), self.assertRaises(TimeoutError):
+			self.Ble(**self._bleKwargs())
+		self.mockClient.disconnect.assert_called_once()
 
 	def test_writeData(self):
 		"""Test writing data to BLE characteristic."""

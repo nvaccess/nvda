@@ -165,9 +165,14 @@ class Ble(IoBase):
 			runCoroutineSync(self._initAndConnect(), LINK_TIMEOUT_SECONDS)
 			self.waitForConnection(CONNECT_TIMEOUT_SECONDS)
 		except Exception:
-			# The reader thread outlives a failed constructor, as nothing owns this
-			# instance to close it.
+			# Nothing owns a failed instance to close it, so release what it holds here.
+			# A peripheral accepting only one central stays unreachable while the link is up.
 			self._stopReaderEvent.set()
+			if self._client.is_connected:
+				try:
+					runCoroutineSync(self._client.disconnect(), LINK_TIMEOUT_SECONDS)
+				except (bleak.exc.BleakError, OSError, TimeoutError):
+					log.debugWarning("Failed to disconnect after a failed connection", exc_info=True)
 			raise
 
 	async def _initAndConnect(self) -> None:

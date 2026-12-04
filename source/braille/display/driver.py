@@ -297,15 +297,11 @@ class BrailleDisplayDriver(driverHandler.Driver):
 			return
 		deviceName, address = portContent.rsplit("@", 1)
 		# A device from the scan results can be connected to without implicit discovery.
-		scannedMatches = list(bdDetect.getBleDevicesForDriver(cls.name))
-		# The address identifies a device uniquely, so it wins over the name.
-		# The name still has to be tried, as a resolvable private address changes over time.
-		for match in itertools.chain(
-			(match for match in scannedMatches if match.port == address),
-			(match for match in scannedMatches if match.id == deviceName),
-		):
-			yield match
-			return
+		# Only the address identifies a device: names need not be unique.
+		for match in bdDetect.getBleDevicesForDriver(cls.name):
+			if match.port == address:
+				yield match
+				return
 		# Not advertising, so fall back to the address recorded in the configuration.
 		log.debug(
 			f"BLE device {deviceName} not in scan results, attempting connection by address {address}",

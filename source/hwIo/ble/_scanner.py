@@ -34,19 +34,29 @@ class Scanner:
 
 	_scanner: bleak.BleakScanner
 	_discoveredDevices: dict[str, BLEDevice]
+	_reportedNames: dict[str, str | None]
+	"""The name each device had when last reported as new, by address.
+
+	Bleak updates a device's :class:`BLEDevice` in place, so its earlier name cannot be read from it.
+	"""
 	_isScanning: Event
 
 	def __init__(self):
 		self._discoveredDevices = {}
+		self._reportedNames = {}
 		self._scanner = bleak.BleakScanner(self._onDeviceAdvertised)
 		self._isScanning = Event()
 		#: Action called when a BLE device is discovered or re-advertises.
-		#: Handlers receive: device (BLEDevice), advertisementData (AdvertisementData), isNew (bool)
+		#: Handlers receive: device (BLEDevice), advertisementData (AdvertisementData), isNew (bool).
+		#: isNew is also set when a device's name changes, as on Windows the name usually arrives
+		#: in the scan response, after the device was first reported without one.
 		self.deviceDiscovered = extensionPoints.Action()
 
 	def _onDeviceAdvertised(self, device: BLEDevice, adv: AdvertisementData) -> None:
-		# Check if this is a new device before updating the dict
-		isNew = device.address not in self._discoveredDevices
+		isNew = (
+			device.address not in self._reportedNames or self._reportedNames[device.address] != device.name
+		)
+		self._reportedNames[device.address] = device.name
 
 		# Store all devices, even those without a local_name
 		# Devices without names can still be found by address in findDeviceByAddress()
@@ -70,6 +80,7 @@ class Scanner:
 		# Clear device cache only on first start to allow multiple callers to share results
 		if not self._isScanning.is_set():
 			self._discoveredDevices.clear()
+			self._reportedNames.clear()
 		# Waiting for the result lets a refused start reach the caller. Bleak refuses
 		# when the machine has no Bluetooth adapter or its radio is off, and a scan that
 		# never started must not be recorded as running: that would suppress every later
