@@ -38,8 +38,8 @@ from ._allowlist import (
 def exportConfig(outputPath: str, includeAddons: bool = True) -> None:
 	"""Export the current NVDA configuration to a .nvda-config zip bundle.
 
-	@param outputPath: Destination path for the bundle (should end in .nvda-config).
-	@param includeAddons: Whether to include installed add-ons in the archive.
+	:param outputPath: Destination path for the bundle (should end in ``.nvda-config``).
+	:param includeAddons: Whether to include installed add-ons in the archive.
 	"""
 	configDir = WritePaths.configDir
 

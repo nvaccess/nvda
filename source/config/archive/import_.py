@@ -7,8 +7,10 @@
 
 import json
 import os
+import shutil
 import stat
 import zipfile
+from typing import Any
 
 from logHandler import log
 from NVDAState import WritePaths
@@ -67,7 +69,7 @@ def _validateZip(zf: zipfile.ZipFile) -> None:
 		)
 
 
-def _sanitizeAddonState(raw: dict) -> dict:
+def _sanitizeAddonState(raw: dict[str, Any]) -> dict[str, Any]:
 	"""Return a copy of *raw* with transient addon state keys removed."""
 	return {k: v for k, v in raw.items() if k not in _TRANSIENT_ADDON_STATE_KEYS}
 
@@ -78,11 +80,11 @@ def importConfig(archivePath: str, includeAddons: bool = True) -> None:
 	Existing config files are overwritten in-place. Add-ons are staged as
 	pending installs so they take effect on the next NVDA restart.
 
-	@param archivePath: Path to the .nvda-config bundle to import.
-	@param includeAddons: Whether to extract add-ons from the archive.
-	@raises ArchiveFormatError: Archive is missing, malformed, or its format version
+	:param archivePath: Path to the .nvda-config bundle to import.
+	:param includeAddons: Whether to extract add-ons from the archive.
+	:raises ArchiveFormatError: Archive is missing, malformed, or its format version
 	    is newer than this implementation supports.
-	@raises IncompatibleSchemaError: Archive configSchemaVersion is newer than
+	:raises IncompatibleSchemaError: Archive configSchemaVersion is newer than
 	    this NVDA's latestSchemaVersion (importing would corrupt settings).
 	"""
 	with zipfile.ZipFile(archivePath, "r") as zf:
@@ -174,8 +176,6 @@ def importConfig(archivePath: str, includeAddons: bool = True) -> None:
 				pendingPath = os.path.join(addonsDir, addonName + ADDON_PENDINGINSTALL_SUFFIX)
 				# Remove any stale pending-install directory first.
 				if os.path.isdir(pendingPath):
-					import shutil
-
 					shutil.rmtree(pendingPath)
 
 				for info in entries:
