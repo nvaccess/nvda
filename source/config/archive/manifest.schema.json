@@ -19,6 +19,25 @@
 		"configSchemaVersion": {
 			"type": "number",
 			"minimum": 0
+		},
+		"contents": {
+			"type": "object",
+			"additionalProperties": {
+				"type": "boolean"
+			}
+		},
+		"addons": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"id": { "type": "string" },
+					"version": { "type": "string" },
+					"channel": { "type": "string" },
+					"sideloaded": { "type": "boolean" }
+				},
+				"required": ["id", "version", "channel", "sideloaded"]
+			}
 		}
 	},
 	"required": [
