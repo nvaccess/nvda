@@ -195,6 +195,10 @@ def toggleIntegerValue(
 class GlobalCommands(ScriptableObject):
 	"""Commands that are available at all times, regardless of the current focus."""
 
+	#: Tracks whether touch text-mode selection is active.
+	#: See :func:`touchHandler.touchSelection` and the scripts below.
+	_selectionMode: bool = False
+
 	def __init__(self) -> None:
 		super().__init__()
 		self._reviewCopyStartMarker: textInfos.TextInfo | None = None
@@ -1936,6 +1940,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_TEXTREVIEW,
 		gestures=("kb:numpad7", "kb(laptop):NVDA+upArrow", "ts(text):flickUp"),
 	)
+	@touchHandler.touchSelection("shift+upArrow")
 	def script_review_previousLine(self, gesture: inputCore.InputGesture):
 		info = api.getReviewPosition().copy()
 		info.expand(textInfos.UNIT_LINE)
@@ -1998,6 +2003,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_TEXTREVIEW,
 		gestures=("kb:numpad9", "kb(laptop):NVDA+downArrow", "ts(text):flickDown"),
 	)
+	@touchHandler.touchSelection("shift+downArrow")
 	def script_review_nextLine(self, gesture: inputCore.InputGesture):
 		origInfo = api.getReviewPosition().copy()
 		origInfo.collapse()
@@ -2134,6 +2140,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_TEXTREVIEW,
 		gestures=("kb:numpad4", "kb(laptop):NVDA+control+leftArrow", "ts(text):2finger_flickLeft"),
 	)
+	@touchHandler.touchSelection("control+shift+leftArrow")
 	def script_review_previousWord(self, gesture: inputCore.InputGesture):
 		info = api.getReviewPosition().copy()
 		info.expand(textInfos.UNIT_WORD)
@@ -2196,6 +2203,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_TEXTREVIEW,
 		gestures=("kb:numpad6", "kb(laptop):NVDA+control+rightArrow", "ts(text):2finger_flickRight"),
 	)
+	@touchHandler.touchSelection("control+shift+rightArrow")
 	def script_review_nextWord(self, gesture: inputCore.InputGesture):
 		origInfo = api.getReviewPosition().copy()
 		origInfo.collapse()
@@ -2263,6 +2271,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_TEXTREVIEW,
 		gestures=("kb:numpad1", "kb(laptop):NVDA+leftArrow", "ts(text):flickLeft"),
 	)
+	@touchHandler.touchSelection("shift+leftArrow")
 	def script_review_previousCharacter(self, gesture: inputCore.InputGesture):
 		lineInfo = api.getReviewPosition().copy()
 		lineInfo.expand(textInfos.UNIT_LINE)
@@ -2348,6 +2357,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_TEXTREVIEW,
 		gestures=("kb:numpad3", "kb(laptop):NVDA+rightArrow", "ts(text):flickRight"),
 	)
+	@touchHandler.touchSelection("shift+rightArrow")
 	def script_review_nextCharacter(self, gesture: inputCore.InputGesture):
 		lineInfo = api.getReviewPosition().copy()
 		lineInfo.expand(textInfos.UNIT_LINE)
@@ -5604,6 +5614,62 @@ class GlobalCommands(ScriptableObject):
 			return
 		lastSpeechText = CHUNK_SEPARATOR.join(item for item in lastSpeech[0] if isinstance(item, str))
 		api.copyToClip(lastSpeechText, notify=True)
+
+	@script(
+		# Translators: Input help mode message for the touch text-mode selection toggle command.
+		description=_("Toggle text selection mode on or off"),
+		gesture="ts:triple_tap",
+	)
+	def script_toggleSelectionMode(self, gesture: inputCore.InputGesture):
+		self._selectionMode = not self._selectionMode
+		if self._selectionMode:
+			review = api.getReviewPosition()
+			try:
+				review.updateCaret()
+			except NotImplementedError:
+				self._selectionMode = False
+				# Translators: Announced when selection mode cannot activate because there is no system caret.
+				ui.message(_("No caret"))
+				return
+		# Translators: Announced when touch text selection mode is turned on.
+		# Translators: Announced when touch text selection mode is turned off.
+		ui.message(_("Selection on") if self._selectionMode else _("Selection off"))
+
+	@script(
+		# Translators: Input help mode message for the touch copy command.
+		description=_("Copy the selected text to the clipboard"),
+		category=SCRCAT_TOUCH,
+		gesture="ts:flickRightThenLeft",
+	)
+	def script_touch_copy(self, gesture: inputCore.InputGesture):
+		keyboardHandler.KeyboardInputGesture.fromName("control+c").send()
+
+	@script(
+		# Translators: Input help mode message for the touch cut command.
+		description=_("Cut the selected text to the clipboard"),
+		category=SCRCAT_TOUCH,
+		gesture="ts:flickLeftThenRight",
+	)
+	def script_touch_cut(self, gesture: inputCore.InputGesture):
+		keyboardHandler.KeyboardInputGesture.fromName("control+x").send()
+
+	@script(
+		# Translators: Input help mode message for the touch paste command.
+		description=_("Paste text from the clipboard"),
+		category=SCRCAT_TOUCH,
+		gesture="ts:flickDownThenUp",
+	)
+	def script_touch_paste(self, gesture: inputCore.InputGesture):
+		keyboardHandler.KeyboardInputGesture.fromName("control+v").send()
+
+	@script(
+		# Translators: Input help mode message for the touch select all command.
+		description=_("Select all text"),
+		category=SCRCAT_TOUCH,
+		gesture="ts:flickUpThenDown",
+	)
+	def script_touch_selectAll(self, gesture: inputCore.InputGesture):
+		keyboardHandler.KeyboardInputGesture.fromName("control+a").send()
 
 
 #: The single global commands instance.
