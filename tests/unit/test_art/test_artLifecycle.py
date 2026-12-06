@@ -346,6 +346,77 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		self.assertEqual(statesWhenTerminated[0], SessionState.STOPPING)
 		self.assertIs(session.state, SessionState.STOPPED)
 
+	def test_concurrentStopWaitsForShutdown(self):
+		"""A second stop caller waits while the host is still finalizing."""
+		session = self.makeSession()
+		startWithin(self, session)
+		shutdownStarted = threading.Event()
+		releaseShutdown = threading.Event()
+		secondWaitEntered = threading.Event()
+		secondStopFinished = threading.Event()
+		predicateResults: list[bool] = []
+		stopErrors: list[Exception] = []
+		realShutdown = HostRootService.shutdown
+		realWaitFor = session._stateChanged.wait_for
+
+		def shutdown(service):
+			shutdownStarted.set()
+			releaseShutdown.wait()
+			realShutdown(service)
+
+		def waitFor(predicate, timeout=None):
+			if threading.current_thread() is secondStopper:
+				# Record the actual predicate result while its state lock is held.
+				predicateResults.append(bool(predicate()))
+				secondWaitEntered.set()
+			return realWaitFor(predicate, timeout)
+
+		def stop(finished: threading.Event | None = None):
+			try:
+				session.stop(timeout=_TIMEOUT * 3)
+			except Exception as e:  # noqa: BLE001 -- report failures on the test thread.
+				stopErrors.append(e)
+			finally:
+				if finished is not None:
+					finished.set()
+
+		firstStopper = threading.Thread(target=stop, name="test first stop", daemon=True)
+		secondStopper = threading.Thread(
+			target=stop,
+			args=(secondStopFinished,),
+			name="test concurrent stop",
+			daemon=True,
+		)
+		startedThreads: list[threading.Thread] = []
+		with (
+			patch.object(HostRootService, "exposed_shutdown", new=shutdown),
+			patch.object(session._stateChanged, "wait_for", new=waitFor),
+		):
+			try:
+				firstStopper.start()
+				startedThreads.append(firstStopper)
+				self.assertTrue(shutdownStarted.wait(_TIMEOUT), "Host shutdown was not entered")
+				secondStopper.start()
+				startedThreads.append(secondStopper)
+				self.assertTrue(secondWaitEntered.wait(_TIMEOUT), "Second stop did not reach its wait")
+				self.assertEqual(
+					predicateResults,
+					[False],
+					"STOPPING incorrectly satisfied the stop predicate",
+				)
+				self.assertFalse(
+					secondStopFinished.wait(_SHORT_GRACE),
+					"Second stop returned during finalization",
+				)
+				self.assertIs(session.state, SessionState.STOPPING)
+			finally:
+				releaseShutdown.set()
+				assertThreadsStopped(self, *startedThreads)
+		self.assertEqual(stopErrors, [])
+		self.assertTrue(secondStopFinished.is_set())
+		self.assertIs(session.state, SessionState.STOPPED)
+		self.assertEqual(self.controller.wait(_TIMEOUT), 0)
+
 	def test_stopIsIdempotent(self):
 		"""Stopping twice, or stopping a session that was never started, is not an error."""
 		session = self.makeSession()
