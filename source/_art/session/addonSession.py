@@ -652,11 +652,12 @@ class AddonSession:
 					).start()
 					self._stateChanged.wait_for(
 						lambda: resultContainer or self._state is not SessionState.STOPPING,
+						timeout=max(0, deadline - time.monotonic()),
 					)
 					if self._state is not SessionState.STOPPING:
 						del resultContainer
 						return
-					result = resultContainer[0]
+					result = resultContainer[0] if len(resultContainer) > 0 else None
 					del resultContainer
 					if isinstance(result, Exception):
 						self._fail(f"Cooperative shutdown failed: {result}", stopHost=False)

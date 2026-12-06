@@ -276,6 +276,60 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		with self.assertRaises(RuntimeError):
 			_ = session.hostRoot
 
+	def test_blockedShutdownDeliveryDoesNotPreventTermination(self):
+		"""Shutdown grace expires even when sending the shutdown request is blocked."""
+		session = self.makeSession()
+		startWithin(self, session)
+		deliveryStarted = threading.Event()
+		releaseDelivery = threading.Event()
+		terminationStarted = threading.Event()
+		deliveryThreads: list[threading.Thread] = []
+		hostStatusAtTermination: list[int | None] = []
+		stopErrors: list[Exception] = []
+		realTerminate = self.controller.terminate
+
+		def blockedDelivery() -> None:
+			deliveryThreads.append(threading.current_thread())
+			deliveryStarted.set()
+			# Only test cleanup releases this; no worker timeout can trigger escalation.
+			releaseDelivery.wait()
+
+		def terminate() -> None:
+			hostStatusAtTermination.append(self.controller.poll())
+			terminationStarted.set()
+			realTerminate()
+
+		def stop() -> None:
+			try:
+				session.stop(timeout=_SHORT_GRACE)
+			except Exception as e:  # noqa: BLE001 -- report failures on the test thread.
+				stopErrors.append(e)
+
+		stopper = threading.Thread(target=stop, name="test blocked shutdown delivery", daemon=True)
+		with (
+			patch("_art.session.addonSession.rpyc.async_", return_value=blockedDelivery),
+			patch.object(self.controller, "terminate", side_effect=terminate),
+		):
+			stopper.start()
+			try:
+				self.assertTrue(deliveryStarted.wait(_TIMEOUT), "Shutdown delivery was not attempted")
+				self.assertTrue(
+					terminationStarted.wait(_TIMEOUT),
+					"Blocked shutdown delivery prevented forced termination",
+				)
+				self.assertFalse(releaseDelivery.is_set())
+				self.assertEqual(hostStatusAtTermination, [None])
+				self.assertTrue(waitForState(session, SessionState.FAILED))
+				self.assertIn("Cooperative shutdown did not complete within", session.failureReason)
+			finally:
+				releaseDelivery.set()
+				assertThreadsStopped(self, stopper, *deliveryThreads)
+		# stop currently either returns on FAILING or raises if cleanup has already reached FAILED.
+		for error in stopErrors:
+			self.assertIsInstance(error, RuntimeError)
+			self.assertIn("Shutdown failed: Cooperative shutdown did not complete within", str(error))
+		self.assertIsNotNone(self.controller.wait(_TIMEOUT))
+
 	def test_stopPassesThroughStopping(self):
 		"""The host is stopped while the session is ``STOPPING``, so its exit is expected rather than a failure."""
 		session = self.makeSession()
