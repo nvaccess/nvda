@@ -574,7 +574,9 @@ class AddonSession:
 					# ``start`` stops the host if ``state`` is ``STOPPING`` when launch has finished.
 					if self._state is SessionState.STARTING:
 						self._setState(SessionState.STOPPING)
-					self._stateChanged.wait_for(lambda: self._state.isFinal or self._state.FAILING)
+					self._stateChanged.wait_for(
+						lambda: self._state.isFinal or self._state is SessionState.FAILING,
+					)
 					return
 				case SessionState.READY:
 					self._setState(SessionState.STOPPING)
