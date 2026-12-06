@@ -6,7 +6,6 @@
 from collections.abc import Callable  # noqa: I001
 import wx
 import gui
-import core
 import config
 from logHandler import log
 from speech import SpeechSequence
@@ -48,6 +47,7 @@ class SpeechViewerFrame(
 		self._isDestroyed = False
 		self.onDestroyCallBack = onDestroyCallBack
 		self.mouseMoved = False
+		self.initMousePosition: wx.Point | None = wx.GetMousePosition()
 		self.Bind(wx.EVT_CLOSE, self.onClose)
 		self.Bind(wx.EVT_WINDOW_DESTROY, self.onDestroy)
 		self.Bind(wx.EVT_ACTIVATE, self._onDialogActivated, source=self)
@@ -65,12 +65,11 @@ class SpeechViewerFrame(
 		# Don't let speech viewer to steal keyboard focus when opened
 		self.ShowWithoutActivating()
 
-		def onMouseMove(evt: wx.MouseEvent):
+	def onMouseMove(self, evt: wx.MouseEvent):
+		if not self.mouseMoved and self.initMousePosition != wx.GetMousePosition():
 			self.mouseMoved = True
-			evt.Skip()
-
-		# Use delayed binding to avoid mouse events when controls are created.
-		core.callLater(100, self.textCtrl.Bind, wx.EVT_MOTION, onMouseMove)
+			self.initMousePosition = None
+		evt.Skip()
 
 	def onSessionLockStateChange(self, isNowLocked: bool):
 		"""
@@ -87,6 +86,7 @@ class SpeechViewerFrame(
 			parent,
 			style=wx.TE_RICH2 | wx.TE_READONLY | wx.TE_MULTILINE,
 		)
+		self.textCtrl.Bind(wx.EVT_MOTION, self.onMouseMove)
 		sizer.Add(
 			self.textCtrl,
 			proportion=1,
