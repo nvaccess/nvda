@@ -607,8 +607,8 @@ class AddonSession:
 			log.warning(f"ART add-on session failed: {reason}")
 			self._failureReason = reason
 			self._setState(SessionState.FAILING)
-			if stopHost:
-				self._stopHost(cooperative=False)
+		if stopHost:
+			self._stopHost(cooperative=False)
 
 	def _stopHost(self, *, cooperative: bool = True, timeout: float = _SHUTDOWN_TIMEOUT) -> None:
 		"""Close the control connection, then stop the host.
@@ -640,8 +640,8 @@ class AddonSession:
 				self._stateChanged.notify_all()
 
 	def _doShutdown(self, timeout: float):
-		with self._stateChanged:
-			try:
+		try:
+			with self._stateChanged:
 				hostRoot, self._hostRoot = self._hostRoot, None
 				conn, self._conn = self._conn, None
 				if self._state is SessionState.STOPPING and hostRoot is not None and conn is not None:
@@ -673,11 +673,12 @@ class AddonSession:
 						self._fail(f"Host exited with status {result}", stopHost=False)
 					else:
 						self._setState(SessionState.STOPPED)
-			finally:
-				self._controller.terminate()
-				if conn is not None and not conn.closed:
-					conn.close()
+		finally:
+			self._controller.terminate()
+			with self._stateChanged:
 				if self._state is SessionState.FAILING:
 					self._setState(SessionState.FAILED)
 				elif self._state is SessionState.STOPPING:
 					self._setState(SessionState.STOPPED)
+			if conn is not None and not conn.closed:
+				conn.close()
