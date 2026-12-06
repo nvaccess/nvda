@@ -47,6 +47,7 @@ class SpeechViewerFrame(
 		post_sessionLockStateChanged.register(self.onSessionLockStateChange)
 		self._isDestroyed = False
 		self.onDestroyCallBack = onDestroyCallBack
+		self.mouseMoved = False
 		self.Bind(wx.EVT_CLOSE, self.onClose)
 		self.Bind(wx.EVT_WINDOW_DESTROY, self.onDestroy)
 		self.Bind(wx.EVT_ACTIVATE, self._onDialogActivated, source=self)
@@ -63,10 +64,11 @@ class SpeechViewerFrame(
 
 		# Don't let speech viewer to steal keyboard focus when opened
 		self.ShowWithoutActivating()
-		self.mouseMoved = False
+
 		def onMouseMove(evt: wx.MouseEvent):
 			self.mouseMoved = True
 			evt.Skip()
+
 		# Use delayed binding to avoid mouse events when controls are created.
 		core.callLater(100, self.textCtrl.Bind, wx.EVT_MOTION, onMouseMove)
 
@@ -195,6 +197,7 @@ def appendSpeechSequence(sequence: SpeechSequence) -> None:
 	"""
 	if not isActive:
 		return
+	assert _guiFrame
 	# If the speech viewer text control has the focus, or the mouse pointer is over it, we want to disable updates
 	# Otherwise it would be impossible to select text, or even just read it (as a blind person).
 	if (
