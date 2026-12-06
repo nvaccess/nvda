@@ -53,13 +53,16 @@ class TestWindowRestore(unittest.TestCase):
 				_windowRestore._WM_SYSCOMMAND,
 				_windowRestore._WM_SYSCOMMAND,
 				winUser.PM_REMOVE if remove else 0,
-			)
+			),
 		)
 		return message
 
 	def _installHook(self, callback: user32.HOOKPROC) -> None:
 		hook: int = user32.SetWindowsHookEx(
-			_windowRestore._WH_GETMESSAGE, callback, None, kernel32.GetCurrentThreadId()
+			_windowRestore._WH_GETMESSAGE,
+			callback,
+			None,
+			kernel32.GetCurrentThreadId(),
 		)
 		self.assertTrue(hook)
 		self._callbacks.append(callback)
@@ -187,7 +190,8 @@ class TestWindowRestore(unittest.TestCase):
 		self.assertTrue(self._post(window, _SC_MINIMIZE))
 		message: MSG = self._peek(window)
 		self.assertEqual(
-			(message.message, message.wParam), (_windowRestore._WM_SYSCOMMAND, _windowRestore._SC_RESTORE)
+			(message.message, message.wParam),
+			(_windowRestore._WM_SYSCOMMAND, _windowRestore._SC_RESTORE),
 		)
 		self.assertTrue(window.IsIconized())
 		self.assertIsNone(_windowRestore._hook)
