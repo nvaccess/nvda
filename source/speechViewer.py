@@ -1,11 +1,12 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2006-2023 NV Access Limited, Thomas Stivers, Accessolutions, Julien Cochuyt
+# Copyright (C) 2006-2026 NV Access Limited, Thomas Stivers, Accessolutions, Julien Cochuyt, hwf1324
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
 
 from collections.abc import Callable  # noqa: I001
 import wx
 import gui
+import core
 import config
 from logHandler import log
 from speech import SpeechSequence
@@ -62,6 +63,12 @@ class SpeechViewerFrame(
 
 		# Don't let speech viewer to steal keyboard focus when opened
 		self.ShowWithoutActivating()
+		self.mouseMoved = False
+		def onMouseMove(evt: wx.MouseEvent):
+			self.mouseMoved = True
+			evt.Skip()
+		# Use delayed binding to avoid mouse events when controls are created.
+		core.callLater(100, self.textCtrl.Bind, wx.EVT_MOTION, onMouseMove)
 
 	def onSessionLockStateChange(self, isNowLocked: bool):
 		"""
@@ -188,10 +195,13 @@ def appendSpeechSequence(sequence: SpeechSequence) -> None:
 	"""
 	if not isActive:
 		return
-	# If the speech viewer text control has the focus, we want to disable updates
+	# If the speech viewer text control has the focus, or the mouse pointer is over it, we want to disable updates
 	# Otherwise it would be impossible to select text, or even just read it (as a blind person).
-	if _guiFrame.FindFocus() == _guiFrame.textCtrl or _guiFrame.textCtrl.GetScreenRect().Contains(
-		wx.GetMousePosition(),
+	if (
+		_guiFrame.FindFocus() == _guiFrame.textCtrl
+		# If the mouse stays stationary on text control after initialization, updates will continue.
+		or _guiFrame.mouseMoved
+		and _guiFrame.textCtrl == wx.FindWindowAtPoint(wx.GetMousePosition())
 	):
 		return
 
