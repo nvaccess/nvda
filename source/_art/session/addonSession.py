@@ -643,18 +643,22 @@ class AddonSession:
 	def _doCooperativeShutdown(
 		self,
 		hostRoot: HostRootService,
+		conn: Connection,
 		deadline: float,
-		result: list[Exception | None],
+		result: list[int | Exception | None],
 	) -> None:
 		try:
-			rpyc.async_(hostRoot.shutdown)()
-			result.append(self._controller.wait(max(0, deadline - time.monotonic())))
-		except Exception as e:  # noqa: BLE001
-			result.append(e)
-			del e
-		finally:
-			with self._stateChanged:
-				self._stateChanged.notify_all()
+			try:
+				rpyc.async_(hostRoot.shutdown)()
+			except Exception:
+				if not conn.closed:
+					raise
+			outcome = self._controller.wait(max(0, deadline - time.monotonic()))
+		except Exception as error:  # noqa: BLE001
+			outcome = error
+		with self._stateChanged:
+			result.append(outcome)
+			self._stateChanged.notify_all()
 
 	def _doShutdown(self, timeout: float):
 		try:
@@ -667,7 +671,7 @@ class AddonSession:
 					try:
 						threading.Thread(
 							target=self._doCooperativeShutdown,
-							args=(hostRoot, deadline, resultContainer),
+							args=(hostRoot, conn, deadline, resultContainer),
 							daemon=True,
 						).start()
 					except Exception as e:  # noqa: BLE001
@@ -683,6 +687,11 @@ class AddonSession:
 							return
 						result = resultContainer[0] if len(resultContainer) > 0 else None
 						del resultContainer
+						if (
+							isinstance(result, Exception)
+							and (exitStatus := self._controller.poll()) is not None
+						):
+							result = exitStatus
 						if isinstance(result, Exception):
 							self._fail(f"Cooperative shutdown failed: {result}", stopHost=False)
 							del result
