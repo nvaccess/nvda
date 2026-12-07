@@ -328,8 +328,11 @@ class AddonSession:
 
 		with self._stateChanged:
 			threading.Thread(target=fetch, name="ART host root lookup", daemon=True).start()
-			self._waitForStartupStep(lambda: bool(outcome) or self._state is SessionState.FAILED, deadline)
-			if self._state is SessionState.FAILED:
+			self._waitForStartupStep(
+				lambda: bool(outcome) or self._state in (SessionState.FAILING, SessionState.FAILED),
+				deadline,
+			)
+			if self._state in (SessionState.FAILING, SessionState.FAILED):
 				raise HostLaunchError(f"Host did not launch: {self._failureReason}")
 		result = outcome[0]
 		if isinstance(result, Exception):
@@ -342,7 +345,7 @@ class AddonSession:
 		with self._stateChanged:
 			# Not woken by a stop: the host must be left to finish launching before it is stopped.
 			self._waitForStartupStep(
-				lambda: self._readinessReported or self._state is SessionState.FAILED,
+				lambda: self._readinessReported or self._state in (SessionState.FAILING, SessionState.FAILED),
 				deadline,
 			)
 			state = self._state
@@ -364,7 +367,10 @@ class AddonSession:
 				# so the top-most exception explains that this is due to the control connection dying.
 				if (conn := self._conn) is None or conn.closed:
 					with self._stateChanged:
-						self._waitForStartupStep(lambda: self._state.isFinal, deadline)
+						self._waitForStartupStep(
+							lambda: self._state in (SessionState.FAILING, SessionState.FAILED),
+							deadline,
+						)
 				else:
 					self._fail(f"Could not fetch the host's root service: {e}")
 				raise HostLaunchError(f"Host did not launch: {self._failureReason}") from e
