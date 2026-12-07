@@ -91,5 +91,9 @@ class HostRootService(Service):
 		Add-ons must complete allrequired finalization as quickly as possible.
 		Add-ons which fail to complete finalization and shutdown in a timely manner may be forcibly terminated by NVDA.
 		"""
-		self.terminate()
-		self._conn.close()
+		conn, self._conn = self._conn, None
+		try:
+			self.terminate()
+		finally:
+			if conn is not None and not conn.closed:
+				conn.close()
