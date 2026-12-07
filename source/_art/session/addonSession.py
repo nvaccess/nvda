@@ -462,7 +462,7 @@ class AddonSession:
 		dbg("Entering")
 		idGen = itertools.count()
 		missed = 0
-		fail = False
+		fail = lambda: self._fail("Add-on stopped responding.")
 		try:
 			with self._heartbeatCond:
 				if self._state is not SessionState.READY:
@@ -476,7 +476,7 @@ class AddonSession:
 						send.put_nowait(_HeartbeatRequest(id=id, deadline=deadline))
 					except queue.Full:
 						dbg("Queue full, failing")
-						fail = True
+						fail()
 						break
 					now = time.monotonic()
 					timeout = max(0, deadline - now)
@@ -494,7 +494,7 @@ class AddonSession:
 						missed += 1
 						if missed >= self._consecutiveHeartbeatMissLimit:
 							dbg(f"{missed=} >= {self._consecutiveHeartbeatMissLimit=}, failing")
-							fail = True
+							fail()
 							break
 					else:
 						dbg("resetting missed to 0")
@@ -511,10 +511,6 @@ class AddonSession:
 		finally:
 			dbg("Shutting down send queue")
 			send.shutdown(immediate=True)
-			if fail:
-				dbg("Failing session")
-				self._fail("Add-on stopped responding.")
-				dbg("done")
 
 	def _sendHeartbeats(self, send: queue.Queue[_HeartbeatRequest]) -> None:
 		dbg("entering")
@@ -628,9 +624,9 @@ class AddonSession:
 			self._failureReason = reason
 			self._setState(SessionState.FAILING)
 		if stopHost:
-			self._stopHost(cooperative=False)
+			self._stopHost()
 
-	def _stopHost(self, *, cooperative: bool = True, timeout: float = _SHUTDOWN_TIMEOUT) -> None:
+	def _stopHost(self, *, timeout: float = _SHUTDOWN_TIMEOUT) -> None:
 		"""Close the control connection, then stop the host.
 
 		Closing the connection first lets a healthy host see end-of-file and exit by itself.
