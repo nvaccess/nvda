@@ -97,6 +97,7 @@ class ThreadHostController:
 			return
 		with contextlib.suppress(Exception):
 			self._hostStream.close()
+		self._thread.join()
 
 	def createPipePair(self) -> tuple[Stream, Stream]:
 		"""Manufacture a pipe pair for a dependent connection.
