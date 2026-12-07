@@ -12,6 +12,11 @@
 * Two new unassigned commands have been added to open the NVDA Settings dialog in the Math and in the Document Navigation categories. (#21158, @CyrilleB79)
 * Small Caps has been added to Document Formatting settings.
 Currently this setting is only supported in Microsoft Word. (#20922, @burrm)
+* Four new unassigned commands have been introduced:
+  * Reads from the beginning of the line up to the caret
+  * Reads from the caret to the end of the line
+  * Read from the beginning of the line up to the review cursor
+  * Read from the review cursor to of the end of the line 
 
 ### Changes
 

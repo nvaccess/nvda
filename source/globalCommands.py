@@ -328,8 +328,8 @@ class GlobalCommands(ScriptableObject):
 
 	@script(
 		description=_(
-			# Translators: Input help mode message for read from beginning of line to caret command.
-			"Reads text from the beginning of the line to the caret position. "
+			# Translators: Input help mode message for read from the beginning of the line up to caret command.
+			"Reads text from the beginning of the line up to the caret position. "
 			"Pressing this key twice spells this text. "
 			"Pressing three times spells this text using character descriptions.",
 		),
@@ -341,7 +341,7 @@ class GlobalCommands(ScriptableObject):
 
 	@script(
 		description=_(
-			# Translators: Input help mode message for read from caret to end of line command.
+			# Translators: Input help mode message for read from the caret to the end of the line command.
 			"Reads text from the caret position to the end of the line. "
 			"Pressing this key twice spells this text. "
 			"Pressing three times spells this text using character descriptions.",
@@ -2029,8 +2029,8 @@ class GlobalCommands(ScriptableObject):
 
 	@script(
 		description=_(
-			# Translators: Input help mode message for read from start of line up to review cursor command.
-			"Reads the text from the start of the line up to the review cursor. "
+			# Translators: Input help mode message for read from the beginning of the line up to review cursor command.
+			"Reads the text from the beginning of the line up to the review cursor. "
 			"Pressing twice spells this text. "
 			"Pressing three times spells this text using character descriptions.",
 		),
@@ -2042,7 +2042,7 @@ class GlobalCommands(ScriptableObject):
 
 	@script(
 		description=_(
-			# Translators: Input help mode message for read from review cursor up to the end of the line command.
+			# Translators: Input help mode message for read from review cursor to the end of the line command.
 			"Reads the text from the review cursor up to the end of the line. "
 			"Pressing twice spells this text. "
 			"Pressing three times spells this text using character descriptions.",

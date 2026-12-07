@@ -236,7 +236,7 @@ The actual commands will not execute while in input help mode.
 |Say all |`NVDA+downArrow` |`NVDA+a` |Starts reading from the current position, moving it along as it goes|
 |Read current line |`NVDA+upArrow` |`NVDA+l` |Reads the line. Pressing twice spells the line. Pressing three times spells the line using character descriptions (Alpha, Bravo, Charlie, etc)|
 |Read selection |`NVDA+shift+upArrow` |`NVDA+shift+s` |Reads any selected text. Pressing twice will spell the information. Pressing three times will spell it using character description|
-|Read clipboard text |`NVDA+c` |`NVDA+c` |Reads any text on the clipboard. Pressing twice will spell the information. Pressing three times will spell it using character description|
+ |Read clipboard text |`NVDA+c` |`NVDA+c` |Reads any text on the clipboard. Pressing twice will spell the information. Pressing three times will spell it using character description|
 
 #### Reporting location and other information {#ReportingLocation}
 
@@ -783,6 +783,8 @@ NVDA provides the following key commands in relation to the system caret:
 |---|---|---|---|
 |Say all |NVDA+downArrow |NVDA+a |Starts reading from the current position of the system caret, moving it along as it goes|
 |Read current line |NVDA+upArrow |NVDA+l |Reads the line where the system caret is currently situated. Pressing twice spells the line. Pressing three times spells the line using character descriptions.|
+| Reads from the beginning of the line up to the caret | None | None | Reads text from the beginning of the line up to the caret position. Pressing twice spells this text. Pressing three times spells this text using character descriptions. |
+| Reads from the caret to the end of the line | None | None | Reads text from the caret position to the end of the line. Pressing twice spells this text. Pressing three times spells this text using character descriptions. |
 |Read current text selection |NVDA+Shift+upArrow |NVDA+shift+s |Reads any currently selected text|
 |Report text formatting |NVDA+f |NVDA+f |Reports the formatting of the text where the caret is currently situated. Pressing twice shows the information in browse mode|
 |Report language |none |none |Reports text language. Pressing twice shows the information in a window|
@@ -900,6 +902,8 @@ The following commands are available for reviewing text:
 |Move to start of selection in review |`NVDA+alt+home` |`NVDA+alt+home` |None |Moves the review cursor to the first character of the selected text|
 |Move to end of selection in review |`NVDA+alt+end` |`NVDA+alt+end` |None |Moves the review cursor to the last character of the selected text|
 |Say all with review |numpadPlus |NVDA+shift+a |3-finger flick down (text mode) |Reads from the current position of the review cursor, moving it as it goes|
+| Read from the beginning of the line up to the review cursor | None| None| Reads the text from the beginning of the line up to the review cursor. Pressing twice spells this text. Pressing three times spells this text using character descriptions. |
+| Read from the review cursor to the end of the line| None| None| Reads the text from the review cursor to the end of the line. Pressing twice spells this text. Pressing three times spells this text using character descriptions. |
 |Select then Copy from review cursor |NVDA+f9 |NVDA+f9 |none |Starts the select then copy process from the current position of the review cursor. The actual action is not performed until you tell NVDA where the end of the text range is|
 |Select then Copy to review cursor |NVDA+f10 |NVDA+f10 |none |On the first press, text is selected from the position previously set as start marker up to and including the review cursor's current position. If the system caret can reach the text, it will be moved to the selected text. After pressing this key stroke a second time, the text will be copied to the Windows clipboard|
 |Move to marked start for copy in review |NVDA+shift+f9 |NVDA+shift+f9 |none |Moves the review cursor to the position previously set start marker for copy|
