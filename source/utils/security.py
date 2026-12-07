@@ -140,6 +140,8 @@ def getSafeScripts() -> set["scriptHandler._ScriptFunctionT"]:
 		commands.script_review_nextCharacter,
 		commands.script_review_endOfLine,
 		commands.script_review_sayAll,
+		commands.script_review_readFromLineStart,
+		commands.script_review_readToLineEnd,
 		# Using the touch screen is required to ensure controls
 		# on the lock screen are accessible.
 		# Preventing touch navigation outside the lock screen

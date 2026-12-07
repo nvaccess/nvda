@@ -305,7 +305,7 @@ class GlobalCommands(ScriptableObject):
 		gestures=("kb(desktop):NVDA+upArrow", "kb(laptop):NVDA+l"),
 		speakOnDemand=True,
 	)
-	def script_reportCurrentLine(self, gesture):
+	def script_reportCurrentLine(self, gesture: inputCore.InputGesture):
 		self._readLineHelper("all")
 
 	def _readLineHelper(self, part: str) -> None:
@@ -336,7 +336,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_SYSTEMCARET,
 		speakOnDemand=True,
 	)
-	def script_readLineStartToCaret(self, gesture):
+	def script_readLineStartToCaret(self, gesture: inputCore.InputGesture):
 		self._readLineHelper("start")
 
 	@script(
@@ -349,7 +349,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_SYSTEMCARET,
 		speakOnDemand=True,
 	)
-	def script_readCaretToLineEnd(self, gesture):
+	def script_readCaretToLineEnd(self, gesture: inputCore.InputGesture):
 		self._readLineHelper("end")
 
 	@script(
@@ -2034,23 +2034,23 @@ class GlobalCommands(ScriptableObject):
 			"Pressing twice spells this text. "
 			"Pressing three times spells this text using character descriptions.",
 		),
-			category=SCRCAT_TEXTREVIEW,
-			speakOnDemand=True,
-		)
-	def script_review_readFromLineStart(self, gesture):
+		category=SCRCAT_TEXTREVIEW,
+		speakOnDemand=True,
+	)
+	def script_review_readFromLineStart(self, gesture: inputCore.InputGesture):
 		self._reviewLineHelper("start")
 
 	@script(
 		description=_(
 			# Translators: Input help mode message for read from review cursor to the end of the line command.
-			"Reads the text from the review cursor up to the end of the line. "
+			"Reads the text from the review cursor to the end of the line. "
 			"Pressing twice spells this text. "
 			"Pressing three times spells this text using character descriptions.",
 		),
 		category=SCRCAT_TEXTREVIEW,
 		speakOnDemand=True,
 	)
-	def script_review_readToLineEnd(self, gesture):
+	def script_review_readToLineEnd(self, gesture: inputCore.InputGesture):
 		self._reviewLineHelper("end")
 
 	@script(
