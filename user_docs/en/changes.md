@@ -16,7 +16,7 @@ Currently this setting is only supported in Microsoft Word. (#20922, @burrm)
   * Read from the beginning of the line up to the caret
   * Read from the caret to the end of the line
   * Read from the beginning of the line up to the review cursor
-  * Read from the review cursor to the end of the line 
+  * Read from the review cursor to the end of the line
 
 ### Changes
 
