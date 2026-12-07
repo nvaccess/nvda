@@ -36,7 +36,9 @@ class TestInitialAudioOpenRecovery(unittest.TestCase):
 		self.player.samplesPerSec = 24000
 		self.player.feed.side_effect = self._feed
 		self.wavePlayer: mock.Mock = self._patch(
-			oneCore.nvwave, "WavePlayer", mock.Mock(return_value=self.player)
+			oneCore.nvwave,
+			"WavePlayer",
+			mock.Mock(return_value=self.player),
 		)
 		pcm = b"\0" * 16
 		fmt = struct.pack("<HHIIHHH", 1, 1, 24000, 48000, 2, 16, 0)
