@@ -7,15 +7,16 @@
 import ctypes
 import struct
 import unittest
+from collections.abc import Callable
 from unittest import mock
 
 from synthDrivers import oneCore
 
 
 class TestInitialAudioOpenRecovery(unittest.TestCase):
-	def setUp(self):
+	def setUp(self) -> None:
 		# Use the real class and methods, without initializing Windows speech.
-		self.driver = oneCore.SynthDriver.__new__(oneCore.SynthDriver)
+		self.driver: oneCore.SynthDriver = oneCore.SynthDriver.__new__(oneCore.SynthDriver)
 		self.driver._earlyExitCB = False
 		self.driver._player = None
 		self.driver._queuedSpeech = []
@@ -26,15 +27,17 @@ class TestInitialAudioOpenRecovery(unittest.TestCase):
 		self.driver._dll = mock.Mock()
 		self._patch(oneCore.SynthDriver, "supportsProsodyOptions", False)
 		self._patch(oneCore, "isDebugForSynthDriver", lambda: False)
-		self.log = self._patch(oneCore, "log", mock.Mock())
-		self.index = self._patch(oneCore.synthIndexReached, "notify", mock.Mock())
-		self.done = self._patch(oneCore.synthDoneSpeaking, "notify", mock.Mock())
-		self.fallback = self._patch(oneCore.queueHandler, "queueFunction", mock.Mock())
+		self.log: mock.Mock = self._patch(oneCore, "log", mock.Mock())
+		self.index: mock.Mock = self._patch(oneCore.synthIndexReached, "notify", mock.Mock())
+		self.done: mock.Mock = self._patch(oneCore.synthDoneSpeaking, "notify", mock.Mock())
+		self.fallback: mock.Mock = self._patch(oneCore.queueHandler, "queueFunction", mock.Mock())
 		# Existing synth tests also mock WavePlayer to avoid WASAPI device access.
-		self.player = mock.Mock()
+		self.player: mock.Mock = mock.Mock()
 		self.player.samplesPerSec = 24000
 		self.player.feed.side_effect = self._feed
-		self.wavePlayer = self._patch(oneCore.nvwave, "WavePlayer", mock.Mock(return_value=self.player))
+		self.wavePlayer: mock.Mock = self._patch(
+			oneCore.nvwave, "WavePlayer", mock.Mock(return_value=self.player)
+		)
 		pcm = b"\0" * 16
 		fmt = struct.pack("<HHIIHHH", 1, 1, 24000, 48000, 2, 16, 0)
 		wav = (
@@ -48,24 +51,29 @@ class TestInitialAudioOpenRecovery(unittest.TestCase):
 			+ pcm
 		)
 		self.assertEqual(oneCore.WAVE_HEADER_LENGTH, len(wav) - len(pcm))
-		self.buffer = ctypes.create_string_buffer(wav)
-		self.size = len(wav)
+		self.buffer: ctypes.Array[ctypes.c_char] = ctypes.create_string_buffer(wav)
+		self.size: int = len(wav)
 
-	def _patch(self, target, name, value):
+	def _patch[T](self, target: object, name: str, value: T) -> T:
 		patcher = mock.patch.object(target, name, value)
 		patcher.start()
 		self.addCleanup(patcher.stop)
 		return value
 
-	def _feed(self, data, size, onDone=None):
+	def _feed(
+		self,
+		data: bytes | ctypes.c_void_p,
+		size: int | None = None,
+		onDone: Callable[[], None] | None = None,
+	) -> None:
 		# Complete only callbacks actually submitted by the genuine driver.
 		if onDone is not None:
 			onDone()
 
-	def _callback(self, index):
+	def _callback(self, index: int) -> None:
 		self.driver._callback(ctypes.addressof(self.buffer), self.size, f"{index}:0")
 
-	def test_initialOpenFailureAllowsNewRequestAfterCancelAndDeviceRecovery(self):
+	def test_initialOpenFailureAllowsNewRequestAfterCancelAndDeviceRecovery(self) -> None:
 		self.wavePlayer.side_effect = OSError(1168, "audio endpoint unavailable")
 		self.driver._queueSpeech("first")
 		self._callback(10)
@@ -87,7 +95,7 @@ class TestInitialAudioOpenRecovery(unittest.TestCase):
 		self.assertFalse(self.driver._isProcessing)
 		self.assertEqual(0, self.driver._consecutiveSpeechFailures)
 
-	def test_healthyQueuedRequestsStillComplete(self):
+	def test_healthyQueuedRequestsStillComplete(self) -> None:
 		self.driver._queueSpeech("first")
 		self.driver._queueSpeech("second")
 		self.driver._dll.ocSpeech_speak.assert_called_once_with(1, "first")
@@ -104,7 +112,7 @@ class TestInitialAudioOpenRecovery(unittest.TestCase):
 		self.assertFalse(self.driver._isProcessing)
 		self.assertEqual(0, self.driver._consecutiveSpeechFailures)
 
-	def test_repeatedOpenFailuresDoNotSwitchSynth(self):
+	def test_repeatedOpenFailuresDoNotSwitchSynth(self) -> None:
 		# An unavailable audio device is not a synthesizer failure; another synth could not play either.
 		self.wavePlayer.side_effect = OSError(1168, "audio endpoint unavailable")
 		for attempt in range(self.driver.MAX_CONSECUTIVE_SPEECH_FAILURES + 1):
