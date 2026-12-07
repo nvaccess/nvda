@@ -9,6 +9,7 @@ Lifecycle behaviour is tested over the thread-backed host controller.
 Only facts that need a real process run against :class:`SubprocessHostController`.
 """
 
+import itertools
 import pathlib
 import queue
 import threading
@@ -146,6 +147,28 @@ def addStopSessionToCleanup(test: unittest.TestCase, session: AddonSession) -> N
 			session.stop()
 
 	test.addCleanup(stop)
+
+
+class TestAddonSession(unittest.TestCase):
+	"""Miscenaneous tests of the :class:`AddonSession`."""
+
+	def test_onlyValidStateTransitionsAllowed(self):
+		validTransitions: tuple[tuple[SessionState, SessionState], ...] = (
+			(SessionState.NEW, SessionState.STARTING),
+			(SessionState.NEW, SessionState.STOPPED),
+			(SessionState.STARTING, SessionState.READY),
+			(SessionState.STARTING, SessionState.STOPPING),
+			(SessionState.STARTING, SessionState.FAILING),
+			(SessionState.READY, SessionState.STOPPING),
+			(SessionState.READY, SessionState.FAILING),
+			(SessionState.STOPPING, SessionState.STOPPED),
+			(SessionState.STOPPING, SessionState.FAILING),
+			(SessionState.FAILING, SessionState.FAILED),
+		)
+		for old, new in itertools.product(SessionState, repeat=2):
+			want = (old, new) in validTransitions
+			with self.subTest(old=old, new=new, want=want):
+				self.assertEqual(AddonSession._isTransitionValid(old, new), want)
 
 
 class TestReadinessSignalReceipt(unittest.TestCase):
