@@ -473,6 +473,110 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		self.assertTrue(waitForState(session, SessionState.STOPPED))
 
 
+class TestStartupFailureNotification(unittest.TestCase):
+	"""Startup reports known failure without waiting for physical host termination."""
+
+	def setUp(self):
+		self.releaseHost = threading.Event()
+		self.releaseTermination = threading.Event()
+		self.terminationStarted = threading.Event()
+		self.startFinished = threading.Event()
+		self.startErrors: list[Exception] = []
+		self.threads: list[threading.Thread] = []
+
+	def startSession(self, hostBody):
+		"""Start a thread-backed host, with failure cleanup held until test teardown."""
+		self.controller = ThreadHostController(run=makeHostRun(hostBody))
+		self.session = AddonSession(self.controller)
+		realTerminate = self.controller.terminate
+
+		def terminate():
+			self.threads.append(threading.current_thread())
+			self.terminationStarted.set()
+			self.releaseTermination.wait()
+			realTerminate()
+
+		def start():
+			try:
+				self.session.start(timeout=_TIMEOUT * 4)
+			except Exception as e:  # noqa: BLE001 -- inspected by the test thread.
+				self.startErrors.append(e)
+			finally:
+				self.startFinished.set()
+
+		def cleanup():
+			self.releaseHost.set()
+			self.releaseTermination.set()
+			try:
+				assertThreadsStopped(self, *self.threads)
+			finally:
+				realTerminate()
+
+		self.enterContext(patch.object(self.controller, "terminate", new=terminate))
+		self.addCleanup(cleanup)
+		starter = threading.Thread(target=start, name="test failing startup", daemon=True)
+		self.threads.append(starter)
+		starter.start()
+
+	def assertStartupReportsFailureBeforeTermination(self):
+		"""Inject failure and check its report before allowing cleanup to finish."""
+		reason = "failure injected while starting"
+		self.session._fail(reason)
+		self.assertTrue(self.terminationStarted.wait(_TIMEOUT))
+		self.assertTrue(self.startFinished.wait(_TIMEOUT), "Startup waited for termination to finish")
+		self.assertIs(self.session.state, SessionState.FAILING)
+		self.assertFalse(self.releaseTermination.is_set())
+		self.assertEqual(len(self.startErrors), 1)
+		self.assertIsInstance(self.startErrors[0], HostLaunchError)
+		self.assertIn(reason, str(self.startErrors[0]))
+		self.assertIsNone(self.session._hostRoot)
+
+		self.releaseHost.set()
+		self.releaseTermination.set()
+		assertThreadsStopped(self, *self.threads)
+		self.assertTrue(waitForState(self.session, SessionState.FAILED))
+		self.assertIsNone(self.session._hostRoot)
+		self.assertEqual(self.session.failureReason, reason)
+
+	def test_readinessWaitReturnsWhileFailureCleanupIsBlocked(self):
+		readinessWaitEntered = threading.Event()
+		realWaitForReady = AddonSession._waitForReady
+
+		def hostBody(conn):
+			# Keep the host alive without reporting readiness.
+			self.releaseHost.wait()
+
+		def waitForReady(session, deadline):
+			readinessWaitEntered.set()
+			return realWaitForReady(session, deadline)
+
+		self.enterContext(patch.object(AddonSession, "_waitForReady", new=waitForReady))
+		self.startSession(hostBody)
+		self.assertTrue(readinessWaitEntered.wait(_TIMEOUT))
+		self.assertStartupReportsFailureBeforeTermination()
+
+	def test_rootLookupReturnsWhileFailureCleanupIsBlocked(self):
+		rootLookupEntered = threading.Event()
+		realRemoteService = Connection.remoteService
+
+		def hostBody(conn):
+			entrypoint._signalReadiness(conn)
+			self.releaseHost.wait()
+
+		def remoteService(conn):
+			if isinstance(conn._localService, CoreRootService):
+				self.threads.append(threading.current_thread())
+				rootLookupEntered.set()
+				self.releaseHost.wait()
+				return object()  # A late result must not be published after failure.
+			return realRemoteService.__get__(conn, type(conn))
+
+		self.enterContext(patch.object(Connection, "remoteService", new=property(remoteService)))
+		self.startSession(hostBody)
+		self.assertTrue(rootLookupEntered.wait(_TIMEOUT))
+		self.assertStartupReportsFailureBeforeTermination()
+
+
 class TestShutdownErrors(unittest.TestCase):
 	"""Shutdown failures with controlled controller outcomes and no live host resources."""
 
@@ -867,8 +971,9 @@ class TestChildExitDetection(unittest.TestCase):
 		session = self.makeSession(makeHostRun(lambda conn: None, serve=False))
 		with self.assertRaises(HostLaunchError) as cm:
 			startWithin(self, session)
+		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
 		self.assertIn("exited unexpectedly", str(cm.exception))
-		self.assertIs(session.state, SessionState.FAILED)
+		self.assertTrue(waitForState(session, SessionState.FAILED))
 
 	def test_hostExitingBetweenReadyAndServingFailsPromptly(self):
 		"""Test that a host that exits after signalling readiness but never starts serving the control connection fails, rather than leaving start waiting."""
@@ -885,8 +990,9 @@ class TestChildExitDetection(unittest.TestCase):
 		threading.Thread(target=setRelease, daemon=True).start()
 		with self.assertRaises(HostLaunchError) as cm:
 			startWithin(self, session)
+		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
 		self.assertIn("exited unexpectedly", str(cm.exception))
-		self.assertIs(session.state, SessionState.FAILED)
+		self.assertTrue(waitForState(session, SessionState.FAILED))
 
 	def test_closedConnectionIsNotTakenAsProofOfExit(self):
 		"""A host that drops the connection but keeps running is stopped, and the session failed."""
@@ -981,12 +1087,13 @@ class TestChildExitDetection(unittest.TestCase):
 		releaserThread.start()
 		with self.assertRaises(HostLaunchError) as cm:
 			startWithin(self, session)
+		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
 		self.assertIn("exited unexpectedly", str(cm.exception))
-		self.assertIs(session.state, SessionState.FAILED)
 		stopperThread.join(_TIMEOUT)
 		releaserThread.join(_TIMEOUT)
 		self.assertFalse(stopperThread.is_alive())
 		self.assertFalse(releaserThread.is_alive())
+		self.assertTrue(waitForState(session, SessionState.FAILED))
 
 
 class TestChildExitDetectionProcessConformance(unittest.TestCase):
