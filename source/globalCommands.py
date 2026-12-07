@@ -314,6 +314,7 @@ class GlobalCommands(ScriptableObject):
 		info = self._getTIAtCaret(fallbackToPOSITION_FIRST=(part == "all"), reportFailure=True)
 		if info is None:
 			return
+		info.collapse()
 		caretInfo = info.copy()
 		info.expand(textInfos.UNIT_LINE)
 		if part == "end":
@@ -2013,6 +2014,7 @@ class GlobalCommands(ScriptableObject):
 		if objectBelowLockScreenAndWindowsIsLocked(info.obj):
 			ui.reviewMessage(gui.blockAction.Context.WINDOWS_LOCKED.translatedMessage)
 			return
+		info.collapse()
 		reviewInfo = info.copy()
 		info.expand(textInfos.UNIT_LINE)
 		if part == "end":
