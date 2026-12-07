@@ -2001,6 +2001,11 @@ class GlobalCommands(ScriptableObject):
 		speakOnDemand=True,
 	)
 	def script_review_currentLine(self, gesture: inputCore.InputGesture):
+		self._reviewLineHelper("all")
+
+	def _reviewLineHelper(self, part: str) -> None:
+		if part not in ["all", "start", "end"]:
+			raise ValueError(f"'part' should be one of 'all', 'start', 'end'; got {part}")
 		info = api.getReviewPosition().copy()
 		# This script is available on the lock screen via getSafeScripts, as such
 		# ensure the review position does not contain secure information
@@ -2008,7 +2013,12 @@ class GlobalCommands(ScriptableObject):
 		if objectBelowLockScreenAndWindowsIsLocked(info.obj):
 			ui.reviewMessage(gui.blockAction.Context.WINDOWS_LOCKED.translatedMessage)
 			return
+		reviewInfo = info.copy()
 		info.expand(textInfos.UNIT_LINE)
+		if part == "end":
+			info.start = reviewInfo.start
+		elif part == "start":
+			info.end = reviewInfo.end
 		# Explicitly tether here
 		braille.handler.handleReviewMove(shouldAutoTether=True)
 		scriptCount = getLastScriptRepeatCount()
@@ -2016,6 +2026,32 @@ class GlobalCommands(ScriptableObject):
 			speech.speakTextInfo(info, unit=textInfos.UNIT_LINE, reason=controlTypes.OutputReason.CARET)
 		else:
 			speech.spellTextInfo(info, useCharacterDescriptions=scriptCount > 1)
+
+	@script(
+		description=_(
+			# Translators: Input help mode message for read from start of line up to review cursor command.
+			"Reads the text from the start of the line up to the review cursor. "
+			"Pressing twice spells this text. "
+			"Pressing three times spells this text using character descriptions.",
+		),
+			category=SCRCAT_TEXTREVIEW,
+			speakOnDemand=True,
+		)
+	def script_review_readFromLineStart(self, gesture):
+		self._reviewLineHelper("start")
+
+	@script(
+		description=_(
+			# Translators: Input help mode message for read from review cursor up to the end of the line command.
+			"Reads the text from the review cursor up to the end of the line. "
+			"Pressing twice spells this text. "
+			"Pressing three times spells this text using character descriptions.",
+		),
+		category=SCRCAT_TEXTREVIEW,
+		speakOnDemand=True,
+	)
+	def script_review_readToLineEnd(self, gesture):
+		self._reviewLineHelper("end")
 
 	@script(
 		description=_(
