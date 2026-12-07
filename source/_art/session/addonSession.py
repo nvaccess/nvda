@@ -89,6 +89,10 @@ class HostLaunchError(RuntimeError):
 	"""The host could not be brought to readiness."""
 
 
+class HostShutdownError(RuntimeError):
+	"""An error occurred shutting down the host."""
+
+
 class _HeartbeatRequest(NamedTuple):
 	id: int
 	deadline: float
@@ -396,6 +400,9 @@ class AddonSession:
 			raise HostLaunchError(f"Host reported a failed launch: {failure}")
 		# The session was stopped while starting, and ``stop`` is waiting for this thread to stop the host.
 		self._finishStopping()
+		with self._stateChanged:
+			if self._state in (SessionState.FAILING, SessionState.FAILED):
+				raise HostLaunchError(f"Host did not launch: {self._failureReason}")
 		raise HostLaunchError("Add-on session was stopped while starting")
 
 	def _onReady(self, failure: str | None) -> None:
@@ -573,8 +580,9 @@ class AddonSession:
 		"""
 		with self._stateChanged:
 			match self._state:
-				case SessionState.NEW:
-					self._setState(SessionState.STOPPED)
+				case SessionState.NEW | SessionState.STOPPED | SessionState.FAILING | SessionState.FAILED:
+					if self._state is SessionState.NEW:
+						self._setState(SessionState.STOPPED)
 					return
 				case SessionState.STARTING | SessionState.READY | SessionState.STOPPING:
 					oldState = self._state
@@ -586,10 +594,16 @@ class AddonSession:
 						self._stateChanged.wait_for(
 							lambda: self._state.isFinal or self._state is SessionState.FAILING,
 						)
-						return
-				case SessionState.STOPPED | SessionState.FAILING | SessionState.FAILED:
+		if oldState is SessionState.READY:
+			self._finishStopping()
+		with self._stateChanged:
+			match self._state:
+				case SessionState.STOPPED:
 					return
-		self._finishStopping()
+				case SessionState.FAILING | SessionState.FAILED:
+					raise HostShutdownError(f"Shutdown failed: {self._failureReason}")
+				case _ as unreachable:
+					assert False, f"{unreachable} should not be possible, logic error?"
 
 	def _finishStopping(self) -> None:
 		"""Stop the host of a ``STOPPING`` session, and mark the session ``STOPPED``.
@@ -600,10 +614,6 @@ class AddonSession:
 			"transitioning a session to STOPPING should record the requested cooperative shutdown timeout"
 		)
 		self._stopHost(timeout=self._shutdownTimeout)
-		with self._stateChanged:
-			# The session may have failed while the host was being stopped.
-			if self._state is SessionState.STOPPING:
-				self._setState(SessionState.STOPPED)
 
 	def _fail(self, reason: str, *, stopHost: bool = True) -> None:
 		"""Mark the session as failed, and stop the host.
@@ -637,8 +647,6 @@ class AddonSession:
 					self._fail(f"Failed to start shutdown worker: {e}", stopHost=False)
 					self._stopClaimed = False
 			self._stateChanged.wait_for(lambda: self._state.isFinal or self._state is SessionState.FAILING)
-			if self._state is SessionState.FAILED:
-				raise RuntimeError(f"Shutdown failed: {self._failureReason}")
 
 	def _doCooperativeShutdown(
 		self,
