@@ -251,11 +251,11 @@ def copyUserConfig(destPath: str):
 			tryCopyFile(sourceFilePath, destFilePath)
 
 
-def removeOldLibFiles(destPath: str, rebootOK: bool = False):
+def removeOldLibFiles(destPath: str, rebootOK: bool = False) -> None:
 	"""
 	Removes library files from previous versions of NVDA.
 	:param destPath: The path where NVDA is installed.
-	:param rebootOK: If true then files can be removed on next reboot if trying to do so now fails.
+	:param rebootOK: If true then files and directories can be removed on next reboot if trying to do so now fails.
 	"""
 	for topDir in ("lib", "lib64", "libArm64"):
 		currentLibPath = os.path.join(destPath, topDir, buildVersion.version)
