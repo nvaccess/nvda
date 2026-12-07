@@ -319,11 +319,12 @@ class TestAddonSessionLaunch(unittest.TestCase):
 				)
 				self.assertFalse(releaseDelivery.is_set())
 				self.assertEqual(hostStatusAtTermination, [None])
-				self.assertTrue(waitForState(session, SessionState.FAILED))
+				self.assertTrue(waitForState(session, SessionState.FAILING, SessionState.FAILED))
 				self.assertIn("Cooperative shutdown did not complete within", session.failureReason)
 			finally:
 				releaseDelivery.set()
 				assertThreadsStopped(self, stopper, *deliveryThreads)
+				self.assertTrue(waitForState(session, SessionState.FAILED))
 		# stop currently either returns on FAILING or raises if cleanup has already reached FAILED.
 		for error in stopErrors:
 			self.assertIsInstance(error, RuntimeError)
@@ -434,6 +435,90 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 		session.stop()
 		self.assertIs(session.state, SessionState.FAILED)
+
+
+class TestShutdownErrors(unittest.TestCase):
+	"""Shutdown failures with controlled controller outcomes and no live host resources."""
+
+	def setUp(self):
+		self.controller = MagicMock(spec_set=("started", "terminate", "poll", "wait"))
+		self.controller.started = True
+		self.conn = MagicMock(spec_set=("closed", "close"))
+		self.conn.closed = False
+		self.connectionClosed = threading.Event()
+		self.conn.close.side_effect = self.connectionClosed.set
+		self.session = AddonSession(self.controller)
+		with self.session._stateChanged:
+			self.session._setState(SessionState.STARTING)
+			self.session._setState(SessionState.STOPPING)
+			self.session._conn = self.conn
+			self.session._stopClaimed = True
+		self.cooperativeThreads: list[threading.Thread] = []
+		realCooperativeShutdown = self.session._doCooperativeShutdown
+
+		def cooperativeShutdown(*args):
+			self.cooperativeThreads.append(threading.current_thread())
+			realCooperativeShutdown(*args)
+
+		self.enterContext(patch.object(self.session, "_doCooperativeShutdown", new=cooperativeShutdown))
+
+	def runShutdown(self):
+		workerErrors: list[Exception] = []
+
+		def shutdown():
+			try:
+				self.session._doShutdown(_SHORT_GRACE)
+			except Exception as e:  # noqa: BLE001 -- surface background errors in test assertions.
+				workerErrors.append(e)
+
+		worker = threading.Thread(target=shutdown, name="test shutdown error", daemon=True)
+		worker.start()
+		try:
+			self.assertTrue(self.connectionClosed.wait(_TIMEOUT), "Shutdown skipped connection cleanup")
+			self.assertTrue(
+				waitForState(self.session, SessionState.FAILING, SessionState.FAILED, SessionState.STOPPED),
+				"Shutdown did not release state waiters",
+			)
+		finally:
+			assertThreadsStopped(self, worker, *self.cooperativeThreads)
+		self.assertEqual(workerErrors, [], "An exception escaped the shutdown worker")
+		self.controller.terminate.assert_called_once_with()
+		self.conn.close.assert_called_once_with()
+
+	def test_cooperativePollFailureStillTerminatesAndClosesConnection(self):
+		"""A coordination error remains a failure even if forced termination succeeds."""
+		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
+		self.controller.wait.return_value = None
+		self.controller.poll.side_effect = [OSError("coordination poll failed"), 0]
+		with patch("_art.session.addonSession.rpyc.async_", return_value=MagicMock()):
+			self.runShutdown()
+		self.controller.wait.assert_called_once()
+		self.assertEqual(self.controller.poll.call_count, 2)
+		self.assertIs(self.session.state, SessionState.FAILED)
+		self.assertEqual(
+			self.session.failureReason,
+			"Cooperative shutdown coordination failed: coordination poll failed",
+		)
+
+	def test_terminationFailureStillClosesConnection(self):
+		"""Failed termination releases callers without claiming that the host has exited."""
+		self.controller.terminate.side_effect = OSError("termination failed")
+		self.controller.poll.return_value = None
+		self.runShutdown()
+		self.controller.poll.assert_called_once_with()
+		self.assertIs(self.session.state, SessionState.FAILING)
+		self.assertEqual(self.session.failureReason, "Failed to terminate host: termination failed")
+
+	def test_exitConfirmationFailureStillClosesConnection(self):
+		"""An exit-confirmation error cannot skip closure or establish a final state."""
+		self.controller.poll.side_effect = OSError("exit confirmation failed")
+		self.runShutdown()
+		self.controller.poll.assert_called_once_with()
+		self.assertIs(self.session.state, SessionState.FAILING)
+		self.assertEqual(
+			self.session.failureReason,
+			"Failed to determine if host is still running: exit confirmation failed",
+		)
 
 
 class TestLifecycleProcessConformance(unittest.TestCase):
@@ -791,10 +876,12 @@ class TestChildExitDetection(unittest.TestCase):
 		self.controller.terminate = terminate
 		startWithin(self, session)
 		self.release.set()
-		self.assertTrue(waitForState(session, SessionState.FAILED))
+		self.assertTrue(waitForState(session, SessionState.FAILING))
 		self.assertIn("did not exit", session.failureReason)
 		self.assertTrue(terminated.wait(_SHORT_GRACE))
 		self.assertIsNone(session.exitStatus)
+		self.lingerDone.set()
+		self.assertTrue(waitForState(session, SessionState.FAILED))
 
 	def test_closingIsNotAFailure(self):
 		"""The host going away because core closed the session is expected."""
@@ -1047,15 +1134,17 @@ class TestHeartbeat(unittest.TestCase):
 
 	@staticmethod
 	def freezeAfterPings[T](
-		after: int = 1,
+		after: int,
+		event: threading.Event,
 		timeout: float = _TIMEOUT,
 	) -> Callable[[rpyc.core.protocol.Connection, T], T]:
 		"""Build an RPyC ping handler that responds correctly then freezes.
 
 		:param after: the number of pings after which to freeze.
-		:timeout: How long to freeze for.
+		:event: Event to wait for when freezing.
+		:timeout: How long to wait for the event.
 		:returns: A ping handler that returns the data it receives immediately until ``after`` pings have been responded to,
-			at which point it sleeps for ``timeout`` seconds before soing so.
+			at which point it waits on ``event``  for ``timeout`` seconds before doing so.
 		"""
 		pingNum = 0
 
@@ -1063,7 +1152,7 @@ class TestHeartbeat(unittest.TestCase):
 			nonlocal pingNum
 			pingNum += 1
 			if pingNum > after:
-				time.sleep(timeout)
+				event.wait(timeout)
 			return data
 
 		return handlePing
@@ -1194,17 +1283,20 @@ class TestHeartbeat(unittest.TestCase):
 
 	def test_unresponsiveHostIsStopped(self):
 		"""A session that stops responding to ping requests is stopped."""
+		release = threading.Event()
 		session = self.makeSession(
-			self.freezeAfterPings(after=1),
+			self.freezeAfterPings(after=1, event=release),
 			wakeImmediatelyAfterSending=1,
 			consecutiveHeartbeatMissLimit=2,
 		)
 		startWithin(self, session)
-		self.assertTrue(waitForState(session, SessionState.FAILED))
+		self.assertTrue(waitForState(session, SessionState.FAILING))
 		self.assertIn("stopped responding", session.failureReason)
 		# 1 for the successful ping, and 2 for the subsequent failed ones.
 		self.assertEqual(session._heartbeatCallbackFactory.call_count, 3)
+		release.set()
 		assertThreadsStopped(self, session._heartbeatWatcher, session._heartbeatSender)
+		self.assertTrue(waitForState(session, SessionState.FAILED))
 
 	@staticmethod
 	def subclassedResponsePings[T](event: threading.Event) -> Callable[[rpyc.core.protocol.Connection, T], T]:
