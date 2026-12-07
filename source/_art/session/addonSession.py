@@ -152,6 +152,7 @@ class AddonSession:
 		self._heartbeatSender: threading.Thread | None = None
 		self._heartbeatWatcher: threading.Thread | None = None
 		self._stopClaimed: bool = False
+		self._shutdownTimeout: float | None = None
 
 	@property
 	def state(self) -> SessionState:
@@ -347,7 +348,7 @@ class AddonSession:
 			state = self._state
 			failure = self._readinessFailure
 			print(f"start: Got {state=} and {failure=}")
-		if state is SessionState.STARTING and failure is None:
+		if state in (SessionState.STARTING, SessionState.STOPPING) and failure is None:
 			# A host that cannot expose its root service has failed to launch,
 			# and fetching it here means ``hostRoot`` never makes a round trip to the host.
 			# It is a round trip, so happens without ``_stateChanged`` held.
@@ -369,10 +370,11 @@ class AddonSession:
 				raise HostLaunchError(f"Host did not launch: {self._failureReason}") from e
 			print("start: Got host root service")
 			with self._stateChanged:
+				if self._state in (SessionState.STARTING, SessionState.STOPPING):
+					self._hostRoot = hostRoot
 				# The session may have been stopped, or failed, during the round trip.
 				if (state := self._state) is SessionState.STARTING:
 					print("start: Started successfully")
-					self._hostRoot = hostRoot
 					self._setState(SessionState.READY)
 					self._startWatchdog()
 					log.debug("ART add-on session is ready")
@@ -381,7 +383,7 @@ class AddonSession:
 		# but we are interested in state changes in the meantime,
 		# such as if a failure is detected during shutdown.
 		# Thus, we act on a request to stop without ``_stateChanged`` held.
-		if state is SessionState.FAILED:
+		if state in (SessionState.FAILING, SessionState.FAILED):
 			raise HostLaunchError(f"Host did not launch: {self._failureReason}")
 		if failure is not None:
 			self._fail(f"Host reported a failed launch: {failure}")
@@ -568,26 +570,30 @@ class AddonSession:
 				case SessionState.NEW:
 					self._setState(SessionState.STOPPED)
 					return
-				case SessionState.STOPPED | SessionState.FAILED:
-					return
-				case SessionState.STARTING | SessionState.STOPPING | SessionState.FAILING:
-					# ``start`` stops the host if ``state`` is ``STOPPING`` when launch has finished.
-					if self._state is SessionState.STARTING:
+				case SessionState.STARTING | SessionState.READY | SessionState.STOPPING:
+					oldState = self._state
+					if self._state is not SessionState.STOPPING:
+						# ``start`` stops the host if ``state`` is ``STOPPING`` when launch has finished.
+						self._shutdownTimeout = timeout
 						self._setState(SessionState.STOPPING)
-					self._stateChanged.wait_for(
-						lambda: self._state.isFinal or self._state is SessionState.FAILING,
-					)
+					if oldState is not SessionState.READY:
+						self._stateChanged.wait_for(
+							lambda: self._state.isFinal or self._state is SessionState.FAILING,
+						)
+						return
+				case SessionState.STOPPED | SessionState.FAILING | SessionState.FAILED:
 					return
-				case SessionState.READY:
-					self._setState(SessionState.STOPPING)
-		self._finishStopping(timeout)
+		self._finishStopping()
 
-	def _finishStopping(self, timeout: float = _SHUTDOWN_TIMEOUT) -> None:
+	def _finishStopping(self) -> None:
 		"""Stop the host of a ``STOPPING`` session, and mark the session ``STOPPED``.
 
 		Must be called by exactly one thread per session, without :attr:`_stateChanged` held.
 		"""
-		self._stopHost(timeout=timeout)
+		assert self._shutdownTimeout is not None, (
+			"transitioning a session to STOPPING should record the requested cooperative shutdown timeout"
+		)
+		self._stopHost(timeout=self._shutdownTimeout)
 		with self._stateChanged:
 			# The session may have failed while the host was being stopped.
 			if self._state is SessionState.STOPPING:
