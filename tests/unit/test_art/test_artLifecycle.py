@@ -15,6 +15,7 @@ import threading
 import time
 import unittest
 from collections.abc import Callable
+from contextlib import suppress
 from functools import partial
 from types import SimpleNamespace
 from typing import Any
@@ -23,7 +24,7 @@ from unittest.mock import MagicMock, patch
 import rpyc
 from _art.host import entrypoint
 from _art.host.rootService import HostRootService
-from _art.session.addonSession import AddonSession, HostLaunchError, SessionState
+from _art.session.addonSession import AddonSession, HostLaunchError, HostShutdownError, SessionState
 from _art.session.hostController import SubprocessHostController, interpreterCommand
 from _art.session.rootService import CoreRootService
 from _art.transport import Connection
@@ -139,6 +140,14 @@ def assertThreadsStopped(
 			testCase.assertFalse(thread.is_alive(), "thread is still alive")
 
 
+def addStopSessionToCleanup(test: unittest.TestCase, session: AddonSession) -> None:
+	def stop():
+		with suppress(HostShutdownError):
+			session.stop()
+
+	test.addCleanup(stop)
+
+
 class TestReadinessSignalReceipt(unittest.TestCase):
 	"""Core's handling of the readiness signal, independent of any connection."""
 
@@ -187,7 +196,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 	def makeSession(self, controller: ThreadHostController | None = None) -> AddonSession:
 		self.controller = controller if controller is not None else ThreadHostController()
 		session = AddonSession(self.controller)
-		self.addCleanup(session.stop)
+		addStopSessionToCleanup(self, session)
 		return session
 
 	def test_invalidExitConfirmGraceIsRejected(self):
@@ -325,10 +334,9 @@ class TestAddonSessionLaunch(unittest.TestCase):
 				releaseDelivery.set()
 				assertThreadsStopped(self, stopper, *deliveryThreads)
 				self.assertTrue(waitForState(session, SessionState.FAILED))
-		# stop currently either returns on FAILING or raises if cleanup has already reached FAILED.
-		for error in stopErrors:
-			self.assertIsInstance(error, RuntimeError)
-			self.assertIn("Shutdown failed: Cooperative shutdown did not complete within", str(error))
+		self.assertEqual(len(stopErrors), 1)
+		self.assertIsInstance(stopErrors[0], HostShutdownError)
+		self.assertIn("Shutdown failed: Cooperative shutdown did not complete within", str(stopErrors[0]))
 		self.assertIsNotNone(self.controller.wait(_TIMEOUT))
 
 	def test_stopPassesThroughStopping(self):
@@ -435,6 +443,50 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 		session.stop()
 		self.assertIs(session.state, SessionState.FAILED)
+
+	def test_stopOnFailingSessionReturnsBeforeTermination(self):
+		"""Stopping an already-failing session neither raises nor waits for cleanup."""
+		session = self.makeSession()
+		startWithin(self, session)
+		terminationStarted = threading.Event()
+		releaseTermination = threading.Event()
+		stopFinished = threading.Event()
+		stopErrors: list[Exception] = []
+		cleanupThreads: list[threading.Thread] = []
+		realTerminate = self.controller.terminate
+
+		def terminate():
+			cleanupThreads.append(threading.current_thread())
+			terminationStarted.set()
+			releaseTermination.wait()
+			realTerminate()
+
+		def stop():
+			try:
+				session.stop()
+			except Exception as e:  # noqa: BLE001 -- assert the outcome on the test thread.
+				stopErrors.append(e)
+			finally:
+				stopFinished.set()
+
+		stopper = threading.Thread(target=stop, name="test stop on failing session", daemon=True)
+		with patch.object(self.controller, "terminate", new=terminate):
+			try:
+				session._fail("existing failure")
+				self.assertTrue(terminationStarted.wait(_TIMEOUT))
+				self.assertIs(session.state, SessionState.FAILING)
+				stopper.start()
+				self.assertTrue(stopFinished.wait(_TIMEOUT), "Stop waited for existing failure cleanup")
+				self.assertEqual(stopErrors, [])
+				self.assertFalse(releaseTermination.is_set())
+				self.assertIs(session.state, SessionState.FAILING)
+				self.assertEqual(session.failureReason, "existing failure")
+			finally:
+				releaseTermination.set()
+				if stopper.ident is not None:
+					assertThreadsStopped(self, stopper)
+				assertThreadsStopped(self, *cleanupThreads)
+		self.assertTrue(waitForState(session, SessionState.FAILED))
 
 	def test_stopWhileStartingIsCooperative(self):
 		isStarting = threading.Event()
@@ -668,7 +720,7 @@ class TestLifecycleProcessConformance(unittest.TestCase):
 		"""A freshly booted host process signals readiness, and is stopped by closing the session."""
 		controller = SubprocessHostController()
 		session = AddonSession(controller)
-		self.addCleanup(session.stop)
+		addStopSessionToCleanup(self, session)
 		startWithin(self, session)
 		self.assertIs(session.state, SessionState.READY)
 		self.assertEqual(session.hostRoot.ping(), "pong")
@@ -678,6 +730,23 @@ class TestLifecycleProcessConformance(unittest.TestCase):
 
 class TestStartupTimeout(unittest.TestCase):
 	"""Startup deadlines against hosts that are slow to signal readiness or service the control connection."""
+
+	def requireStopBeforeReportingTimeout(self, session: AddonSession) -> None:
+		"""Let the stop caller join startup before its timeout is reported as failure."""
+		realWait = session._waitForStartupStep
+
+		def wait(predicate, deadline):
+			try:
+				return realWait(predicate, deadline)
+			except TimeoutError:
+				# The startup code holds this condition; waiting releases it for stop().
+				self.assertTrue(
+					session._stateChanged.wait_for(lambda: session.state is SessionState.STOPPING, _TIMEOUT),
+					"Stop did not join startup before failure",
+				)
+				raise
+
+		self.enterContext(patch.object(session, "_waitForStartupStep", new=wait))
 
 	def makeSession(self, run: Callable[[Stream], None], timeout: float = 0.2) -> AddonSession:
 		self.controller = ThreadHostController(run=run)
@@ -696,7 +765,7 @@ class TestStartupTimeout(unittest.TestCase):
 			print("Custom terminate: done!")
 
 		self.controller.terminate = terminate
-		self.addCleanup(session.stop)
+		addStopSessionToCleanup(self, session)
 		return session
 
 	def makeBody(self, signalReadiness: bool, timeout: float = _TIMEOUT) -> Callable[[Stream], None]:
@@ -805,6 +874,16 @@ class TestStartupTimeout(unittest.TestCase):
 		controller.terminate.side_effect = hostTerminated.set
 		session = AddonSession(controller)
 		session.start = partial(session.start, timeout=0.2)
+		stopErrors: list[Exception] = []
+		if stopDuringLaunch:
+			self.requireStopBeforeReportingTimeout(session)
+
+		def stop():
+			if blockedOperationStarted.wait(_TIMEOUT):
+				try:
+					session.stop()
+				except Exception as e:  # noqa: BLE001 -- assert the outcome on the test thread.
+					stopErrors.append(e)
 
 		with patch("_art.session.addonSession.Connection", return_value=conn) as connectionFactory:
 			blockedOperation = controller.start if stage == "controller" else connectionFactory
@@ -818,7 +897,7 @@ class TestStartupTimeout(unittest.TestCase):
 			try:
 				if stopDuringLaunch:
 					stopper = threading.Thread(
-						target=lambda: session.stop() if blockedOperationStarted.wait(_TIMEOUT) else None,
+						target=stop,
 						daemon=True,
 					)
 					stopper.start()
@@ -828,18 +907,22 @@ class TestStartupTimeout(unittest.TestCase):
 				self.assertIsInstance(raised.exception.__cause__, TimeoutError)
 				self.assertTrue(blockedOperationStarted.is_set())
 				self.assertIs(session.state, SessionState.FAILING)
-				# self.assertTrue(waitForState(session, SessionState.STOPPED))
 				self.assertIsNone(session._conn)
 				# Terminating a controller while it is creating resources would race launch.
 				controller.terminate.assert_not_called()
-				release.set()
 				if stopDuringLaunch:
 					stopper.join(2.0)
 					self.assertFalse(stopper.is_alive(), "Stop waited for the blocked launch")
+					self.assertFalse(release.is_set())
+					self.assertEqual(len(stopErrors), 1)
+					self.assertIsInstance(stopErrors[0], HostShutdownError)
+					self.assertIn(session.failureReason, str(stopErrors[0]))
 			finally:
 				# Release even if an assertion fails, so the worker can clean up.
 				release.set()
 				self.assertTrue(hostTerminated.wait(_TIMEOUT), "Late host was not stopped")
+				if stopDuringLaunch:
+					assertThreadsStopped(self, stopper)
 
 		# Success produces a connection; failed construction leaves only the raw stream.
 		# If controller.start() raised, it never handed a resource to the session.
@@ -856,20 +939,32 @@ class TestStartupTimeout(unittest.TestCase):
 	def test_stopDuringStartupCannotWaitForever(self):
 		"""Stopping a starting session does not block indefinitely."""
 		session = self.makeSession(self.makeBody(signalReadiness=False))
+		self.requireStopBeforeReportingTimeout(session)
+		stopErrors: list[Exception] = []
 
 		def stop() -> None:
 			if waitForState(session, SessionState.STARTING, SessionState.FAILED):
-				session.stop()
+				try:
+					session.stop()
+				except Exception as e:  # noqa: BLE001 -- assert the outcome on the test thread.
+					stopErrors.append(e)
 
 		stopper = threading.Thread(target=stop, daemon=True)
 		stopper.start()
-		self.assertTimedOut(session)
-		stopper.join(_TIMEOUT)
-		self.assertFalse(stopper.is_alive(), "Stop did not return after startup timed out")
+		try:
+			self.assertTimedOut(session)
+		finally:
+			self.release.set()
+			assertThreadsStopped(self, stopper)
+		self.assertEqual(len(stopErrors), 1)
+		self.assertIsInstance(stopErrors[0], HostShutdownError)
+		self.assertIn(session.failureReason, str(stopErrors[0]))
 
 	def test_stopDuringRootLookupCannotWaitForever(self):
 		"""A stop while fetching the root shares the startup timeout and its exception cause."""
 		session = self.makeSession(self.makeBody(signalReadiness=True))
+		self.requireStopBeforeReportingTimeout(session)
+		stopErrors: list[Exception] = []
 		fetch = session._fetchHostRoot
 		fetching = threading.Event()
 
@@ -879,14 +974,22 @@ class TestStartupTimeout(unittest.TestCase):
 
 		def stop() -> None:
 			if fetching.wait(_TIMEOUT):
-				session.stop()
+				try:
+					session.stop()
+				except Exception as e:  # noqa: BLE001 -- assert the outcome on the test thread.
+					stopErrors.append(e)
 
 		stopper = threading.Thread(target=stop, daemon=True)
 		with patch.object(session, "_fetchHostRoot", side_effect=fetchRoot):
 			stopper.start()
-			self.assertTimedOut(session)
-		stopper.join(_TIMEOUT)
-		self.assertFalse(stopper.is_alive(), "Stop did not return after root lookup timed out")
+			try:
+				self.assertTimedOut(session)
+			finally:
+				self.release.set()
+				assertThreadsStopped(self, stopper)
+		self.assertEqual(len(stopErrors), 1)
+		self.assertIsInstance(stopErrors[0], HostShutdownError)
+		self.assertIn(session.failureReason, str(stopErrors[0]))
 
 	def test_startupWaitUsesRemainingTime(self):
 		"""At t=107, a startup deadline of t=110 allows only three more seconds."""
@@ -913,7 +1016,7 @@ class TestChildExitDetection(unittest.TestCase):
 	def makeSession(self, run: Callable[[Stream], None], **kwargs) -> AddonSession:
 		self.controller = ThreadHostController(run=run)
 		session = AddonSession(self.controller, **kwargs)
-		self.addCleanup(session.stop)
+		addStopSessionToCleanup(self, session)
 		return session
 
 	def exitAfterReady(
@@ -1072,10 +1175,14 @@ class TestChildExitDetection(unittest.TestCase):
 			self.release.wait(_TIMEOUT)
 
 		session = self.makeSession(makeHostRun(body, serve=False), exitConfirmGrace=_SHORT_GRACE)
+		stopErrors: list[Exception] = []
 
 		def stopper() -> None:
 			self.started.wait(_TIMEOUT)
-			session.stop()
+			try:
+				session.stop()
+			except Exception as e:  # noqa: BLE001 -- assert the outcome on the test thread.
+				stopErrors.append(e)
 
 		def releaser() -> None:
 			waitForState(session, SessionState.STOPPING)
@@ -1085,14 +1192,18 @@ class TestChildExitDetection(unittest.TestCase):
 		releaserThread = threading.Thread(target=releaser, daemon=True)
 		stopperThread.start()
 		releaserThread.start()
-		with self.assertRaises(HostLaunchError) as cm:
-			startWithin(self, session)
+		try:
+			with self.assertRaises(HostLaunchError) as cm:
+				startWithin(self, session)
+		finally:
+			self.started.set()
+			self.release.set()
+			assertThreadsStopped(self, stopperThread, releaserThread)
 		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
 		self.assertIn("exited unexpectedly", str(cm.exception))
-		stopperThread.join(_TIMEOUT)
-		releaserThread.join(_TIMEOUT)
-		self.assertFalse(stopperThread.is_alive())
-		self.assertFalse(releaserThread.is_alive())
+		self.assertEqual(len(stopErrors), 1)
+		self.assertIsInstance(stopErrors[0], HostShutdownError)
+		self.assertIn(session.failureReason, str(stopErrors[0]))
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 
 
@@ -1102,7 +1213,7 @@ class TestChildExitDetectionProcessConformance(unittest.TestCase):
 	def makeSession(self, *command: str, **kwargs) -> AddonSession:
 		self.controller = SubprocessHostController(command=fakeHostCommand("exitDetection.py", *command))
 		session = AddonSession(self.controller, **kwargs)
-		self.addCleanup(session.stop)
+		addStopSessionToCleanup(self, session)
 		return session
 
 	def test_hostDyingAfterReadyIsDetected(self):
