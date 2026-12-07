@@ -194,13 +194,11 @@ class AddonSession:
 		See :class:`SessionState` for the allowed transitions.
 		"""
 		match old, new:
-			case (_, SessionState.FAILING):
-				return old is not SessionState.NEW and old is not SessionState.STOPPED
 			case (
 				(SessionState.NEW, SessionState.STARTING | SessionState.STOPPED)
-				| (SessionState.STARTING, SessionState.READY | SessionState.STOPPING)
-				| (SessionState.READY, SessionState.STOPPING)
-				| (SessionState.STOPPING, SessionState.STOPPED)
+				| (SessionState.STARTING, SessionState.READY | SessionState.STOPPING | SessionState.FAILING)
+				| (SessionState.READY, SessionState.STOPPING | SessionState.FAILING)
+				| (SessionState.STOPPING, SessionState.STOPPED | SessionState.FAILING)
 				| (SessionState.FAILING, SessionState.FAILED)
 			):
 				return True
