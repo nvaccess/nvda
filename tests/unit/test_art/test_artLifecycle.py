@@ -436,6 +436,42 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		session.stop()
 		self.assertIs(session.state, SessionState.FAILED)
 
+	def test_stopWhileStartingIsCooperative(self):
+		isStarting = threading.Event()
+		finishStarting = threading.Event()
+		self.addCleanup(isStarting.set)
+		self.addCleanup(finishStarting.set)
+		controller = ThreadHostController()
+		realStart = controller.start
+
+		def start():
+			isStarting.set()
+			finishStarting.wait(_TIMEOUT)
+			return realStart()
+
+		controller.start = start
+		session = self.makeSession(controller)
+
+		def stop():
+			isStarting.wait(_TIMEOUT)
+			threading.Thread(target=session.stop, kwargs={"timeout": 0.42}).start()
+			finishStarting.set()
+
+		threading.Thread(target=stop, daemon=True).start()
+		with (
+			patch.object(session, "_doShutdown", wraps=session._doShutdown) as mockDoShutdown,
+			patch.object(
+				session,
+				"_doCooperativeShutdown",
+				wraps=session._doCooperativeShutdown,
+			) as mockDoCooperativeShutdown,
+		):
+			with self.assertRaises(HostLaunchError):
+				startWithin(self, session)
+			mockDoShutdown.assert_called_once_with(0.42)
+			mockDoCooperativeShutdown.assert_called_once()
+		self.assertTrue(waitForState(session, SessionState.STOPPED))
+
 
 class TestShutdownErrors(unittest.TestCase):
 	"""Shutdown failures with controlled controller outcomes and no live host resources."""
