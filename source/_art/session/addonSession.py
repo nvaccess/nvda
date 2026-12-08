@@ -116,7 +116,17 @@ class HostReportedStartupFailure:
 		return f"Host reported a failed launch: {self.reason}"
 
 
-type AddonSessionFailure = StartTimeoutFailure | StopTimeoutFailure | HostReportedStartupFailure
+@_failureRecord
+class UnexpectedHostExitFailure:
+	exitStatus: int
+
+	def __str__(self) -> str:
+		return f"Host exited unexpectedly with status {self.exitStatus}"
+
+
+type AddonSessionFailure = (
+	StartTimeoutFailure | StopTimeoutFailure | HostReportedStartupFailure | UnexpectedHostExitFailure
+)
 
 
 class HostLaunchError(RuntimeError):
@@ -384,7 +394,9 @@ class AddonSession[HostPipeEnd]:
 				deadline,
 			)
 			if self._state in (SessionState.FAILING, SessionState.FAILED):
-				raise HostLaunchError(f"Host did not launch: {self._failureReason}")
+				raise HostLaunchError(
+					f"Host did not launch: {self._failure if self._failure is not None else self._failureReason}",
+				)
 		result = outcome[0]
 		if isinstance(result, Exception):
 			raise result
@@ -424,7 +436,9 @@ class AddonSession[HostPipeEnd]:
 						)
 				else:
 					self._fail(f"Could not fetch the host's root service: {e}")
-				raise HostLaunchError(f"Host did not launch: {self._failureReason}") from e
+				raise HostLaunchError(
+					f"Host did not launch: {self._failure if self._failure is not None else self._failureReason}",
+				) from e
 			print("start: Got host root service")
 			with self._stateChanged:
 				if self._state in (SessionState.STARTING, SessionState.STOPPING):
@@ -441,7 +455,9 @@ class AddonSession[HostPipeEnd]:
 		# such as if a failure is detected during shutdown.
 		# Thus, we act on a request to stop without ``_stateChanged`` held.
 		if state in (SessionState.FAILING, SessionState.FAILED):
-			raise HostLaunchError(f"Host did not launch: {self._failureReason}")
+			raise HostLaunchError(
+				f"Host did not launch: {self._failure if self._failure is not None else self._failureReason}",
+			)
 		if failure is not None:
 			self._fail(HostReportedStartupFailure(failure))
 			raise HostLaunchError(f"Host reported a failed launch: {failure}")
@@ -449,7 +465,9 @@ class AddonSession[HostPipeEnd]:
 		self._finishStopping()
 		with self._stateChanged:
 			if self._state in (SessionState.FAILING, SessionState.FAILED):
-				raise HostLaunchError(f"Host did not launch: {self._failureReason}")
+				raise HostLaunchError(
+					f"Host did not launch: {self._failure if self._failure is not None else self._failureReason}",
+				)
 		raise HostLaunchError("Add-on session was stopped while starting")
 
 	def _onReady(self, failure: str | None) -> None:
@@ -486,7 +504,7 @@ class AddonSession[HostPipeEnd]:
 		if exitStatus is None:
 			self._fail("Host closed the control connection, but did not exit")
 		else:
-			self._fail(f"Host exited unexpectedly with status {exitStatus}")
+			self._fail(UnexpectedHostExitFailure(exitStatus))
 
 	def _startWatchdog(self) -> None:
 		dbg("Creating request queue...")
