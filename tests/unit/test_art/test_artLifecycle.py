@@ -31,6 +31,7 @@ from _art.session.addonSession import (
 	HostShutdownError,
 	SessionState,
 	StartTimeoutFailure,
+	StopTimeoutFailure,
 )
 from _art.session.hostController import SubprocessHostController, interpreterCommand
 from _art.session.rootService import CoreRootService
@@ -358,14 +359,14 @@ class TestAddonSessionLaunch(unittest.TestCase):
 				self.assertFalse(releaseDelivery.is_set())
 				self.assertEqual(hostStatusAtTermination, [None])
 				self.assertTrue(waitForState(session, SessionState.FAILING, SessionState.FAILED))
-				self.assertIn("Cooperative shutdown did not complete within", session.failureReason)
+				self.assertIsInstance(session.failure, StopTimeoutFailure)
 			finally:
 				releaseDelivery.set()
 				assertThreadsStopped(self, stopper, *deliveryThreads)
 				self.assertTrue(waitForState(session, SessionState.FAILED))
 		self.assertEqual(len(stopErrors), 1)
 		self.assertIsInstance(stopErrors[0], HostShutdownError)
-		self.assertIn("Shutdown failed: Cooperative shutdown did not complete within", str(stopErrors[0]))
+		self.assertIn("Shutdown failed: Host shutdown did not complete within", str(stopErrors[0]))
 		self.assertIsNotNone(self.controller.wait(_TIMEOUT))
 
 	def test_stopPassesThroughStopping(self):

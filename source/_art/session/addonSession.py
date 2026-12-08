@@ -100,7 +100,15 @@ class StartTimeoutFailure:
 		return f"Host startup did not complete within {self.timeout} seconds"
 
 
-type AddonSessionFailure = StartTimeoutFailure
+@_failureRecord
+class StopTimeoutFailure:
+	timeout: float
+
+	def __str__(self) -> str:
+		return f"Host shutdown did not complete within {self.timeout} seconds"
+
+
+type AddonSessionFailure = StartTimeoutFailure | StopTimeoutFailure
 
 
 class HostLaunchError(RuntimeError):
@@ -629,7 +637,9 @@ class AddonSession[HostPipeEnd]:
 				case SessionState.STOPPED:
 					return
 				case SessionState.FAILING | SessionState.FAILED:
-					raise HostShutdownError(f"Shutdown failed: {self._failureReason}")
+					raise HostShutdownError(
+						f"Shutdown failed: {self._failure if self._failure is not None else self._failureReason}",
+					)
 				case _ as unreachable:
 					assert False, f"{unreachable} should not be possible, logic error?"
 
@@ -735,10 +745,7 @@ class AddonSession[HostPipeEnd]:
 							self._fail(f"Cooperative shutdown failed: {result}", stopHost=False)
 							del result
 						elif result is None and (result := self._controller.poll()) is None:
-							self._fail(
-								f"Cooperative shutdown did not complete within {timeout} seconds",
-								stopHost=False,
-							)
+							self._fail(StopTimeoutFailure(timeout), stopHost=False)
 						elif result != 0:
 							self._fail(f"Host exited with status {result}", stopHost=False)
 						else:
