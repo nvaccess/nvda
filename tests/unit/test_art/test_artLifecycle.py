@@ -27,6 +27,7 @@ from _art.host import entrypoint
 from _art.host.rootService import HostRootService
 from _art.session.addonSession import (
 	AddonSession,
+	ControlConnectionLostFailure,
 	HostLaunchError,
 	HostReportedStartupFailure,
 	HostShutdownError,
@@ -1157,7 +1158,7 @@ class TestChildExitDetection(unittest.TestCase):
 		startWithin(self, session)
 		self.release.set()
 		self.assertTrue(waitForState(session, SessionState.FAILING))
-		self.assertIn("did not exit", session.failureReason)
+		self.assertIsInstance(session.failure, ControlConnectionLostFailure)
 		self.assertTrue(terminated.wait(_SHORT_GRACE))
 		self.assertIsNone(session.exitStatus)
 		self.lingerDone.set()
@@ -1294,7 +1295,7 @@ class TestChildExitDetectionProcessConformance(unittest.TestCase):
 		session = self.makeSession("closeAndLinger", exitConfirmGrace=_SHORT_GRACE)
 		with self.assertRaises(HostLaunchError):
 			startWithin(self, session)
-		self.assertIn("did not exit", session.failureReason)
+		self.assertIsInstance(session.failure, ControlConnectionLostFailure)
 		self.assertIsNotNone(self.controller.wait(_TIMEOUT))
 
 
