@@ -931,7 +931,7 @@ class TestStartupTimeout(unittest.TestCase):
 					)
 					stopper.start()
 				# Neither caller may wait for the blocked operation to finish.
-				with self.assertRaisesRegex(HostLaunchError, "startup timed out") as raised:
+				with self.assertRaisesRegex(HostLaunchError, "startup did not complete within") as raised:
 					startWithin(self, session, timeout=2.0)
 				self.assertIsInstance(raised.exception.__cause__, TimeoutError)
 				self.assertTrue(blockedOperationStarted.is_set())
@@ -945,7 +945,7 @@ class TestStartupTimeout(unittest.TestCase):
 					self.assertFalse(release.is_set())
 					self.assertEqual(len(stopErrors), 1)
 					self.assertIsInstance(stopErrors[0], HostShutdownError)
-					self.assertIn(session.failureReason, str(stopErrors[0]))
+					self.assertIsInstance(session.failure, StartTimeoutFailure)
 			finally:
 				# Release even if an assertion fails, so the worker can clean up.
 				release.set()
@@ -962,7 +962,7 @@ class TestStartupTimeout(unittest.TestCase):
 		# A late result or exception must not replace the timeout or revive the session.
 		self.assertIsNone(session._conn)
 		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
-		self.assertIn("startup timed out", session.failureReason)
+		self.assertIsInstance(session.failure, StartTimeoutFailure)
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 
 	def test_stopDuringStartupCannotWaitForever(self):

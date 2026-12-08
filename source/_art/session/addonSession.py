@@ -111,6 +111,9 @@ class HostShutdownError(RuntimeError):
 	"""An error occurred shutting down the host."""
 
 
+class _DeadlineExpiredError(TimeoutError): ...
+
+
 class _HeartbeatRequest(NamedTuple):
 	id: int
 	deadline: float
@@ -248,7 +251,7 @@ class AddonSession[HostPipeEnd]:
 	def _waitForStartupStep(self, predicate: Callable[[], bool], deadline: float) -> None:
 		"""Wait for a startup step using the shared deadline, with ``_stateChanged`` held."""
 		if not self._stateChanged.wait_for(predicate, max(0.0, deadline - time.monotonic())):
-			raise TimeoutError("Host startup timed out")
+			raise _DeadlineExpiredError("Host startup timed out")
 
 	def start(self, *, timeout: float = _STARTUP_TIMEOUT) -> None:
 		"""Launch the host and wait for it to signal readiness.
@@ -276,7 +279,12 @@ class AddonSession[HostPipeEnd]:
 			self._setState(SessionState.STARTING)
 		deadline = time.monotonic() + timeout
 		try:
-			self._conn = self._connectHost(deadline)
+			with self._stateChanged:
+				try:
+					self._conn = self._connectHost(deadline)
+				except _DeadlineExpiredError:
+					self._fail(StartTimeoutFailure(timeout), stopHost=False)
+					raise
 			print("start: Starting control connection service thread...")
 			threading.Thread(
 				target=self._serveControlConnection,
@@ -289,7 +297,7 @@ class AddonSession[HostPipeEnd]:
 		except Exception as e:
 			self._fail(
 				StartTimeoutFailure(timeout)
-				if isinstance(e, TimeoutError)
+				if isinstance(e, _DeadlineExpiredError)
 				else f"Host could not be started: {e}",
 			)
 			raise HostLaunchError(
@@ -332,11 +340,7 @@ class AddonSession[HostPipeEnd]:
 
 		with self._stateChanged:
 			threading.Thread(target=connect, name="ART host launch", daemon=True).start()
-			try:
-				self._waitForStartupStep(lambda: bool(outcome), deadline)
-			except TimeoutError as e:
-				self._fail(str(e), stopHost=False)
-				raise
+			self._waitForStartupStep(lambda: bool(outcome), deadline)
 		result = outcome[0]
 		if isinstance(result, Exception):
 			raise result
@@ -389,7 +393,7 @@ class AddonSession[HostPipeEnd]:
 			print("start: Fetching host root service...")
 			try:
 				hostRoot = self._fetchHostRoot(deadline)
-			except (TimeoutError, HostLaunchError):
+			except (_DeadlineExpiredError, HostLaunchError):
 				raise
 			except Exception as e:
 				# If readiness was reported but the host died before serving the control conection,
