@@ -21,6 +21,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Final, NamedTuple
 
 import rpyc
+import rpyc.core.consts
 from logHandler import log
 
 from ..transport import Connection
@@ -33,7 +34,7 @@ if TYPE_CHECKING:
 #: Name of core's end of the control connection, used in logging.
 CONTROL_CONNECTION_NAME: Final[str] = "ART core control"
 #: How long to give a host before killing it when the control connection is lost.
-_EXIT_CONFIRM_GRACE: Final[int] = 1.0
+_EXIT_CONFIRM_GRACE: Final[float] = 1.0
 #: Maximum time from launch to a usable host root service, in seconds.
 _STARTUP_TIMEOUT: Final[float] = 30.0
 #: How frequently to send a heartbeat request to the host, in seconds.
@@ -98,7 +99,7 @@ class _HeartbeatRequest(NamedTuple):
 	deadline: float
 
 
-class AddonSession:
+class AddonSession[HostPipeEnd]:
 	"""A single add-on session.
 
 	Owns the host (through a :class:`HostController`), the control connection to it,
@@ -107,7 +108,7 @@ class AddonSession:
 
 	def __init__(
 		self,
-		controller: HostController,
+		controller: HostController[HostPipeEnd],
 		*,
 		exitConfirmGrace: float = _EXIT_CONFIRM_GRACE,
 		heartbeatInterval: float = _HEARTBEAT_INTERVAL,
@@ -267,9 +268,9 @@ class AddonSession:
 			self._fail(str(e) if isinstance(e, TimeoutError) else f"Host could not be started: {e}")
 			raise HostLaunchError(f"Host did not launch: {self._failureReason}") from e
 
-	def _connectHost(self, deadline: float) -> Connection:
+	def _connectHost(self, deadline: float) -> Connection[CoreRootService, HostRootService]:
 		"""Bound controller startup and connection construction; dispose of a connection that arrives late."""
-		outcome: list[Connection | Exception] = []
+		outcome: list[Connection[CoreRootService, HostRootService] | Exception] = []
 
 		def connect() -> None:
 			stream = None
@@ -416,6 +417,7 @@ class AddonSession:
 
 	def _serveControlConnection(self) -> None:
 		try:
+			assert self._conn is not None
 			print("serveControlConnection: Serving control connection...")
 			self._conn.eventLoop()
 		finally:
@@ -645,7 +647,7 @@ class AddonSession:
 	def _doCooperativeShutdown(
 		self,
 		hostRoot: HostRootService,
-		conn: Connection,
+		conn: Connection[CoreRootService, HostRootService],
 		deadline: float,
 		result: list[int | Exception | None],
 	) -> None:
