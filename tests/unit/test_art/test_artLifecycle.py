@@ -30,6 +30,7 @@ from _art.session.addonSession import (
 	HostLaunchError,
 	HostReportedStartupFailure,
 	HostShutdownError,
+	HostUnresponsiveFailure,
 	SessionState,
 	StartTimeoutFailure,
 	StopTimeoutFailure,
@@ -1540,7 +1541,7 @@ class TestHeartbeat(unittest.TestCase):
 		session = self.makeSession(self.ignorePings(after=1), consecutiveHeartbeatMissLimit=2)
 		startWithin(self, session)
 		self.assertTrue(waitForState(session, SessionState.FAILED))
-		self.assertIn("stopped responding", session.failureReason)
+		self.assertIsInstance(session.failure, HostUnresponsiveFailure)
 		# 1 for the successful ping, and 2 for the subsequent failed ones.
 		self.assertEqual(session._heartbeatCallbackFactory.call_count, 3)
 		assertThreadsStopped(self, session._heartbeatWatcher, session._heartbeatSender)
@@ -1564,7 +1565,7 @@ class TestHeartbeat(unittest.TestCase):
 		stopper.start()
 		startWithin(self, session)
 		self.assertTrue(waitForState(session, SessionState.STOPPED))
-		self.assertIsNone(session.failureReason)
+		self.assertIsNone(session.failure)
 		# We can't guarantee that the stopper thread stopped the session before the 6th or subsequent pings were sent, but 5 must have been sent.
 		self.assertGreaterEqual(session._heartbeatCallbackFactory.call_count, 5)
 		assertThreadsStopped(self, session._heartbeatWatcher, session._heartbeatSender)
@@ -1579,7 +1580,7 @@ class TestHeartbeat(unittest.TestCase):
 		)
 		startWithin(self, session)
 		self.assertTrue(waitForState(session, SessionState.FAILING))
-		self.assertIn("stopped responding", session.failureReason)
+		self.assertIsInstance(session.failure, HostUnresponsiveFailure)
 		# 1 for the successful ping, and 2 for the subsequent failed ones.
 		self.assertEqual(session._heartbeatCallbackFactory.call_count, 3)
 		release.set()
@@ -1607,7 +1608,7 @@ class TestHeartbeat(unittest.TestCase):
 		)
 		startWithin(self, session)
 		self.assertTrue(waitForState(session, SessionState.FAILED))
-		self.assertIn("stopped responding", session.failureReason)
+		self.assertIsInstance(session.failure, HostUnresponsiveFailure)
 		self.assertFalse(remoteEqCalled.is_set(), "Remote equality function must not be called.")
 		self.assertEqual(session._heartbeatCallbackFactory.call_count, 1)
 		assertThreadsStopped(self, session._heartbeatWatcher, session._heartbeatSender)
