@@ -33,6 +33,7 @@ from _art.session.addonSession import (
 	SessionState,
 	StartTimeoutFailure,
 	StopTimeoutFailure,
+	UnexpectedHostExitFailure,
 )
 from _art.session.hostController import SubprocessHostController, interpreterCommand
 from _art.session.rootService import CoreRootService
@@ -1089,7 +1090,8 @@ class TestChildExitDetection(unittest.TestCase):
 		print("Test: waiting for state to be FAILED...")
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 		self.assertIs(session.state, SessionState.FAILED)
-		self.assertIn("status 0", session.failureReason)
+		self.assertIsInstance(session.failure, UnexpectedHostExitFailure)
+		self.assertEqual(session.failure.exitStatus, 0)
 		self.assertEqual(session.exitStatus, 0)
 
 	def test_hostCrashingAfterReadyFailsTheSession(self):
@@ -1235,7 +1237,7 @@ class TestChildExitDetection(unittest.TestCase):
 		self.assertIn("exited unexpectedly", str(cm.exception))
 		self.assertEqual(len(stopErrors), 1)
 		self.assertIsInstance(stopErrors[0], HostShutdownError)
-		self.assertIn(session.failureReason, str(stopErrors[0]))
+		self.assertIsInstance(session.failure, UnexpectedHostExitFailure)
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 
 
@@ -1254,9 +1256,9 @@ class TestChildExitDetectionProcessConformance(unittest.TestCase):
 		startWithin(self, session)
 		rpyc.async_(session.hostRoot._crash)(3)
 		self.assertTrue(waitForState(session, SessionState.FAILED))
-		self.assertIs(session.state, SessionState.FAILED)
+		self.assertIsInstance(session.failure, UnexpectedHostExitFailure)
+		self.assertEqual(session.failure.exitStatus, 3)
 		self.assertEqual(session.exitStatus, 3)
-		self.assertIn("status 3", session.failureReason)
 
 	def test_hostIsADirectChildOfCore(self):
 		"""The process the controller holds is the host itself, not a launcher standing between them.
