@@ -171,6 +171,14 @@ class ShutdownFailure:
 		return f"shutdown failed: {self.reason}"
 
 
+@_failureRecord
+class StopFailure:
+	reason: str
+
+	def __str__(self) -> str:
+		return f"stop failed: {self.reason}"
+
+
 type AddonSessionFailure = (
 	StartTimeoutFailure
 	| StopTimeoutFailure
@@ -182,6 +190,7 @@ type AddonSessionFailure = (
 	| ControlConnectionLostFailure
 	| CooperativeShutdownFailure
 	| ShutdownFailure
+	| StopFailure
 )
 
 
@@ -769,7 +778,7 @@ class AddonSession[HostPipeEnd]:
 					threading.Thread(target=self._doShutdown, args=(timeout,), daemon=True).start()
 				except Exception as e:
 					log.exception("Failed to start shutdown worker")
-					self._fail(f"Failed to start shutdown worker: {e}", stopHost=False)
+					self._fail(StopFailure(f"Failed to start shutdown worker: {e}"), stopHost=False)
 					self._stopClaimed = False
 			self._stateChanged.wait_for(lambda: self._state.isFinal or self._state is SessionState.FAILING)
 
