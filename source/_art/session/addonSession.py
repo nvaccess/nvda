@@ -179,6 +179,14 @@ class StopFailure:
 		return f"stop failed: {self.reason}"
 
 
+@_failureRecord
+class StartFailure:
+	reason: str
+
+	def __str__(self) -> str:
+		return f"Host could not be started: {self.reason}"
+
+
 type AddonSessionFailure = (
 	StartTimeoutFailure
 	| StopTimeoutFailure
@@ -190,6 +198,7 @@ type AddonSessionFailure = (
 	| ControlConnectionLostFailure
 	| CooperativeShutdownFailure
 	| ShutdownFailure
+	| StartFailure
 	| StopFailure
 )
 
@@ -389,7 +398,7 @@ class AddonSession[HostPipeEnd]:
 			self._fail(
 				StartTimeoutFailure(timeout)
 				if isinstance(e, _DeadlineExpiredError)
-				else f"Host could not be started: {e}",
+				else StartFailure(str(e)),
 			)
 			raise HostLaunchError(
 				f"Host did not launch: {self._failure if self._failure is not None else self._failureReason}",
