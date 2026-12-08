@@ -163,6 +163,14 @@ class CooperativeShutdownFailure:
 		return f"Cooperative shutdown failed: {self.reason}"
 
 
+@_failureRecord
+class ShutdownFailure:
+	reason: str
+
+	def __str__(self) -> str:
+		return f"shutdown failed: {self.reason}"
+
+
 type AddonSessionFailure = (
 	StartTimeoutFailure
 	| StopTimeoutFailure
@@ -173,6 +181,7 @@ type AddonSessionFailure = (
 	| HostUnresponsiveFailure
 	| ControlConnectionLostFailure
 	| CooperativeShutdownFailure
+	| ShutdownFailure
 )
 
 
@@ -800,7 +809,10 @@ class AddonSession[HostPipeEnd]:
 						).start()
 					except Exception as e:  # noqa: BLE001
 						log.debugWarning("Failed to start cooperative shutdown", exc_info=True)
-						self._fail(f"Failed to start cooperative shutdown worker: {e}", stopHost=False)
+						self._fail(
+							ShutdownFailure(f"Failed to start cooperative shutdown worker: {e}"),
+							stopHost=False,
+						)
 					else:
 						self._stateChanged.wait_for(
 							lambda: resultContainer or self._state is not SessionState.STOPPING,
@@ -827,7 +839,7 @@ class AddonSession[HostPipeEnd]:
 							self._setState(SessionState.STOPPED)
 		except Exception as e:  # noqa: BLE001
 			log.debugWarning("Cooperative shutdown coordination failed", exc_info=True)
-			self._fail(f"Cooperative shutdown coordination failed: {e}", stopHost=False)
+			self._fail(ShutdownFailure(f"Cooperative shutdown coordination failed: {e}"), stopHost=False)
 		finally:
 			try:
 				if self._controller.started:
@@ -835,7 +847,7 @@ class AddonSession[HostPipeEnd]:
 						self._controller.terminate()
 					except Exception as e:  # noqa: BLE001
 						log.debugWarning("Host termination failed", exc_info=True)
-						self._fail(f"Failed to terminate host: {e}", stopHost=False)
+						self._fail(ShutdownFailure(f"Failed to terminate host: {e}"), stopHost=False)
 				try:
 					if not self._controller.started or self._controller.poll() is not None:
 						with self._stateChanged:
@@ -845,7 +857,10 @@ class AddonSession[HostPipeEnd]:
 								self._setState(SessionState.STOPPED)
 				except Exception as e:
 					log.exception("Unable to poll host controller")
-					self._fail(f"Failed to determine if host is still running: {e}", stopHost=False)
+					self._fail(
+						ShutdownFailure(f"Failed to determine if host is still running: {e}"),
+						stopHost=False,
+					)
 			finally:
 				if conn is not None and not conn.closed:
 					try:
