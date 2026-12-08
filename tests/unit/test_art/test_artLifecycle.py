@@ -25,7 +25,13 @@ from unittest.mock import MagicMock, patch
 import rpyc
 from _art.host import entrypoint
 from _art.host.rootService import HostRootService
-from _art.session.addonSession import AddonSession, HostLaunchError, HostShutdownError, SessionState
+from _art.session.addonSession import (
+	AddonSession,
+	HostLaunchError,
+	HostShutdownError,
+	SessionState,
+	StartTimeoutFailure,
+)
 from _art.session.hostController import SubprocessHostController, interpreterCommand
 from _art.session.rootService import CoreRootService
 from _art.transport import Connection
@@ -807,14 +813,14 @@ class TestStartupTimeout(unittest.TestCase):
 
 	def assertTimedOut(self, session: AddonSession) -> None:
 		print("assertTimedOut: called")
-		with self.assertRaisesRegex(HostLaunchError, "startup timed out") as raised:
+		with self.assertRaisesRegex(HostLaunchError, "startup did not complete within") as raised:
 			print("assertTimedOut: asserting startsWithin raises HostLaunchError")
 			startWithin(self, session)
 		self.assertIsInstance(raised.exception.__cause__, TimeoutError)
 		print("assertTimedOut: asserting session is FAILED")
 		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
 		print("assertTimedOut: asserting failure was due to timeout")
-		self.assertIn("startup timed out", session.failureReason)
+		self.assertIsInstance(session.failure, StartTimeoutFailure)
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 		print("assertTimedOut: asserting host is no-longer running")
 		self.assertIsNotNone(self.controller.poll(), "Timed-out host was left running")
@@ -981,7 +987,7 @@ class TestStartupTimeout(unittest.TestCase):
 			assertThreadsStopped(self, stopper)
 		self.assertEqual(len(stopErrors), 1)
 		self.assertIsInstance(stopErrors[0], HostShutdownError)
-		self.assertIn(session.failureReason, str(stopErrors[0]))
+		self.assertIsInstance(session.failure, StartTimeoutFailure)
 
 	def test_stopDuringRootLookupCannotWaitForever(self):
 		"""A stop while fetching the root shares the startup timeout and its exception cause."""
@@ -1012,7 +1018,7 @@ class TestStartupTimeout(unittest.TestCase):
 				assertThreadsStopped(self, stopper)
 		self.assertEqual(len(stopErrors), 1)
 		self.assertIsInstance(stopErrors[0], HostShutdownError)
-		self.assertIn(session.failureReason, str(stopErrors[0]))
+		self.assertIsInstance(session.failure, StartTimeoutFailure)
 
 	def test_startupWaitUsesRemainingTime(self):
 		"""At t=107, a startup deadline of t=110 allows only three more seconds."""

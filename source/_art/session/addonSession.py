@@ -12,13 +12,14 @@ host process, loaded add-on, granted capabilities, and the control connection be
 
 from __future__ import annotations
 
+import dataclasses
 import enum
 import itertools
 import queue
 import threading
 import time
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Final, NamedTuple
+from typing import TYPE_CHECKING, Final, NamedTuple, dataclass_transform
 
 import rpyc
 import rpyc.core.consts
@@ -86,6 +87,22 @@ class SessionState(enum.Enum):
 		return self is SessionState.STOPPED or self is SessionState.FAILED
 
 
+@dataclass_transform(frozen_default=True, slots_default=True)
+def _failureRecord(cls):
+	return dataclasses.dataclass(cls, frozen=True, slots=True)
+
+
+@_failureRecord
+class StartTimeoutFailure:
+	timeout: float
+
+	def __str__(self) -> str:
+		return f"Host startup did not complete within {self.timeout} seconds"
+
+
+type AddonSessionFailure = StartTimeoutFailure
+
+
 class HostLaunchError(RuntimeError):
 	"""The host could not be brought to readiness."""
 
@@ -148,6 +165,7 @@ class AddonSession[HostPipeEnd]:
 		self._heartbeatCond = threading.Condition(rLock)
 		self._state = SessionState.NEW
 		self._failureReason: str | None = None
+		self._failure: AddonSessionFailure | None = None
 		self._conn: Connection[CoreRootService, HostRootService] | None = None
 		self._hostRoot: HostRootService | None = None
 		# Guarded by ``_stateChanged``, so that ``start`` can wait for readiness and failure together.
@@ -168,6 +186,10 @@ class AddonSession[HostPipeEnd]:
 	def failureReason(self) -> str | None:
 		"""Why the session failed, or ``None`` if it has not."""
 		return self._failureReason
+
+	@property
+	def failure(self) -> AddonSessionFailure | None:
+		return self._failure
 
 	@property
 	def exitStatus(self) -> int | None:
@@ -265,8 +287,14 @@ class AddonSession[HostPipeEnd]:
 		except HostLaunchError:
 			raise
 		except Exception as e:
-			self._fail(str(e) if isinstance(e, TimeoutError) else f"Host could not be started: {e}")
-			raise HostLaunchError(f"Host did not launch: {self._failureReason}") from e
+			self._fail(
+				StartTimeoutFailure(timeout)
+				if isinstance(e, TimeoutError)
+				else f"Host could not be started: {e}",
+			)
+			raise HostLaunchError(
+				f"Host did not launch: {self._failure if self._failure is not None else self._failureReason}",
+			) from e
 
 	def _connectHost(self, deadline: float) -> Connection[CoreRootService, HostRootService]:
 		"""Bound controller startup and connection construction; dispose of a connection that arrives late."""
@@ -611,7 +639,7 @@ class AddonSession[HostPipeEnd]:
 		)
 		self._stopHost(timeout=self._shutdownTimeout)
 
-	def _fail(self, reason: str, *, stopHost: bool = True) -> None:
+	def _fail(self, reason: str | AddonSessionFailure, *, stopHost: bool = True) -> None:
 		"""Mark the session as failed, and stop the host.
 
 		Only the first failure is recorded.
@@ -623,7 +651,10 @@ class AddonSession[HostPipeEnd]:
 			if self._state.isFinal or self._state is SessionState.FAILING:
 				return
 			log.warning(f"ART add-on session failed: {reason}")
-			self._failureReason = reason
+			if isinstance(reason, str):
+				self._failureReason = reason
+			else:
+				self._failure = reason
 			self._setState(SessionState.FAILING)
 		if stopHost:
 			self._stopHost()
