@@ -155,6 +155,14 @@ class ControlConnectionLostFailure:
 		return "Host closed the control connection, but did not exit"
 
 
+@_failureRecord
+class CooperativeShutdownFailure:
+	reason: str
+
+	def __str__(self) -> str:
+		return f"Cooperative shutdown failed: {self.reason}"
+
+
 type AddonSessionFailure = (
 	StartTimeoutFailure
 	| StopTimeoutFailure
@@ -164,6 +172,7 @@ type AddonSessionFailure = (
 	| RootServiceUnavailableFailure
 	| HostUnresponsiveFailure
 	| ControlConnectionLostFailure
+	| CooperativeShutdownFailure
 )
 
 
@@ -808,7 +817,7 @@ class AddonSession[HostPipeEnd]:
 						):
 							result = exitStatus
 						if isinstance(result, Exception):
-							self._fail(f"Cooperative shutdown failed: {result}", stopHost=False)
+							self._fail(CooperativeShutdownFailure(str(result)), stopHost=False)
 							del result
 						elif result is None and (result := self._controller.poll()) is None:
 							self._fail(StopTimeoutFailure(timeout), stopHost=False)
