@@ -108,7 +108,15 @@ class StopTimeoutFailure:
 		return f"Host shutdown did not complete within {self.timeout} seconds"
 
 
-type AddonSessionFailure = StartTimeoutFailure | StopTimeoutFailure
+@_failureRecord
+class HostReportedStartupFailure:
+	reason: str
+
+	def __str__(self) -> str:
+		return f"Host reported a failed launch: {self.reason}"
+
+
+type AddonSessionFailure = StartTimeoutFailure | StopTimeoutFailure | HostReportedStartupFailure
 
 
 class HostLaunchError(RuntimeError):
@@ -435,7 +443,7 @@ class AddonSession[HostPipeEnd]:
 		if state in (SessionState.FAILING, SessionState.FAILED):
 			raise HostLaunchError(f"Host did not launch: {self._failureReason}")
 		if failure is not None:
-			self._fail(f"Host reported a failed launch: {failure}")
+			self._fail(HostReportedStartupFailure(failure))
 			raise HostLaunchError(f"Host reported a failed launch: {failure}")
 		# The session was stopped while starting, and ``stop`` is waiting for this thread to stop the host.
 		self._finishStopping()
