@@ -124,8 +124,20 @@ class UnexpectedHostExitFailure:
 		return f"Host exited unexpectedly with status {self.exitStatus}"
 
 
+@_failureRecord
+class RootServiceUnavailableFailure:
+	reason: str
+
+	def __str__(self) -> str:
+		return f"Could not fetch the host's root service: {self.reason}"
+
+
 type AddonSessionFailure = (
-	StartTimeoutFailure | StopTimeoutFailure | HostReportedStartupFailure | UnexpectedHostExitFailure
+	StartTimeoutFailure
+	| StopTimeoutFailure
+	| HostReportedStartupFailure
+	| UnexpectedHostExitFailure
+	| RootServiceUnavailableFailure
 )
 
 
@@ -435,7 +447,7 @@ class AddonSession[HostPipeEnd]:
 							deadline,
 						)
 				else:
-					self._fail(f"Could not fetch the host's root service: {e}")
+					self._fail(RootServiceUnavailableFailure(str(e)))
 				raise HostLaunchError(
 					f"Host did not launch: {self._failure if self._failure is not None else self._failureReason}",
 				) from e
