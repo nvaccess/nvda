@@ -149,6 +149,12 @@ class HostUnresponsiveFailure:
 		return "Add-on stopped responding."
 
 
+@_failureRecord
+class ControlConnectionLostFailure:
+	def __str__(self) -> str:
+		return "Host closed the control connection, but did not exit"
+
+
 type AddonSessionFailure = (
 	StartTimeoutFailure
 	| StopTimeoutFailure
@@ -157,6 +163,7 @@ type AddonSessionFailure = (
 	| NonzeroExitStatusFailure
 	| RootServiceUnavailableFailure
 	| HostUnresponsiveFailure
+	| ControlConnectionLostFailure
 )
 
 
@@ -533,7 +540,7 @@ class AddonSession[HostPipeEnd]:
 				return
 		exitStatus = self._controller.wait(self._exitConfirmGrace)
 		if exitStatus is None:
-			self._fail("Host closed the control connection, but did not exit")
+			self._fail(ControlConnectionLostFailure())
 		else:
 			self._fail(UnexpectedHostExitFailure(exitStatus))
 
