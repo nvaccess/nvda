@@ -19,7 +19,7 @@ import queue
 import threading
 import time
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Final, NamedTuple, dataclass_transform
+from typing import TYPE_CHECKING, Final, NamedTuple, dataclass_transform, override
 
 import rpyc
 import rpyc.core.consts
@@ -96,6 +96,7 @@ def _failureRecord(cls):
 class StartTimeoutFailure:
 	timeout: float
 
+	@override
 	def __str__(self) -> str:
 		return f"Host startup did not complete within {self.timeout} seconds"
 
@@ -104,6 +105,7 @@ class StartTimeoutFailure:
 class StopTimeoutFailure:
 	timeout: float
 
+	@override
 	def __str__(self) -> str:
 		return f"Host shutdown did not complete within {self.timeout} seconds"
 
@@ -112,6 +114,7 @@ class StopTimeoutFailure:
 class HostReportedStartupFailure:
 	reason: str
 
+	@override
 	def __str__(self) -> str:
 		return f"Host reported a failed launch: {self.reason}"
 
@@ -120,6 +123,7 @@ class HostReportedStartupFailure:
 class UnexpectedHostExitFailure:
 	exitStatus: int
 
+	@override
 	def __str__(self) -> str:
 		return f"Host exited unexpectedly with status {self.exitStatus}"
 
@@ -128,6 +132,7 @@ class UnexpectedHostExitFailure:
 class NonzeroExitStatusFailure:
 	exitStatus: int
 
+	@override
 	def __str__(self) -> str:
 		return f"Host exited with status {self.exitStatus}"
 
@@ -136,6 +141,7 @@ class NonzeroExitStatusFailure:
 class RootServiceUnavailableFailure:
 	reason: str
 
+	@override
 	def __str__(self) -> str:
 		return f"Could not fetch the host's root service: {self.reason}"
 
@@ -145,12 +151,14 @@ class HostUnresponsiveFailure:
 	heartbeatInterval: float
 	consecutiveHeartbeatMissLimit: int
 
+	@override
 	def __str__(self) -> str:
 		return "Add-on stopped responding."
 
 
 @_failureRecord
 class ControlConnectionLostFailure:
+	@override
 	def __str__(self) -> str:
 		return "Host closed the control connection, but did not exit"
 
@@ -159,6 +167,7 @@ class ControlConnectionLostFailure:
 class CooperativeShutdownFailure:
 	reason: str
 
+	@override
 	def __str__(self) -> str:
 		return f"Cooperative shutdown failed: {self.reason}"
 
@@ -167,6 +176,7 @@ class CooperativeShutdownFailure:
 class ShutdownFailure:
 	reason: str
 
+	@override
 	def __str__(self) -> str:
 		return f"shutdown failed: {self.reason}"
 
@@ -175,6 +185,7 @@ class ShutdownFailure:
 class StopFailure:
 	reason: str
 
+	@override
 	def __str__(self) -> str:
 		return f"stop failed: {self.reason}"
 
@@ -183,6 +194,7 @@ class StopFailure:
 class StartFailure:
 	reason: str
 
+	@override
 	def __str__(self) -> str:
 		return f"Host could not be started: {self.reason}"
 
@@ -267,7 +279,6 @@ class AddonSession[HostPipeEnd]:
 		self._stateChanged = threading.Condition(rLock)
 		self._heartbeatCond = threading.Condition(rLock)
 		self._state = SessionState.NEW
-		self._failureReason: str | None = None
 		self._failure: AddonSessionFailure | None = None
 		self._conn: Connection[CoreRootService, HostRootService] | None = None
 		self._hostRoot: HostRootService | None = None
@@ -284,11 +295,6 @@ class AddonSession[HostPipeEnd]:
 	def state(self) -> SessionState:
 		"""Where this session is in its lifecycle."""
 		return self._state
-
-	@property
-	def failureReason(self) -> str | None:
-		"""Why the session failed, or ``None`` if it has not."""
-		return self._failureReason
 
 	@property
 	def failure(self) -> AddonSessionFailure | None:
@@ -400,9 +406,7 @@ class AddonSession[HostPipeEnd]:
 				if isinstance(e, _DeadlineExpiredError)
 				else StartFailure(str(e)),
 			)
-			raise HostLaunchError(
-				f"Host did not launch: {self._failure if self._failure is not None else self._failureReason}",
-			) from e
+			raise HostLaunchError(f"Host did not launch: {self._failure}") from e
 
 	def _connectHost(self, deadline: float) -> Connection[CoreRootService, HostRootService]:
 		"""Bound controller startup and connection construction; dispose of a connection that arrives late."""
@@ -468,9 +472,7 @@ class AddonSession[HostPipeEnd]:
 				deadline,
 			)
 			if self._state in (SessionState.FAILING, SessionState.FAILED):
-				raise HostLaunchError(
-					f"Host did not launch: {self._failure if self._failure is not None else self._failureReason}",
-				)
+				raise HostLaunchError(f"Host did not launch: {self._failure}")
 		result = outcome[0]
 		if isinstance(result, Exception):
 			raise result
@@ -510,9 +512,7 @@ class AddonSession[HostPipeEnd]:
 						)
 				else:
 					self._fail(RootServiceUnavailableFailure(str(e)))
-				raise HostLaunchError(
-					f"Host did not launch: {self._failure if self._failure is not None else self._failureReason}",
-				) from e
+				raise HostLaunchError(f"Host did not launch: {self._failure}") from e
 			print("start: Got host root service")
 			with self._stateChanged:
 				if self._state in (SessionState.STARTING, SessionState.STOPPING):
@@ -529,9 +529,7 @@ class AddonSession[HostPipeEnd]:
 		# such as if a failure is detected during shutdown.
 		# Thus, we act on a request to stop without ``_stateChanged`` held.
 		if state in (SessionState.FAILING, SessionState.FAILED):
-			raise HostLaunchError(
-				f"Host did not launch: {self._failure if self._failure is not None else self._failureReason}",
-			)
+			raise HostLaunchError(f"Host did not launch: {self._failure}")
 		if failure is not None:
 			self._fail(HostReportedStartupFailure(failure))
 			raise HostLaunchError(f"Host reported a failed launch: {failure}")
@@ -539,9 +537,7 @@ class AddonSession[HostPipeEnd]:
 		self._finishStopping()
 		with self._stateChanged:
 			if self._state in (SessionState.FAILING, SessionState.FAILED):
-				raise HostLaunchError(
-					f"Host did not launch: {self._failure if self._failure is not None else self._failureReason}",
-				)
+				raise HostLaunchError(f"Host did not launch: {self._failure}")
 		raise HostLaunchError("Add-on session was stopped while starting")
 
 	def _onReady(self, failure: str | None) -> None:
@@ -739,9 +735,7 @@ class AddonSession[HostPipeEnd]:
 				case SessionState.STOPPED:
 					return
 				case SessionState.FAILING | SessionState.FAILED:
-					raise HostShutdownError(
-						f"Shutdown failed: {self._failure if self._failure is not None else self._failureReason}",
-					)
+					raise HostShutdownError(f"Shutdown failed: {self._failure}")
 				case _ as unreachable:
 					assert False, f"{unreachable} should not be possible, logic error?"
 
@@ -755,7 +749,7 @@ class AddonSession[HostPipeEnd]:
 		)
 		self._stopHost(timeout=self._shutdownTimeout)
 
-	def _fail(self, reason: str | AddonSessionFailure, *, stopHost: bool = True) -> None:
+	def _fail(self, reason: AddonSessionFailure, *, stopHost: bool = True) -> None:
 		"""Mark the session as failed, and stop the host.
 
 		Only the first failure is recorded.
@@ -767,10 +761,7 @@ class AddonSession[HostPipeEnd]:
 			if self._state.isFinal or self._state is SessionState.FAILING:
 				return
 			log.warning(f"ART add-on session failed: {reason}")
-			if isinstance(reason, str):
-				self._failureReason = reason
-			else:
-				self._failure = reason
+			self._failure = reason
 			self._setState(SessionState.FAILING)
 		if stopHost:
 			self._stopHost()
