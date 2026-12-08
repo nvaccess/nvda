@@ -33,6 +33,7 @@ from _art.session.addonSession import (
 	HostShutdownError,
 	HostUnresponsiveFailure,
 	SessionState,
+	ShutdownFailure,
 	StartTimeoutFailure,
 	StopTimeoutFailure,
 	UnexpectedHostExitFailure,
@@ -722,10 +723,8 @@ class TestShutdownErrors(unittest.TestCase):
 		self.controller.wait.assert_called_once()
 		self.assertEqual(self.controller.poll.call_count, 2)
 		self.assertIs(self.session.state, SessionState.FAILED)
-		self.assertEqual(
-			self.session.failureReason,
-			"Cooperative shutdown coordination failed: coordination poll failed",
-		)
+		self.assertIsInstance(self.session.failure, ShutdownFailure)
+		self.assertIn("coordination poll failed", self.session.failure.reason)
 
 	def test_terminationFailureStillClosesConnection(self):
 		"""Failed termination releases callers without claiming that the host has exited."""
@@ -734,7 +733,8 @@ class TestShutdownErrors(unittest.TestCase):
 		self.runShutdown()
 		self.controller.poll.assert_called_once_with()
 		self.assertIs(self.session.state, SessionState.FAILING)
-		self.assertEqual(self.session.failureReason, "Failed to terminate host: termination failed")
+		self.assertIsInstance(self.session.failure, ShutdownFailure)
+		self.assertIn("termination failed", self.session.failure.reason)
 
 	def test_exitConfirmationFailureStillClosesConnection(self):
 		"""An exit-confirmation error cannot skip closure or establish a final state."""
@@ -742,10 +742,8 @@ class TestShutdownErrors(unittest.TestCase):
 		self.runShutdown()
 		self.controller.poll.assert_called_once_with()
 		self.assertIs(self.session.state, SessionState.FAILING)
-		self.assertEqual(
-			self.session.failureReason,
-			"Failed to determine if host is still running: exit confirmation failed",
-		)
+		self.assertIsInstance(self.session.failure, ShutdownFailure)
+		self.assertIn("exit confirmation failed", self.session.failure.reason)
 
 
 class TestLifecycleProcessConformance(unittest.TestCase):
