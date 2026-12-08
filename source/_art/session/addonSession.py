@@ -129,7 +129,7 @@ class UnexpectedHostExitFailure:
 
 
 @_failureRecord
-class NonzeroExitStatusFailure:
+class HostShutdownExitFailure:
 	exitStatus: int
 
 	@override
@@ -204,7 +204,7 @@ type AddonSessionFailure = (
 	| StopTimeoutFailure
 	| HostReportedStartupFailure
 	| UnexpectedHostExitFailure
-	| NonzeroExitStatusFailure
+	| HostShutdownExitFailure
 	| RootServiceUnavailableFailure
 	| HostUnresponsiveFailure
 	| ControlConnectionLostFailure
@@ -843,7 +843,7 @@ class AddonSession[HostPipeEnd]:
 						elif result is None and (result := self._controller.poll()) is None:
 							self._fail(StopTimeoutFailure(timeout), stopHost=False)
 						elif result != 0:
-							self._fail(NonzeroExitStatusFailure(result), stopHost=False)
+							self._fail(HostShutdownExitFailure(result), stopHost=False)
 						else:
 							self._setState(SessionState.STOPPED)
 		except Exception as e:  # noqa: BLE001
