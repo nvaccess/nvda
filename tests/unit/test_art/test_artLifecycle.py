@@ -254,7 +254,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		session = self.makeSession()
 		startWithin(self, session)
 		self.assertIs(session.state, SessionState.READY)
-		self.assertIsNone(session.failureReason)
+		self.assertIsNone(session.failure)
 		self.assertEqual(session.hostRoot.ping(), "pong")
 
 	def test_reportedFailureAbortsLaunch(self):
@@ -290,7 +290,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		startWithin(self, session)
 		self.assertTrue(lateSignalSent.wait(_TIMEOUT))
 		self.assertIs(session.state, SessionState.READY)
-		self.assertIsNone(session.failureReason)
+		self.assertIsNone(session.failure)
 
 	def test_controllerFailureAbortsLaunch(self):
 		"""A host that cannot be started at all fails the session."""
@@ -508,9 +508,10 @@ class TestAddonSessionLaunch(unittest.TestCase):
 				stopFinished.set()
 
 		stopper = threading.Thread(target=stop, name="test stop on failing session", daemon=True)
+		failure = ShutdownFailure("existing failure")
 		with patch.object(self.controller, "terminate", new=terminate):
 			try:
-				session._fail("existing failure")
+				session._fail(failure)
 				self.assertTrue(terminationStarted.wait(_TIMEOUT))
 				self.assertIs(session.state, SessionState.FAILING)
 				stopper.start()
@@ -518,7 +519,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 				self.assertEqual(stopErrors, [])
 				self.assertFalse(releaseTermination.is_set())
 				self.assertIs(session.state, SessionState.FAILING)
-				self.assertEqual(session.failureReason, "existing failure")
+				self.assertEqual(session.failure, failure)
 			finally:
 				releaseTermination.set()
 				if stopper.ident is not None:
@@ -610,15 +611,15 @@ class TestStartupFailureNotification(unittest.TestCase):
 
 	def assertStartupReportsFailureBeforeTermination(self):
 		"""Inject failure and check its report before allowing cleanup to finish."""
-		reason = "failure injected while starting"
-		self.session._fail(reason)
+		failure = StartFailure("failure injected while starting")
+		self.session._fail(failure)
 		self.assertTrue(self.terminationStarted.wait(_TIMEOUT))
 		self.assertTrue(self.startFinished.wait(_TIMEOUT), "Startup waited for termination to finish")
 		self.assertIs(self.session.state, SessionState.FAILING)
 		self.assertFalse(self.releaseTermination.is_set())
 		self.assertEqual(len(self.startErrors), 1)
 		self.assertIsInstance(self.startErrors[0], HostLaunchError)
-		self.assertIn(reason, str(self.startErrors[0]))
+		self.assertIn(failure.reason, str(self.startErrors[0]))
 		self.assertIsNone(self.session._hostRoot)
 
 		self.releaseHost.set()
@@ -626,7 +627,7 @@ class TestStartupFailureNotification(unittest.TestCase):
 		assertThreadsStopped(self, *self.threads)
 		self.assertTrue(waitForState(self.session, SessionState.FAILED))
 		self.assertIsNone(self.session._hostRoot)
-		self.assertEqual(self.session.failureReason, reason)
+		self.assertEqual(self.session.failure, failure)
 
 	def test_readinessWaitReturnsWhileFailureCleanupIsBlocked(self):
 		readinessWaitEntered = threading.Event()
@@ -1171,7 +1172,7 @@ class TestChildExitDetection(unittest.TestCase):
 		session.stop()
 		self.assertIsNotNone(self.controller.wait(_TIMEOUT))
 		self.assertIs(session.state, SessionState.STOPPED)
-		self.assertIsNone(session.failureReason)
+		self.assertIsNone(session.failure)
 
 	def test_stoppingDuringLaunchEndsLaunch(self):
 		"""Closing a session that is still waiting for readiness makes ``start`` give up, without a failure."""
@@ -1195,7 +1196,7 @@ class TestChildExitDetection(unittest.TestCase):
 		self.assertFalse(starter.is_alive(), "start did not return after the session was closed")
 		self.assertIsInstance(startError[0], HostLaunchError)
 		self.assertIs(session.state, SessionState.STOPPED)
-		self.assertIsNone(session.failureReason)
+		self.assertIsNone(session.failure)
 
 	def test_exitStatusIsNoneBeforeStart(self):
 		"""There is no exit status for a host that was never started."""
