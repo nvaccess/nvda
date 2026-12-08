@@ -28,6 +28,7 @@ from _art.host.rootService import HostRootService
 from _art.session.addonSession import (
 	AddonSession,
 	HostLaunchError,
+	HostReportedStartupFailure,
 	HostShutdownError,
 	SessionState,
 	StartTimeoutFailure,
@@ -264,7 +265,8 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
 		self.assertIn(FAILURE_REASON, str(cm.exception))
 		self.assertTrue(waitForState(session, SessionState.FAILED))
-		self.assertIn(FAILURE_REASON, session.failureReason)
+		self.assertIsInstance(session.failure, HostReportedStartupFailure)
+		self.assertEqual(session.failure.reason, FAILURE_REASON)
 		self.assertIsNotNone(self.controller.wait(_TIMEOUT))
 		with self.assertRaises(RuntimeError):
 			_ = session.hostRoot
