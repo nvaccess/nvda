@@ -158,9 +158,11 @@ class HostUnresponsiveFailure:
 
 @_failureRecord
 class ControlConnectionLostFailure:
+	exitConfirmGrace: float
+
 	@override
 	def __str__(self) -> str:
-		return "Host closed the control connection, but did not exit"
+		return f"Control connection was lost and host exit was not confirmed within {self.exitConfirmGrace} seconds"
 
 
 @_failureRecord
@@ -572,7 +574,7 @@ class AddonSession[HostPipeEnd]:
 				return
 		exitStatus = self._controller.wait(self._exitConfirmGrace)
 		if exitStatus is None:
-			self._fail(ControlConnectionLostFailure())
+			self._fail(ControlConnectionLostFailure(self._exitConfirmGrace))
 		else:
 			self._fail(UnexpectedHostExitFailure(exitStatus))
 
