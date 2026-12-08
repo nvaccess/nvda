@@ -34,6 +34,7 @@ from _art.session.addonSession import (
 	HostUnresponsiveFailure,
 	SessionState,
 	ShutdownFailure,
+	StartFailure,
 	StartTimeoutFailure,
 	StopTimeoutFailure,
 	UnexpectedHostExitFailure,
@@ -300,7 +301,8 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		with self.assertRaises(HostLaunchError):
 			session.start()
 		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
-		self.assertIn(FAILURE_REASON, session.failureReason)
+		self.assertIsInstance(session.failure, StartFailure)
+		self.assertIn(FAILURE_REASON, session.failure.reason)
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 		controller.terminate.assert_called()
 
