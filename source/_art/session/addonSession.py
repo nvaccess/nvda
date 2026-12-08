@@ -125,6 +125,14 @@ class UnexpectedHostExitFailure:
 
 
 @_failureRecord
+class NonzeroExitStatusFailure:
+	exitStatus: int
+
+	def __str__(self) -> str:
+		return f"Host exited with status {self.exitStatus}"
+
+
+@_failureRecord
 class RootServiceUnavailableFailure:
 	reason: str
 
@@ -137,6 +145,7 @@ type AddonSessionFailure = (
 	| StopTimeoutFailure
 	| HostReportedStartupFailure
 	| UnexpectedHostExitFailure
+	| NonzeroExitStatusFailure
 	| RootServiceUnavailableFailure
 )
 
@@ -785,7 +794,7 @@ class AddonSession[HostPipeEnd]:
 						elif result is None and (result := self._controller.poll()) is None:
 							self._fail(StopTimeoutFailure(timeout), stopHost=False)
 						elif result != 0:
-							self._fail(f"Host exited with status {result}", stopHost=False)
+							self._fail(NonzeroExitStatusFailure(result), stopHost=False)
 						else:
 							self._setState(SessionState.STOPPED)
 		except Exception as e:  # noqa: BLE001
