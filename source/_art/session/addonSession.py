@@ -140,6 +140,15 @@ class RootServiceUnavailableFailure:
 		return f"Could not fetch the host's root service: {self.reason}"
 
 
+@_failureRecord
+class HostUnresponsiveFailure:
+	heartbeatInterval: float
+	consecutiveHeartbeatMissLimit: int
+
+	def __str__(self) -> str:
+		return "Add-on stopped responding."
+
+
 type AddonSessionFailure = (
 	StartTimeoutFailure
 	| StopTimeoutFailure
@@ -147,6 +156,7 @@ type AddonSessionFailure = (
 	| UnexpectedHostExitFailure
 	| NonzeroExitStatusFailure
 	| RootServiceUnavailableFailure
+	| HostUnresponsiveFailure
 )
 
 
@@ -551,7 +561,9 @@ class AddonSession[HostPipeEnd]:
 		dbg("Entering")
 		idGen = itertools.count()
 		missed = 0
-		fail = lambda: self._fail("Add-on stopped responding.")
+		fail = lambda: self._fail(
+			HostUnresponsiveFailure(self._heartbeatInterval, self._consecutiveHeartbeatMissLimit),
+		)
 		try:
 			with self._heartbeatCond:
 				if self._state is not SessionState.READY:
