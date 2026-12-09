@@ -39,6 +39,7 @@ from _art.session.addonSession import (
 	StartTimeoutFailure,
 	StopTimeoutFailure,
 	UnexpectedHostExitFailure,
+	_exceptionToText,
 )
 from _art.session.hostController import SubprocessHostController, interpreterCommand
 from _art.session.rootService import CoreRootService
@@ -161,6 +162,38 @@ def addStopSessionToCleanup(test: unittest.TestCase, session: AddonSession) -> N
 			session.stop()
 
 	test.addCleanup(stop)
+
+
+class TestExceptionToText(unittest.TestCase):
+	def test_preservesMessage(self):
+		self.assertEqual(_exceptionToText(ValueError("original failure")), "original failure")
+
+	def test_preservesEmptyMessage(self):
+		self.assertEqual(_exceptionToText(Exception()), "")
+
+	def test_stringConversionRaises(self):
+		class BrokenMessage(Exception):
+			def __str__(self):
+				raise ValueError("message conversion failed")
+
+		self.assertEqual(_exceptionToText(BrokenMessage()), "<exception message unavailable>")
+
+	def test_stringConversionReturnsNonString(self):
+		class BrokenMessage(Exception):
+			def __str__(self):
+				return 42  # noqa: PLE0307 -- deliberately violate the string conversion contract.
+
+		self.assertEqual(_exceptionToText(BrokenMessage()), "<exception message unavailable>")
+
+	def test_stringConversionRaisesBaseException(self):
+		class MessageConversionError(BaseException):
+			pass
+
+		class BrokenMessage(Exception):
+			def __str__(self):
+				raise MessageConversionError()
+
+		self.assertEqual(_exceptionToText(BrokenMessage()), "<exception message unavailable>")
 
 
 class TestAddonSession(unittest.TestCase):
@@ -730,6 +763,54 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertIsInstance(self.session.failure, ShutdownOperationFailure)
 		self.assertIs(self.session.failure.operation, ShutdownOperation.CONFIRM_EXIT)
 		self.assertEqual("coordination poll failed", self.session.failure.error)
+
+	def test_unprintableDeliveryErrorIsPublishedToWaiter(self):
+		"""A broken exception message must not turn a delivery failure into a shutdown timeout."""
+
+		class BrokenMessage(Exception):
+			def __str__(self):
+				raise ValueError("message conversion failed")
+
+		hostRoot = SimpleNamespace(shutdown=MagicMock())
+		result: list[ShutdownOperationFailure | int | None] = []
+		workerErrors: list[BaseException] = []
+
+		def sendShutdown():
+			try:
+				self.session._doCooperativeShutdown(
+					hostRoot,
+					self.conn,
+					time.monotonic() + _TIMEOUT,
+					result,
+				)
+			except BaseException as error:  # noqa: BLE001 -- report any escaped worker error to the test.
+				workerErrors.append(error)
+
+		worker = threading.Thread(target=sendShutdown, name="test unprintable shutdown error", daemon=True)
+		with (
+			patch("_art.session.addonSession.rpyc.async_", side_effect=BrokenMessage()),
+			patch.object(
+				self.session._stateChanged,
+				"notify_all",
+				wraps=self.session._stateChanged.notify_all,
+			) as notify,
+		):
+			try:
+				with self.session._stateChanged:
+					worker.start()
+					self.assertTrue(
+						self.session._stateChanged.wait_for(lambda: bool(result), _TIMEOUT),
+						"Worker did not publish the delivery failure",
+					)
+			finally:
+				assertThreadsStopped(self, worker)
+			notify.assert_called_once_with()
+		self.assertEqual(workerErrors, [])
+		self.assertEqual(
+			result,
+			[ShutdownOperationFailure(ShutdownOperation.SEND_SHUTDOWN, "<exception message unavailable>")],
+		)
+		self.controller.wait.assert_not_called()
 
 	def test_terminationFailureStillClosesConnection(self):
 		"""Failed termination releases callers without claiming that the host has exited."""
