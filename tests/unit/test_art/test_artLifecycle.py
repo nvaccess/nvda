@@ -728,7 +728,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertEqual(self.controller.poll.call_count, 2)
 		self.assertIs(self.session.state, SessionState.FAILED)
 		self.assertIsInstance(self.session.failure, ShutdownOperationFailure)
-		self.assertIs(self.session.failure.operation, ShutdownOperation.COORDINATE_SHUTDOWN)
+		self.assertIs(self.session.failure.operation, ShutdownOperation.CONFIRM_EXIT)
 		self.assertEqual("coordination poll failed", self.session.failure.error)
 
 	def test_terminationFailureStillClosesConnection(self):
