@@ -301,9 +301,22 @@ type AddonSessionFailure = (
 class HostLaunchError(RuntimeError):
 	"""The host could not be brought to readiness."""
 
+	def __init__(self, cause: str | AddonSessionFailure) -> None:
+		if isinstance(cause, str):
+			self.failure: AddonSessionFailure | None = None
+			message = cause
+		else:
+			self.failure = cause
+			message = f"startup failed: {cause}"
+		super().__init__(message)
+
 
 class HostShutdownError(RuntimeError):
 	"""An error occurred shutting down the host."""
+
+	def __init__(self, failure: AddonSessionFailure) -> None:
+		self.failure = failure
+		super().__init__(f"Shutdown failed: {failure}")
 
 
 class _DeadlineExpiredError(TimeoutError): ...
@@ -487,7 +500,7 @@ class AddonSession[HostPipeEnd]:
 			self._fail(
 				StartTimeoutFailure(timeout) if isinstance(e, _DeadlineExpiredError) else StartFailure(e),
 			)
-			raise HostLaunchError(f"Host did not launch: {self._failure}") from e
+			raise HostLaunchError(self._failure) from e
 
 	def _connectHost(self, deadline: float) -> Connection[CoreRootService, HostRootService]:
 		"""Bound controller startup and connection construction; dispose of a connection that arrives late."""
@@ -553,7 +566,7 @@ class AddonSession[HostPipeEnd]:
 				deadline,
 			)
 			if self._state in (SessionState.FAILING, SessionState.FAILED):
-				raise HostLaunchError(f"Host did not launch: {self._failure}")
+				raise HostLaunchError(self._failure)
 		result = outcome[0]
 		if isinstance(result, Exception):
 			raise result
@@ -593,7 +606,7 @@ class AddonSession[HostPipeEnd]:
 						)
 				else:
 					self._fail(RootServiceUnavailableFailure(e))
-				raise HostLaunchError(f"Host did not launch: {self._failure}") from e
+				raise HostLaunchError(self._failure) from e
 			print("start: Got host root service")
 			with self._stateChanged:
 				if self._state in (SessionState.STARTING, SessionState.STOPPING):
@@ -610,15 +623,15 @@ class AddonSession[HostPipeEnd]:
 		# such as if a failure is detected during shutdown.
 		# Thus, we act on a request to stop without ``_stateChanged`` held.
 		if state in (SessionState.FAILING, SessionState.FAILED):
-			raise HostLaunchError(f"Host did not launch: {self._failure}")
+			raise HostLaunchError(self._failure)
 		if failure is not None:
 			self._fail(HostReportedStartupFailure(failure))
-			raise HostLaunchError(f"Host reported a failed launch: {failure}")
+			raise HostLaunchError(self._failure)
 		# The session was stopped while starting, and ``stop`` is waiting for this thread to stop the host.
 		self._finishStopping()
 		with self._stateChanged:
 			if self._state in (SessionState.FAILING, SessionState.FAILED):
-				raise HostLaunchError(f"Host did not launch: {self._failure}")
+				raise HostLaunchError(self._failure)
 		raise HostLaunchError("Add-on session was stopped while starting")
 
 	def _onReady(self, failure: str | None) -> None:
@@ -816,7 +829,7 @@ class AddonSession[HostPipeEnd]:
 				case SessionState.STOPPED:
 					return
 				case SessionState.FAILING | SessionState.FAILED:
-					raise HostShutdownError(f"Shutdown failed: {self._failure}")
+					raise HostShutdownError(self._failure)
 				case _ as unreachable:
 					assert False, f"{unreachable} should not be possible, logic error?"
 
