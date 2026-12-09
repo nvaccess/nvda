@@ -370,6 +370,7 @@ def _queueTypedCharacter(
 		for character in charBuffer[:result]:
 			eventHandler.queueEvent("typedCharacter", focus, ch=character)
 
+
 def _discardReleasedModifiers() -> None:
 	"""Recover from missed modifier key ups before constructing a gesture.
 
