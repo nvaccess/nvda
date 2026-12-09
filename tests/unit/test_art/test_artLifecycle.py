@@ -33,7 +33,8 @@ from _art.session.addonSession import (
 	HostShutdownError,
 	HostUnresponsiveFailure,
 	SessionState,
-	ShutdownFailure,
+	ShutdownOperation,
+	ShutdownOperationFailure,
 	StartFailure,
 	StartTimeoutFailure,
 	StopTimeoutFailure,
@@ -508,7 +509,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 				stopFinished.set()
 
 		stopper = threading.Thread(target=stop, name="test stop on failing session", daemon=True)
-		failure = ShutdownFailure("existing failure")
+		failure = ControlConnectionLostFailure(123)
 		with patch.object(self.controller, "terminate", new=terminate):
 			try:
 				session._fail(failure)
@@ -726,8 +727,9 @@ class TestShutdownErrors(unittest.TestCase):
 		self.controller.wait.assert_called_once()
 		self.assertEqual(self.controller.poll.call_count, 2)
 		self.assertIs(self.session.state, SessionState.FAILED)
-		self.assertIsInstance(self.session.failure, ShutdownFailure)
-		self.assertIn("coordination poll failed", self.session.failure.reason)
+		self.assertIsInstance(self.session.failure, ShutdownOperationFailure)
+		self.assertIs(self.session.failure.operation, ShutdownOperation.COORDINATE_SHUTDOWN)
+		self.assertEqual("coordination poll failed", self.session.failure.error)
 
 	def test_terminationFailureStillClosesConnection(self):
 		"""Failed termination releases callers without claiming that the host has exited."""
@@ -736,8 +738,9 @@ class TestShutdownErrors(unittest.TestCase):
 		self.runShutdown()
 		self.controller.poll.assert_called_once_with()
 		self.assertIs(self.session.state, SessionState.FAILING)
-		self.assertIsInstance(self.session.failure, ShutdownFailure)
-		self.assertIn("termination failed", self.session.failure.reason)
+		self.assertIsInstance(self.session.failure, ShutdownOperationFailure)
+		self.assertIs(self.session.failure.operation, ShutdownOperation.TERMINATE_HOST)
+		self.assertEqual("termination failed", self.session.failure.error)
 
 	def test_exitConfirmationFailureStillClosesConnection(self):
 		"""An exit-confirmation error cannot skip closure or establish a final state."""
@@ -745,8 +748,9 @@ class TestShutdownErrors(unittest.TestCase):
 		self.runShutdown()
 		self.controller.poll.assert_called_once_with()
 		self.assertIs(self.session.state, SessionState.FAILING)
-		self.assertIsInstance(self.session.failure, ShutdownFailure)
-		self.assertIn("exit confirmation failed", self.session.failure.reason)
+		self.assertIsInstance(self.session.failure, ShutdownOperationFailure)
+		self.assertIs(self.session.failure.operation, ShutdownOperation.CONFIRM_EXIT)
+		self.assertEqual("exit confirmation failed", self.session.failure.error)
 
 
 class TestLifecycleProcessConformance(unittest.TestCase):
