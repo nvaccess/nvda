@@ -19,7 +19,7 @@ import queue
 import threading
 import time
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Final, NamedTuple, assert_never, dataclass_transform, override
+from typing import TYPE_CHECKING, Final, NamedTuple, Self, assert_never, dataclass_transform, override
 
 import rpyc
 import rpyc.core.consts
@@ -87,17 +87,67 @@ class SessionState(enum.Enum):
 		return self is SessionState.STOPPED or self is SessionState.FAILED
 
 
-def _exceptionToText(error: BaseException) -> str:
-	"""Describe an exception without letting its custom string conversion disrupt failure handling."""
-	try:
-		return str(error)
-	except BaseException:  # noqa: BLE001 -- even a BaseException raised by __str__ must not mask the failure.
-		return "<exception message unavailable>"
-
-
 @dataclass_transform(frozen_default=True, slots_default=True)
 def _failureRecord(cls):
 	return dataclasses.dataclass(cls, frozen=True, slots=True)
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class ExceptionDiagnostic:
+	"""An exception snapshot containing only text and integer error codes.
+
+	Use ``fromException`` to capture diagnostics without retaining the exception,
+	its traceback, or objects reachable through its arguments or attributes.
+	"""
+
+	typeName: str
+	message: str
+	errno: int | None = None
+	winerror: int | None = None
+
+	@staticmethod
+	def _errorCode(error: BaseException, name: str) -> int | None:
+		try:
+			value = getattr(error, name, None)
+		except BaseException:  # noqa: BLE001 -- exception attributes may themselves raise.
+			return None
+		return value if type(value) is int else None
+
+	@classmethod
+	def fromException(cls, error: BaseException) -> Self:
+		try:
+			# Exception metadata can also have custom attribute access. Keep only plain
+			# values, and let unavailable metadata fall back without masking the failure.
+			try:
+				errorType = type(error)
+				module = errorType.__module__
+				name = errorType.__qualname__
+				typeName = (
+					f"{module}.{name}"
+					if type(module) is str and type(name) is str
+					else "<unknown exception type>"
+				)
+			except BaseException:  # noqa: BLE001 -- diagnostic collection must not mask the original failure.
+				typeName = "<unknown exception type>"
+
+			try:
+				# A custom __str__ may return a str subclass with references of its own.
+				message = str.__str__(str(error))
+			except BaseException:  # noqa: BLE001 -- even a BaseException raised by __str__ must not mask the failure.
+				message = "<exception message unavailable>"
+
+			return cls(
+				typeName=typeName,
+				message=message,
+				errno=cls._errorCode(error, "errno"),
+				winerror=cls._errorCode(error, "winerror"),
+			)
+		finally:
+			del error
+
+	@override
+	def __str__(self) -> str:
+		return self.message
 
 
 @_failureRecord
@@ -147,7 +197,7 @@ class HostShutdownExitFailure:
 
 @_failureRecord
 class RootServiceUnavailableFailure:
-	reason: str
+	reason: ExceptionDiagnostic
 
 	@override
 	def __str__(self) -> str:
@@ -175,7 +225,7 @@ class ControlConnectionLostFailure:
 
 @_failureRecord
 class StartFailure:
-	reason: str
+	reason: ExceptionDiagnostic
 
 	@override
 	def __str__(self) -> str:
@@ -215,7 +265,7 @@ class ShutdownOperation(enum.Enum):
 @_failureRecord
 class ShutdownOperationFailure:
 	operation: ShutdownOperation
-	error: str
+	error: ExceptionDiagnostic
 
 	@override
 	def __str__(self) -> str:
@@ -425,7 +475,7 @@ class AddonSession[HostPipeEnd]:
 			self._fail(
 				StartTimeoutFailure(timeout)
 				if isinstance(e, _DeadlineExpiredError)
-				else StartFailure(_exceptionToText(e)),
+				else StartFailure(ExceptionDiagnostic.fromException(e)),
 			)
 			raise HostLaunchError(f"Host did not launch: {self._failure}") from e
 
@@ -532,7 +582,7 @@ class AddonSession[HostPipeEnd]:
 							deadline,
 						)
 				else:
-					self._fail(RootServiceUnavailableFailure(_exceptionToText(e)))
+					self._fail(RootServiceUnavailableFailure(ExceptionDiagnostic.fromException(e)))
 				raise HostLaunchError(f"Host did not launch: {self._failure}") from e
 			print("start: Got host root service")
 			with self._stateChanged:
@@ -800,7 +850,10 @@ class AddonSession[HostPipeEnd]:
 				except Exception as e:
 					log.exception("Failed to start shutdown worker")
 					self._fail(
-						ShutdownOperationFailure(ShutdownOperation.START_CLEANUP_WORKER, _exceptionToText(e)),
+						ShutdownOperationFailure(
+							ShutdownOperation.START_CLEANUP_WORKER,
+							ExceptionDiagnostic.fromException(e),
+						),
 						stopHost=False,
 					)
 					self._stopClaimed = False
@@ -818,12 +871,18 @@ class AddonSession[HostPipeEnd]:
 			rpyc.async_(hostRoot.shutdown)()
 		except Exception as e:  # noqa: BLE001
 			if not conn.closed:
-				outcome = ShutdownOperationFailure(ShutdownOperation.SEND_SHUTDOWN, _exceptionToText(e))
+				outcome = ShutdownOperationFailure(
+					ShutdownOperation.SEND_SHUTDOWN,
+					ExceptionDiagnostic.fromException(e),
+				)
 		if outcome is None:
 			try:
 				outcome = self._controller.wait(max(0, deadline - time.monotonic()))
 			except Exception as error:  # noqa: BLE001
-				outcome = ShutdownOperationFailure(ShutdownOperation.AWAIT_EXIT, _exceptionToText(error))
+				outcome = ShutdownOperationFailure(
+					ShutdownOperation.AWAIT_EXIT,
+					ExceptionDiagnostic.fromException(error),
+				)
 		with self._stateChanged:
 			result.append(outcome)
 			self._stateChanged.notify_all()
@@ -847,7 +906,7 @@ class AddonSession[HostPipeEnd]:
 						self._fail(
 							ShutdownOperationFailure(
 								ShutdownOperation.START_COOPERATIVE_WORKER,
-								_exceptionToText(e),
+								ExceptionDiagnostic.fromException(e),
 							),
 							stopHost=False,
 						)
@@ -870,7 +929,7 @@ class AddonSession[HostPipeEnd]:
 								if result is None:
 									result = ShutdownOperationFailure(
 										ShutdownOperation.CONFIRM_EXIT,
-										_exceptionToText(e),
+										ExceptionDiagnostic.fromException(e),
 									)
 						if isinstance(result, ShutdownOperationFailure):
 							self._fail(result, stopHost=False)
@@ -883,7 +942,10 @@ class AddonSession[HostPipeEnd]:
 		except Exception as e:  # noqa: BLE001
 			log.debugWarning("Cooperative shutdown coordination failed", exc_info=True)
 			self._fail(
-				ShutdownOperationFailure(ShutdownOperation.COORDINATE_SHUTDOWN, _exceptionToText(e)),
+				ShutdownOperationFailure(
+					ShutdownOperation.COORDINATE_SHUTDOWN,
+					ExceptionDiagnostic.fromException(e),
+				),
 				stopHost=False,
 			)
 		finally:
@@ -894,7 +956,10 @@ class AddonSession[HostPipeEnd]:
 					except Exception as e:  # noqa: BLE001
 						log.debugWarning("Host termination failed", exc_info=True)
 						self._fail(
-							ShutdownOperationFailure(ShutdownOperation.TERMINATE_HOST, _exceptionToText(e)),
+							ShutdownOperationFailure(
+								ShutdownOperation.TERMINATE_HOST,
+								ExceptionDiagnostic.fromException(e),
+							),
 							stopHost=False,
 						)
 				try:
@@ -907,7 +972,10 @@ class AddonSession[HostPipeEnd]:
 				except Exception as e:
 					log.exception("Unable to poll host controller")
 					self._fail(
-						ShutdownOperationFailure(ShutdownOperation.CONFIRM_EXIT, _exceptionToText(e)),
+						ShutdownOperationFailure(
+							ShutdownOperation.CONFIRM_EXIT,
+							ExceptionDiagnostic.fromException(e),
+						),
 						stopHost=False,
 					)
 			finally:
