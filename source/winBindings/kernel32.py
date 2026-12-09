@@ -1,5 +1,5 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2025-2026 NV Access Limited
+# Copyright (C) 2025-2026 NV Access Limited, Leonard de Ruijter
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
@@ -92,6 +92,7 @@ __all__ = (
 	"GetStdHandle",
 	"GetSystemPowerStatus",
 	"GetThreadLocale",
+	"GetTickCount",
 	"GetTimeFormatEx",
 	"GetUserDefaultUILanguage",
 	"GlobalAlloc",
@@ -1073,6 +1074,23 @@ IsWow64Process.argtypes = (
 IsWow64Process.restype = BOOL
 
 
+class IMAGE_FILE_MACHINE(IntEnum):
+	"""Machine architectures, as reported by :func:`IsWow64Process2`.
+
+	.. seealso::
+		https://learn.microsoft.com/en-us/windows/win32/sysinfo/image-file-machine-constants
+	"""
+
+	UNKNOWN = 0
+	"""Unknown, or a process not running under WOW64."""
+
+	AMD64 = 0x8664
+	"""AMD64 (K8)."""
+
+	ARM64 = 0xAA64
+	"""ARM64 Little-Endian."""
+
+
 IsWow64Process2 = WINFUNCTYPE(None)(("IsWow64Process2", dll))
 """
 Determines whether the specified process is running under WOW64; also returns additional machine process information.
@@ -1762,3 +1780,13 @@ OpenFileMapping.argtypes = (
 	BOOL,  # bInheritHandle
 	LPCWSTR,  # lpName
 )
+
+GetTickCount = WINFUNCTYPE(None)(("GetTickCount", dll))
+"""
+Retrieves the number of milliseconds that have elapsed since the system was started, up to 49.7 days.
+
+.. seealso::
+	https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-gettickcount
+"""
+GetTickCount.restype = DWORD
+GetTickCount.argtypes = ()
