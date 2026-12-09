@@ -850,15 +850,17 @@ class AddonSession[HostPipeEnd]:
 							return
 						result = resultContainer[0] if len(resultContainer) > 0 else None
 						del resultContainer
-						if (
-							isinstance(result, ShutdownOperationFailure)
-							and (exitStatus := self._controller.poll()) is not None
-						):
-							result = exitStatus
+						if result is None or isinstance(result, ShutdownOperationFailure):
+							try:
+								if (exitStatus := self._controller.poll()) is not None:
+									result = exitStatus
+							except Exception as e:
+								log.exception("Unable to poll host controller")
+								if result is None:
+									result = ShutdownOperationFailure(ShutdownOperation.CONFIRM_EXIT, str(e))
 						if isinstance(result, ShutdownOperationFailure):
 							self._fail(result, stopHost=False)
-							del result
-						elif result is None and (result := self._controller.poll()) is None:
+						elif result is None:
 							self._fail(StopTimeoutFailure(timeout), stopHost=False)
 						elif result != 0:
 							self._fail(HostShutdownExitFailure(result), stopHost=False)
