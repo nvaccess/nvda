@@ -197,7 +197,11 @@ class HostShutdownExitFailure:
 
 @_failureRecord
 class RootServiceUnavailableFailure:
-	reason: ExceptionDiagnostic
+	exception: dataclasses.InitVar[BaseException]
+	reason: ExceptionDiagnostic = dataclasses.field(init=False)
+
+	def __post_init__(self, exception: BaseException) -> None:
+		object.__setattr__(self, "reason", ExceptionDiagnostic.fromException(exception))
 
 	@override
 	def __str__(self) -> str:
@@ -225,7 +229,11 @@ class ControlConnectionLostFailure:
 
 @_failureRecord
 class StartFailure:
-	reason: ExceptionDiagnostic
+	exception: dataclasses.InitVar[BaseException]
+	reason: ExceptionDiagnostic = dataclasses.field(init=False)
+
+	def __post_init__(self, exception: BaseException) -> None:
+		object.__setattr__(self, "reason", ExceptionDiagnostic.fromException(exception))
 
 	@override
 	def __str__(self) -> str:
@@ -265,7 +273,11 @@ class ShutdownOperation(enum.Enum):
 @_failureRecord
 class ShutdownOperationFailure:
 	operation: ShutdownOperation
-	error: ExceptionDiagnostic
+	exception: dataclasses.InitVar[BaseException]
+	error: ExceptionDiagnostic = dataclasses.field(init=False)
+
+	def __post_init__(self, exception: BaseException) -> None:
+		object.__setattr__(self, "error", ExceptionDiagnostic.fromException(exception))
 
 	@override
 	def __str__(self) -> str:
@@ -473,9 +485,7 @@ class AddonSession[HostPipeEnd]:
 			raise
 		except Exception as e:
 			self._fail(
-				StartTimeoutFailure(timeout)
-				if isinstance(e, _DeadlineExpiredError)
-				else StartFailure(ExceptionDiagnostic.fromException(e)),
+				StartTimeoutFailure(timeout) if isinstance(e, _DeadlineExpiredError) else StartFailure(e),
 			)
 			raise HostLaunchError(f"Host did not launch: {self._failure}") from e
 
@@ -582,7 +592,7 @@ class AddonSession[HostPipeEnd]:
 							deadline,
 						)
 				else:
-					self._fail(RootServiceUnavailableFailure(ExceptionDiagnostic.fromException(e)))
+					self._fail(RootServiceUnavailableFailure(e))
 				raise HostLaunchError(f"Host did not launch: {self._failure}") from e
 			print("start: Got host root service")
 			with self._stateChanged:
@@ -850,10 +860,7 @@ class AddonSession[HostPipeEnd]:
 				except Exception as e:
 					log.exception("Failed to start shutdown worker")
 					self._fail(
-						ShutdownOperationFailure(
-							ShutdownOperation.START_CLEANUP_WORKER,
-							ExceptionDiagnostic.fromException(e),
-						),
+						ShutdownOperationFailure(ShutdownOperation.START_CLEANUP_WORKER, e),
 						stopHost=False,
 					)
 					self._stopClaimed = False
@@ -871,18 +878,12 @@ class AddonSession[HostPipeEnd]:
 			rpyc.async_(hostRoot.shutdown)()
 		except Exception as e:  # noqa: BLE001
 			if not conn.closed:
-				outcome = ShutdownOperationFailure(
-					ShutdownOperation.SEND_SHUTDOWN,
-					ExceptionDiagnostic.fromException(e),
-				)
+				outcome = ShutdownOperationFailure(ShutdownOperation.SEND_SHUTDOWN, e)
 		if outcome is None:
 			try:
 				outcome = self._controller.wait(max(0, deadline - time.monotonic()))
 			except Exception as error:  # noqa: BLE001
-				outcome = ShutdownOperationFailure(
-					ShutdownOperation.AWAIT_EXIT,
-					ExceptionDiagnostic.fromException(error),
-				)
+				outcome = ShutdownOperationFailure(ShutdownOperation.AWAIT_EXIT, error)
 		with self._stateChanged:
 			result.append(outcome)
 			self._stateChanged.notify_all()
@@ -904,10 +905,7 @@ class AddonSession[HostPipeEnd]:
 					except Exception as e:  # noqa: BLE001
 						log.debugWarning("Failed to start cooperative shutdown", exc_info=True)
 						self._fail(
-							ShutdownOperationFailure(
-								ShutdownOperation.START_COOPERATIVE_WORKER,
-								ExceptionDiagnostic.fromException(e),
-							),
+							ShutdownOperationFailure(ShutdownOperation.START_COOPERATIVE_WORKER, e),
 							stopHost=False,
 						)
 					else:
@@ -927,10 +925,7 @@ class AddonSession[HostPipeEnd]:
 							except Exception as e:
 								log.exception("Unable to poll host controller")
 								if result is None:
-									result = ShutdownOperationFailure(
-										ShutdownOperation.CONFIRM_EXIT,
-										ExceptionDiagnostic.fromException(e),
-									)
+									result = ShutdownOperationFailure(ShutdownOperation.CONFIRM_EXIT, e)
 						if isinstance(result, ShutdownOperationFailure):
 							self._fail(result, stopHost=False)
 						elif result is None:
@@ -941,13 +936,7 @@ class AddonSession[HostPipeEnd]:
 							self._setState(SessionState.STOPPED)
 		except Exception as e:  # noqa: BLE001
 			log.debugWarning("Cooperative shutdown coordination failed", exc_info=True)
-			self._fail(
-				ShutdownOperationFailure(
-					ShutdownOperation.COORDINATE_SHUTDOWN,
-					ExceptionDiagnostic.fromException(e),
-				),
-				stopHost=False,
-			)
+			self._fail(ShutdownOperationFailure(ShutdownOperation.COORDINATE_SHUTDOWN, e), stopHost=False)
 		finally:
 			try:
 				if self._controller.started:
@@ -956,10 +945,7 @@ class AddonSession[HostPipeEnd]:
 					except Exception as e:  # noqa: BLE001
 						log.debugWarning("Host termination failed", exc_info=True)
 						self._fail(
-							ShutdownOperationFailure(
-								ShutdownOperation.TERMINATE_HOST,
-								ExceptionDiagnostic.fromException(e),
-							),
+							ShutdownOperationFailure(ShutdownOperation.TERMINATE_HOST, e),
 							stopHost=False,
 						)
 				try:
@@ -971,13 +957,7 @@ class AddonSession[HostPipeEnd]:
 								self._setState(SessionState.STOPPED)
 				except Exception as e:
 					log.exception("Unable to poll host controller")
-					self._fail(
-						ShutdownOperationFailure(
-							ShutdownOperation.CONFIRM_EXIT,
-							ExceptionDiagnostic.fromException(e),
-						),
-						stopHost=False,
-					)
+					self._fail(ShutdownOperationFailure(ShutdownOperation.CONFIRM_EXIT, e), stopHost=False)
 			finally:
 				if conn is not None and not conn.closed:
 					try:
