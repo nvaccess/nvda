@@ -88,7 +88,7 @@ class SessionState(enum.Enum):
 
 
 @dataclass_transform(frozen_default=True, slots_default=True)
-def _failureRecord(cls):
+def _failureRecord(cls: type[object]) -> type[object]:
 	return dataclasses.dataclass(cls, frozen=True, slots=True)
 
 
@@ -301,7 +301,7 @@ type AddonSessionFailure = (
 class HostLaunchError(RuntimeError):
 	"""The host could not be brought to readiness."""
 
-	def __init__(self, cause: str | AddonSessionFailure) -> None:
+	def __init__(self, cause: AddonSessionFailure | str) -> None:
 		if isinstance(cause, str):
 			self.failure: AddonSessionFailure | None = None
 			message = cause
@@ -901,7 +901,7 @@ class AddonSession[HostPipeEnd]:
 			result.append(outcome)
 			self._stateChanged.notify_all()
 
-	def _doShutdown(self, timeout: float):
+	def _doShutdown(self, timeout: float) -> None:
 		try:
 			with self._stateChanged:
 				hostRoot, self._hostRoot = self._hostRoot, None
