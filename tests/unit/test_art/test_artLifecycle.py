@@ -9,12 +9,14 @@ Lifecycle behaviour is tested over the thread-backed host controller.
 Only facts that need a real process run against :class:`SubprocessHostController`.
 """
 
+import dataclasses
 import itertools
 import pathlib
 import queue
 import threading
 import time
 import unittest
+import weakref
 from collections.abc import Callable
 from contextlib import suppress
 from functools import partial
@@ -28,6 +30,7 @@ from _art.host.rootService import HostRootService
 from _art.session.addonSession import (
 	AddonSession,
 	ControlConnectionLostFailure,
+	ExceptionDiagnostic,
 	HostLaunchError,
 	HostReportedStartupFailure,
 	HostShutdownError,
@@ -39,7 +42,6 @@ from _art.session.addonSession import (
 	StartTimeoutFailure,
 	StopTimeoutFailure,
 	UnexpectedHostExitFailure,
-	_exceptionToText,
 )
 from _art.session.hostController import SubprocessHostController, interpreterCommand
 from _art.session.rootService import CoreRootService
@@ -164,26 +166,36 @@ def addStopSessionToCleanup(test: unittest.TestCase, session: AddonSession) -> N
 	test.addCleanup(stop)
 
 
-class TestExceptionToText(unittest.TestCase):
-	def test_preservesMessage(self):
-		self.assertEqual(_exceptionToText(ValueError("original failure")), "original failure")
+class TestExceptionDiagnostic(unittest.TestCase):
+	def test_messageAndRepresentation(self):
+		error = ValueError("original failure")
+		diagnostic = ExceptionDiagnostic.fromException(error)
+		self.assertEqual(str(diagnostic), "original failure")
+		self.assertEqual(
+			repr(diagnostic),
+			"ExceptionDiagnostic(typeName='builtins.ValueError', message='original failure', errno=None, winerror=None)",
+		)
 
-	def test_preservesEmptyMessage(self):
-		self.assertEqual(_exceptionToText(Exception()), "")
+	def test_emptyMessage(self):
+		self.assertEqual(str(ExceptionDiagnostic.fromException(Exception())), "")
 
-	def test_stringConversionRaises(self):
+	def test_unprintableException(self):
 		class BrokenMessage(Exception):
 			def __str__(self):
-				raise ValueError("message conversion failed")
+				raise KeyboardInterrupt()
 
-		self.assertEqual(_exceptionToText(BrokenMessage()), "<exception message unavailable>")
+		error = BrokenMessage()
+		self.assertEqual(str(ExceptionDiagnostic.fromException(error)), "<exception message unavailable>")
 
 	def test_stringConversionReturnsNonString(self):
 		class BrokenMessage(Exception):
 			def __str__(self):
 				return 42  # noqa: PLE0307 -- deliberately violate the string conversion contract.
 
-		self.assertEqual(_exceptionToText(BrokenMessage()), "<exception message unavailable>")
+		self.assertEqual(
+			ExceptionDiagnostic.fromException(BrokenMessage()).message,
+			"<exception message unavailable>",
+		)
 
 	def test_stringConversionRaisesBaseException(self):
 		class MessageConversionError(BaseException):
@@ -193,7 +205,81 @@ class TestExceptionToText(unittest.TestCase):
 			def __str__(self):
 				raise MessageConversionError()
 
-		self.assertEqual(_exceptionToText(BrokenMessage()), "<exception message unavailable>")
+		self.assertEqual(
+			ExceptionDiagnostic.fromException(BrokenMessage()).message,
+			"<exception message unavailable>",
+		)
+
+	def test_osErrorCodes(self):
+		error = OSError(13, "access denied")
+		error.winerror = 5
+		diagnostic = ExceptionDiagnostic.fromException(error)
+		self.assertEqual(diagnostic.errno, 13)
+		self.assertEqual(diagnostic.winerror, 5)
+		self.assertEqual(diagnostic.message, str(error))
+
+	def test_unavailableMetadata(self):
+		class BrokenMetadata(type):
+			def __getattribute__(self, name):
+				if name == "__module__":
+					raise KeyboardInterrupt()
+				return super().__getattribute__(name)
+
+		class BrokenError(Exception, metaclass=BrokenMetadata):
+			@property
+			def errno(self):
+				raise KeyboardInterrupt()
+
+			winerror = object()
+
+		diagnostic = ExceptionDiagnostic.fromException(BrokenError("failure"))
+		self.assertEqual(diagnostic.typeName, "<unknown exception type>")
+		self.assertEqual(diagnostic.message, "failure")
+		self.assertIsNone(diagnostic.errno)
+		self.assertIsNone(diagnostic.winerror)
+
+	def test_immutableAndSlotted(self):
+		diagnostic = ExceptionDiagnostic.fromException(ValueError("failure"))
+		with self.assertRaises(dataclasses.FrozenInstanceError):
+			diagnostic.message = "changed"
+		self.assertFalse(hasattr(diagnostic, "__dict__"))
+
+	def test_doesNotRetainExceptionOrTraceback(self):
+		class OriginalError(Exception):
+			pass
+
+		class TracebackLocal:
+			pass
+
+		def capture():
+			local = TracebackLocal()
+			try:
+				raise OriginalError("failure")
+			except OriginalError as error:
+				return ExceptionDiagnostic.fromException(error), weakref.ref(error), weakref.ref(local)
+
+		diagnostic, errorRef, localRef = capture()
+		# No GC collection: taking the snapshot must not create or retain a cycle.
+		self.assertIsNone(errorRef())
+		self.assertIsNone(localRef())
+		self.assertEqual(str(diagnostic), "failure")
+
+	def test_messageSubclassIsCopiedToPlainString(self):
+		class Message(str):
+			pass
+
+		class CustomError(Exception):
+			def __str__(self):
+				message = Message("failure")
+				message.error = self
+				return message
+
+		error = CustomError()
+		errorRef = weakref.ref(error)
+		diagnostic = ExceptionDiagnostic.fromException(error)
+		del error
+		self.assertIs(type(diagnostic.message), str)
+		self.assertIsNone(errorRef())
 
 
 class TestAddonSession(unittest.TestCase):
@@ -336,7 +422,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 			session.start()
 		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
 		self.assertIsInstance(session.failure, StartFailure)
-		self.assertIn(FAILURE_REASON, session.failure.reason)
+		self.assertIn(FAILURE_REASON, str(session.failure.reason))
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 		controller.terminate.assert_called()
 
@@ -645,7 +731,9 @@ class TestStartupFailureNotification(unittest.TestCase):
 
 	def assertStartupReportsFailureBeforeTermination(self):
 		"""Inject failure and check its report before allowing cleanup to finish."""
-		failure = StartFailure("failure injected while starting")
+		failure = StartFailure(
+			ExceptionDiagnostic.fromException(RuntimeError("failure injected while starting")),
+		)
 		self.session._fail(failure)
 		self.assertTrue(self.terminationStarted.wait(_TIMEOUT))
 		self.assertTrue(self.startFinished.wait(_TIMEOUT), "Startup waited for termination to finish")
@@ -653,7 +741,7 @@ class TestStartupFailureNotification(unittest.TestCase):
 		self.assertFalse(self.releaseTermination.is_set())
 		self.assertEqual(len(self.startErrors), 1)
 		self.assertIsInstance(self.startErrors[0], HostLaunchError)
-		self.assertIn(failure.reason, str(self.startErrors[0]))
+		self.assertIn(str(failure.reason), str(self.startErrors[0]))
 		self.assertIsNone(self.session._hostRoot)
 
 		self.releaseHost.set()
@@ -762,7 +850,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertIs(self.session.state, SessionState.FAILED)
 		self.assertIsInstance(self.session.failure, ShutdownOperationFailure)
 		self.assertIs(self.session.failure.operation, ShutdownOperation.CONFIRM_EXIT)
-		self.assertEqual("coordination poll failed", self.session.failure.error)
+		self.assertEqual("coordination poll failed", str(self.session.failure.error))
 
 	def test_unprintableDeliveryErrorIsPublishedToWaiter(self):
 		"""A broken exception message must not turn a delivery failure into a shutdown timeout."""
@@ -808,7 +896,12 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertEqual(workerErrors, [])
 		self.assertEqual(
 			result,
-			[ShutdownOperationFailure(ShutdownOperation.SEND_SHUTDOWN, "<exception message unavailable>")],
+			[
+				ShutdownOperationFailure(
+					ShutdownOperation.SEND_SHUTDOWN,
+					ExceptionDiagnostic.fromException(BrokenMessage()),
+				),
+			],
 		)
 		self.controller.wait.assert_not_called()
 
@@ -821,7 +914,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertIs(self.session.state, SessionState.FAILING)
 		self.assertIsInstance(self.session.failure, ShutdownOperationFailure)
 		self.assertIs(self.session.failure.operation, ShutdownOperation.TERMINATE_HOST)
-		self.assertEqual("termination failed", self.session.failure.error)
+		self.assertEqual("termination failed", str(self.session.failure.error))
 
 	def test_exitConfirmationFailureStillClosesConnection(self):
 		"""An exit-confirmation error cannot skip closure or establish a final state."""
@@ -831,7 +924,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertIs(self.session.state, SessionState.FAILING)
 		self.assertIsInstance(self.session.failure, ShutdownOperationFailure)
 		self.assertIs(self.session.failure.operation, ShutdownOperation.CONFIRM_EXIT)
-		self.assertEqual("exit confirmation failed", self.session.failure.error)
+		self.assertEqual("exit confirmation failed", str(self.session.failure.error))
 
 
 class TestLifecycleProcessConformance(unittest.TestCase):
