@@ -894,15 +894,7 @@ class TestShutdownErrors(unittest.TestCase):
 				assertThreadsStopped(self, worker)
 			notify.assert_called_once_with()
 		self.assertEqual(workerErrors, [])
-		self.assertEqual(
-			result,
-			[
-				ShutdownOperationFailure(
-					ShutdownOperation.SEND_SHUTDOWN,
-					ExceptionDiagnostic.fromException(BrokenMessage()),
-				),
-			],
-		)
+		self.assertEqual(result, [ShutdownOperationFailure(ShutdownOperation.SEND_SHUTDOWN, BrokenMessage())])
 		self.controller.wait.assert_not_called()
 
 	def test_terminationFailureStillClosesConnection(self):
