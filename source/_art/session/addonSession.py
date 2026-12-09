@@ -198,14 +198,14 @@ class HostShutdownExitFailure:
 @_failureRecord
 class RootServiceUnavailableFailure:
 	exception: dataclasses.InitVar[BaseException]
-	reason: ExceptionDiagnostic = dataclasses.field(init=False)
+	error: ExceptionDiagnostic = dataclasses.field(init=False)
 
 	def __post_init__(self, exception: BaseException) -> None:
-		object.__setattr__(self, "reason", ExceptionDiagnostic.fromException(exception))
+		object.__setattr__(self, "error", ExceptionDiagnostic.fromException(exception))
 
 	@override
 	def __str__(self) -> str:
-		return f"Could not fetch the host's root service: {self.reason}"
+		return f"Could not fetch the host's root service: {self.error}"
 
 
 @_failureRecord
@@ -230,14 +230,14 @@ class ControlConnectionLostFailure:
 @_failureRecord
 class StartFailure:
 	exception: dataclasses.InitVar[BaseException]
-	reason: ExceptionDiagnostic = dataclasses.field(init=False)
+	error: ExceptionDiagnostic = dataclasses.field(init=False)
 
 	def __post_init__(self, exception: BaseException) -> None:
-		object.__setattr__(self, "reason", ExceptionDiagnostic.fromException(exception))
+		object.__setattr__(self, "error", ExceptionDiagnostic.fromException(exception))
 
 	@override
 	def __str__(self) -> str:
-		return f"Host could not be started: {self.reason}"
+		return f"Host could not be started: {self.error}"
 
 
 class ShutdownOperation(enum.Enum):

@@ -35,6 +35,7 @@ from _art.session.addonSession import (
 	HostReportedStartupFailure,
 	HostShutdownError,
 	HostUnresponsiveFailure,
+	RootServiceUnavailableFailure,
 	SessionState,
 	ShutdownOperation,
 	ShutdownOperationFailure,
@@ -282,6 +283,66 @@ class TestExceptionDiagnostic(unittest.TestCase):
 		self.assertIsNone(errorRef())
 
 
+class TestExceptionBackedFailures(unittest.TestCase):
+	class OriginalError(Exception):
+		pass
+
+	class TracebackLocal:
+		pass
+
+	@staticmethod
+	def makeOsError() -> OSError:
+		error = OSError(13, "access denied")
+		error.winerror = 5
+		return error
+
+	def assertOsDiagnostic(self, diagnostic: ExceptionDiagnostic, message: str) -> None:
+		self.assertIsInstance(diagnostic, ExceptionDiagnostic)
+		self.assertEqual(diagnostic.typeName, "builtins.PermissionError")
+		self.assertEqual(diagnostic.message, message)
+		self.assertEqual(diagnostic.errno, 13)
+		self.assertEqual(diagnostic.winerror, 5)
+
+	def test_failureCapturesDiagnostic(self):
+		error = self.makeOsError()
+		for failureType in (StartFailure, RootServiceUnavailableFailure, ShutdownOperationFailure):
+			if failureType is ShutdownOperationFailure:
+				failure = failureType(ShutdownOperation.SEND_SHUTDOWN, exception=error)
+			else:
+				failure = failureType(exception=error)
+			with self.subTest(failureType=failureType):
+				self.assertOsDiagnostic(failure.error, str(error))
+				if failureType is ShutdownOperationFailure:
+					self.assertIs(failure.operation, ShutdownOperation.SEND_SHUTDOWN)
+				self.assertFalse(hasattr(failure, "exception"))
+				with self.assertRaises(dataclasses.FrozenInstanceError):
+					failure.error = ExceptionDiagnostic("changed", "changed")
+
+	@staticmethod
+	def captureFailure[Failure](
+		factory: Callable[[BaseException], Failure],
+	) -> tuple[Failure, weakref.ReferenceType, weakref.ReferenceType]:
+		"""Return a failure and weak references to objects its input exception could retain."""
+		local = TestExceptionBackedFailures.TracebackLocal()
+		try:
+			raise TestExceptionBackedFailures.OriginalError("original failure")
+		except TestExceptionBackedFailures.OriginalError as error:
+			return factory(error), weakref.ref(error), weakref.ref(local)
+
+	def test_failureDoesNotRetainExceptionOrTraceback(self):
+		for failureType in (StartFailure, RootServiceUnavailableFailure, ShutdownOperationFailure):
+			failure, errorRef, localRef = self.captureFailure(
+				partial(failureType, ShutdownOperation.SEND_SHUTDOWN)
+				if failureType is ShutdownOperationFailure
+				else failureType,
+			)
+			with self.subTest(failureType=failureType):
+				# Do not collect cycles: both objects must be released while the failure is retained.
+				self.assertIsNone(errorRef())
+				self.assertIsNone(localRef())
+				self.assertEqual(str(failure.error), "original failure")
+
+
 class TestAddonSession(unittest.TestCase):
 	"""Miscenaneous tests of the :class:`AddonSession`."""
 
@@ -422,7 +483,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 			session.start()
 		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
 		self.assertIsInstance(session.failure, StartFailure)
-		self.assertIn(FAILURE_REASON, str(session.failure.reason))
+		self.assertIn(FAILURE_REASON, str(session.failure.error))
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 		controller.terminate.assert_called()
 
@@ -732,7 +793,7 @@ class TestStartupFailureNotification(unittest.TestCase):
 	def assertStartupReportsFailureBeforeTermination(self):
 		"""Inject failure and check its report before allowing cleanup to finish."""
 		failure = StartFailure(
-			ExceptionDiagnostic.fromException(RuntimeError("failure injected while starting")),
+			exception=RuntimeError("failure injected while starting"),
 		)
 		self.session._fail(failure)
 		self.assertTrue(self.terminationStarted.wait(_TIMEOUT))
@@ -741,7 +802,7 @@ class TestStartupFailureNotification(unittest.TestCase):
 		self.assertFalse(self.releaseTermination.is_set())
 		self.assertEqual(len(self.startErrors), 1)
 		self.assertIsInstance(self.startErrors[0], HostLaunchError)
-		self.assertIn(str(failure.reason), str(self.startErrors[0]))
+		self.assertIn(str(failure.error), str(self.startErrors[0]))
 		self.assertIsNone(self.session._hostRoot)
 
 		self.releaseHost.set()
