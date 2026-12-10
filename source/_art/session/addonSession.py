@@ -933,82 +933,99 @@ class AddonSession[HostPipeEnd]:
 			except Exception as error:  # noqa: BLE001
 				outcome = ShutdownOperationFailure(ShutdownOperation.AWAIT_EXIT, error)
 		with self._stateChanged:
-			result.append(outcome)
-			self._stateChanged.notify_all()
+			if self._state is SessionState.STOPPING:
+				result.append(outcome)
+				self._stateChanged.notify_all()
+
+	def _attemptCooperativeShutdown(
+		self,
+		hostRoot: HostRootService | None,
+		conn: Connection[CoreRootService, HostRootService] | None,
+		timeout: float,
+	) -> None:
+		"""Must be called with ``_stateChanged`` acquired."""
+		if self._state is not SessionState.STOPPING or hostRoot is None or conn is None:
+			return
+
+		resultContainer: list[ShutdownOperationFailure | int | None] = []
+		deadline = time.monotonic() + timeout
+		try:
+			threading.Thread(
+				target=self._doCooperativeShutdown,
+				args=(hostRoot, conn, deadline, resultContainer),
+				daemon=True,
+			).start()
+		except Exception as e:  # noqa: BLE001
+			log.debugWarning("Failed to start cooperative shutdown", exc_info=True)
+			self._fail(
+				ShutdownOperationFailure(ShutdownOperation.START_COOPERATIVE_WORKER, e),
+				stopHost=False,
+			)
+			return
+
+		self._stateChanged.wait_for(
+			lambda: resultContainer or self._state is not SessionState.STOPPING,
+			timeout=max(0, deadline - time.monotonic()),
+		)
+		if self._state is not SessionState.STOPPING:
+			return
+		result = resultContainer[0] if len(resultContainer) > 0 else None
+		if result is None or isinstance(result, ShutdownOperationFailure):
+			try:
+				if (exitStatus := self._controller.poll()) is not None:
+					result = exitStatus
+			except Exception as e:
+				log.exception("Unable to poll host controller")
+				if result is None:
+					result = ShutdownOperationFailure(ShutdownOperation.CONFIRM_EXIT, e)
+		if isinstance(result, ShutdownOperationFailure):
+			self._fail(result, stopHost=False)
+		elif result is None:
+			self._fail(StopTimeoutFailure(timeout), stopHost=False)
+		elif result != 0:
+			self._fail(HostShutdownExitFailure(result), stopHost=False)
+		else:
+			self._setState(SessionState.STOPPED)
+
+	def _doCleanup(self, conn: Connection[CoreRootService, HostRootService] | None) -> None:
+		try:
+			if self._controller.started:
+				try:
+					self._controller.terminate()
+				except Exception as exc:  # noqa: BLE001
+					log.debugWarning("Host termination failed", exc_info=True)
+					self._fail(
+						ShutdownOperationFailure(ShutdownOperation.TERMINATE_HOST, exc),
+						stopHost=False,
+					)
+
+			try:
+				if not self._controller.started or self._controller.poll() is not None:
+					with self._stateChanged:
+						if self._state is SessionState.FAILING:
+							self._setState(SessionState.FAILED)
+						elif self._state is SessionState.STOPPING:
+							self._setState(SessionState.STOPPED)
+			except Exception as e:
+				log.exception("Unable to poll host controller")
+				self._fail(ShutdownOperationFailure(ShutdownOperation.CONFIRM_EXIT, e), stopHost=False)
+		finally:
+			if conn is not None and not conn.closed:
+				try:
+					conn.close()
+				except Exception:
+					log.exception("Failed to close ART control connection")
 
 	def _doShutdown(self, timeout: float) -> None:
+		conn: Connection[CoreRootService, HostRootService] | None = None
+		hostRoot: HostRootService | None = None
 		try:
 			with self._stateChanged:
-				hostRoot, self._hostRoot = self._hostRoot, None
 				conn, self._conn = self._conn, None
-				if self._state is SessionState.STOPPING and hostRoot is not None and conn is not None:
-					resultContainer: list[ShutdownOperationFailure | int | None] = []
-					deadline = time.monotonic() + timeout
-					try:
-						threading.Thread(
-							target=self._doCooperativeShutdown,
-							args=(hostRoot, conn, deadline, resultContainer),
-							daemon=True,
-						).start()
-					except Exception as e:  # noqa: BLE001
-						log.debugWarning("Failed to start cooperative shutdown", exc_info=True)
-						self._fail(
-							ShutdownOperationFailure(ShutdownOperation.START_COOPERATIVE_WORKER, e),
-							stopHost=False,
-						)
-					else:
-						self._stateChanged.wait_for(
-							lambda: resultContainer or self._state is not SessionState.STOPPING,
-							timeout=max(0, deadline - time.monotonic()),
-						)
-						if self._state is not SessionState.STOPPING:
-							del resultContainer
-							return
-						result = resultContainer[0] if len(resultContainer) > 0 else None
-						del resultContainer
-						if result is None or isinstance(result, ShutdownOperationFailure):
-							try:
-								if (exitStatus := self._controller.poll()) is not None:
-									result = exitStatus
-							except Exception as e:
-								log.exception("Unable to poll host controller")
-								if result is None:
-									result = ShutdownOperationFailure(ShutdownOperation.CONFIRM_EXIT, e)
-						if isinstance(result, ShutdownOperationFailure):
-							self._fail(result, stopHost=False)
-						elif result is None:
-							self._fail(StopTimeoutFailure(timeout), stopHost=False)
-						elif result != 0:
-							self._fail(HostShutdownExitFailure(result), stopHost=False)
-						else:
-							self._setState(SessionState.STOPPED)
+				hostRoot, self._hostRoot = self._hostRoot, None
+				self._attemptCooperativeShutdown(hostRoot, conn, timeout)
 		except Exception as e:  # noqa: BLE001
 			log.debugWarning("Cooperative shutdown coordination failed", exc_info=True)
 			self._fail(ShutdownOperationFailure(ShutdownOperation.COORDINATE_SHUTDOWN, e), stopHost=False)
 		finally:
-			try:
-				if self._controller.started:
-					try:
-						self._controller.terminate()
-					except Exception as e:  # noqa: BLE001
-						log.debugWarning("Host termination failed", exc_info=True)
-						self._fail(
-							ShutdownOperationFailure(ShutdownOperation.TERMINATE_HOST, e),
-							stopHost=False,
-						)
-				try:
-					if not self._controller.started or self._controller.poll() is not None:
-						with self._stateChanged:
-							if self._state is SessionState.FAILING:
-								self._setState(SessionState.FAILED)
-							elif self._state is SessionState.STOPPING:
-								self._setState(SessionState.STOPPED)
-				except Exception as e:
-					log.exception("Unable to poll host controller")
-					self._fail(ShutdownOperationFailure(ShutdownOperation.CONFIRM_EXIT, e), stopHost=False)
-			finally:
-				if conn is not None and not conn.closed:
-					try:
-						conn.close()
-					except Exception:
-						log.exception("Failed to close ART control connection")
+			self._doCleanup(conn)
