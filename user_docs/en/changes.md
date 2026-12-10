@@ -2,8 +2,11 @@
 
 ## 2026.3.3
 
+This is a patch release to fix some bugs.
+
 ### Bug Fixes
 
+* Fixed NVDA failing to start on systems without AVX support, which prevented installation and updates. (#21255, @cary-rowen)
 * Fixed bugs related to invalid custom settings provided by add-ons. (#21231, @nvdaes)
   * If an add-on has registered a custom section with an invalid spec, NVDA won't be restarted indefinitely.
   * Registered custom sections won't be loaded in configuration when add-ons are disabled.
