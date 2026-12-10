@@ -222,6 +222,7 @@ def _shouldPassKeyThrough(keyCode: tuple[int, bool]) -> bool:
 
 
 def _clearDisabledStickyNVDAModifier(stickyKeysFlags: int) -> None:
+	"""Clear the sticky NVDA modifier if sticky keys has been disabled."""
 	global stickyNVDAModifier, stickyNVDAModifierLocked
 	if stickyNVDAModifier and not stickyKeysFlags & winUser.SKF_STICKYKEYSON:
 		currentModifiers.discard(stickyNVDAModifier)
@@ -245,7 +246,9 @@ def _handleNVDAModifierKey(
 	if not stickyKeysFlags & winUser.SKF_STICKYKEYSON:
 		return None
 	if keyCode != stickyNVDAModifier:
+		# The NVDA modifier is being latched.
 		if stickyNVDAModifier:
+			# Clear the previous sticky NVDA modifier.
 			currentModifiers.discard(stickyNVDAModifier)
 			stickyNVDAModifierLocked = False
 		stickyNVDAModifier = keyCode
@@ -254,10 +257,12 @@ def _handleNVDAModifierKey(
 		return None
 
 	if stickyKeysFlags & winUser.SKF_TRISTATE and not stickyNVDAModifierLocked:
+		# The NVDA modifier is being locked.
 		stickyNVDAModifierLocked = True
 		if stickyKeysFlags & winUser.SKF_AUDIBLEFEEDBACK:
 			tones.beep(1984, 60)
 	else:
+		# The NVDA modifier is being unlatched/unlocked.
 		stickyNVDAModifier = None
 		stickyNVDAModifierLocked = False
 		if stickyKeysFlags & winUser.SKF_AUDIBLEFEEDBACK:
@@ -276,9 +281,11 @@ def _updateCurrentModifiers(
 			gesture.speechEffectWhenExecuted in (gesture.SPEECHEFFECT_PAUSE, gesture.SPEECHEFFECT_RESUME)
 			and keyCode in currentModifiers
 		):
+			# Ignore key repeats for the pause speech key to avoid speech stuttering as it continually pauses and resumes.
 			return True
 		currentModifiers.add(keyCode)
 	elif stickyNVDAModifier and not stickyNVDAModifierLocked:
+		# A non-modifier was pressed, so unlatch the NVDA modifier.
 		currentModifiers.discard(stickyNVDAModifier)
 		stickyNVDAModifier = None
 	return False
