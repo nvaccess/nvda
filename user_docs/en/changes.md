@@ -12,6 +12,7 @@
 * Two new unassigned commands have been added to open the NVDA Settings dialog in the Math and in the Document Navigation categories. (#21158, @CyrilleB79)
 * Small Caps has been added to Document Formatting settings.
 Currently this setting is only supported in Microsoft Word. (#20922, @burrm)
+* Added support for reading and navigating books in Kindle for Windows, including access to headings, links, footnotes, graphics, tables, math, highlighted text and user notes. Please see the Kindle for Windows section of the NVDA User Guide for further information. (#21264, @marodrui)
 
 ### Changes
 
@@ -61,11 +62,15 @@ Please refer to [the developer guide](https://download.nvaccess.org/documentatio
   which can be `None`.
   `SoundSplitState` remains available from `audio` without Sound Split dependencies. (#19537)
 * The WTS API binding exposes `WTSAPI32_AVAILABLE`; its function bindings remain callable and raise `OSError` when the API is unavailable. (#19537)
+* The app module for the legacy Kindle app has moved from `appModules.kindle` to `appModules._kindle`.
+  `appModules.kindle` now extends it with support for the UI Automation content of Kindle for Windows. (#21264)
 
 #### Deprecations
 
 * `audio.soundSplit.SoundSplitState` and `audio.soundSplit.VolumeTupleT` are deprecated.
   Use `audio.SoundSplitState` and `audio.soundSplitState.VolumeTupleT` instead. (#21035, @akash07k)
+* `appModules.kindle.BookPageView`, `BookPageViewTextInfo`, `BookPageViewTreeInterceptor`, `ElementsListDialog`, `Math` and `PageTurnFocusIgnorer` are deprecated.
+  Use them from `appModules._kindle` instead. (#21264)
 
 <!-- Beyond this point, Markdown should not be automatically linted, as we don't modify old change log sections and lint rules may change over time. -->
 <!-- markdownlint-disable -->
