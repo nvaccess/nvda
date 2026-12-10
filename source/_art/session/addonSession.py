@@ -231,19 +231,6 @@ class HostShutdownExitFailure:
 
 
 @_failureRecord
-class RootServiceUnavailableFailure:
-	exception: dataclasses.InitVar[BaseException]
-	error: ExceptionDiagnostic = dataclasses.field(init=False)
-
-	def __post_init__(self, exception: BaseException) -> None:
-		object.__setattr__(self, "error", ExceptionDiagnostic.fromException(exception))
-
-	@override
-	def __str__(self) -> str:
-		return f"Could not fetch the host's root service: {self.error}"
-
-
-@_failureRecord
 class HostUnresponsiveFailure:
 	heartbeatInterval: float
 	consecutiveHeartbeatMissLimit: int
@@ -262,19 +249,6 @@ class ControlConnectionLostFailure:
 		return f"Control connection was lost and host exit was not confirmed within {self.exitConfirmGrace} seconds"
 
 
-@_failureRecord
-class StartFailure:
-	exception: dataclasses.InitVar[BaseException]
-	error: ExceptionDiagnostic = dataclasses.field(init=False)
-
-	def __post_init__(self, exception: BaseException) -> None:
-		object.__setattr__(self, "error", ExceptionDiagnostic.fromException(exception))
-
-	@override
-	def __str__(self) -> str:
-		return f"Host could not be started: {self.error}"
-
-
 class StartupOperation(enum.Enum):
 	START_LAUNCH_WORKER = enum.auto()
 	START_HOST = enum.auto()
@@ -283,6 +257,7 @@ class StartupOperation(enum.Enum):
 	START_ROOT_LOOKUP_WORKER = enum.auto()
 	FETCH_HOST_ROOT = enum.auto()
 	START_HEARTBEAT_MONITOR = enum.auto()
+	COORDINATE_STARTUP = enum.auto()
 
 	@override
 	def __str__(self) -> str:
@@ -301,6 +276,8 @@ class StartupOperation(enum.Enum):
 				return "fetch host root service"
 			case self.START_HEARTBEAT_MONITOR:
 				return "start heartbeat watcher"
+			case self.COORDINATE_STARTUP:
+				return "coordinate startup"
 			case _:
 				assert_never(self)
 
@@ -369,10 +346,8 @@ type AddonSessionFailure = (
 	| HostReportedStartupFailure
 	| UnexpectedHostExitFailure
 	| HostShutdownExitFailure
-	| RootServiceUnavailableFailure
 	| HostUnresponsiveFailure
 	| ControlConnectionLostFailure
-	| StartFailure
 	| ShutdownOperationFailure
 	| StartupOperationFailure
 )
@@ -582,7 +557,9 @@ class AddonSession[HostPipeEnd]:
 			raise
 		except Exception as e:
 			self._fail(
-				StartTimeoutFailure(timeout) if isinstance(e, _DeadlineExpiredError) else StartFailure(e),
+				StartTimeoutFailure(timeout)
+				if isinstance(e, _DeadlineExpiredError)
+				else StartupOperationFailure(StartupOperation.COORDINATE_STARTUP, e),
 			)
 			raise HostLaunchError(self._failure) from e
 

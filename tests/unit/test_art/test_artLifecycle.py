@@ -36,11 +36,9 @@ from _art.session.addonSession import (
 	HostReportedStartupFailure,
 	HostShutdownError,
 	HostUnresponsiveFailure,
-	RootServiceUnavailableFailure,
 	SessionState,
 	ShutdownOperation,
 	ShutdownOperationFailure,
-	StartFailure,
 	StartTimeoutFailure,
 	StartupOperation,
 	StartupOperationFailure,
@@ -393,13 +391,15 @@ class TestExceptionBackedFailures(unittest.TestCase):
 
 	def test_failureCapturesDiagnostic(self):
 		error = self.makeOsError()
-		for failureType in (StartFailure, RootServiceUnavailableFailure, ShutdownOperationFailure):
-			if failureType is ShutdownOperationFailure:
+		for failureType in (StartupOperationFailure, ShutdownOperationFailure):
+			if failureType is StartupOperationFailure:
+				failure = failureType(StartupOperation.FETCH_HOST_ROOT, exception=error)
+			elif failureType is ShutdownOperationFailure:
 				failure = failureType(ShutdownOperation.SEND_SHUTDOWN, exception=error)
-			else:
-				failure = failureType(exception=error)
 			with self.subTest(failureType=failureType):
 				self.assertOsDiagnostic(failure.error, str(error))
+				if failureType is StartupOperationFailure:
+					self.assertIs(failure.operation, StartupOperation.FETCH_HOST_ROOT)
 				if failureType is ShutdownOperationFailure:
 					self.assertIs(failure.operation, ShutdownOperation.SEND_SHUTDOWN)
 				self.assertFalse(hasattr(failure, "exception"))
@@ -418,11 +418,11 @@ class TestExceptionBackedFailures(unittest.TestCase):
 			return factory(error), weakref.ref(error), weakref.ref(local)
 
 	def test_failureDoesNotRetainExceptionOrTraceback(self):
-		for failureType in (StartFailure, RootServiceUnavailableFailure, ShutdownOperationFailure):
+		for failureType in (StartupOperationFailure, ShutdownOperationFailure):
 			failure, errorRef, localRef = self.captureFailure(
-				partial(failureType, ShutdownOperation.SEND_SHUTDOWN)
-				if failureType is ShutdownOperationFailure
-				else failureType,
+				partial(failureType, StartupOperation.FETCH_HOST_ROOT)
+				if failureType is StartupOperationFailure
+				else partial(failureType, ShutdownOperation.SEND_SHUTDOWN),
 			)
 			with self.subTest(failureType=failureType):
 				# Do not collect cycles: both objects must be released while the failure is retained.
@@ -1062,7 +1062,8 @@ class TestStartupFailureNotification(unittest.TestCase):
 
 	def assertStartupReportsFailureBeforeTermination(self):
 		"""Inject failure and check its report before allowing cleanup to finish."""
-		failure = StartFailure(
+		failure = StartupOperationFailure(
+			StartupOperation.COORDINATE_STARTUP,
 			exception=RuntimeError("failure injected while starting"),
 		)
 		self.session._fail(failure)
