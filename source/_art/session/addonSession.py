@@ -18,7 +18,8 @@ import itertools
 import queue
 import threading
 import time
-from collections.abc import Callable
+import types
+from collections.abc import Callable, Generator
 from typing import TYPE_CHECKING, Final, NamedTuple, Self, assert_never, dataclass_transform, override
 
 import rpyc
@@ -92,6 +93,24 @@ def _failureRecord(cls: type[object]) -> type[object]:
 	return dataclasses.dataclass(cls, frozen=True, slots=True)
 
 
+class TracebackLocation(NamedTuple):
+	filename: str
+	qualname: str
+	lineno: int
+
+	@classmethod
+	def fromTraceback(cls, traceback: types.TracebackType) -> Self:
+		try:
+			code = traceback.tb_frame.f_code
+			return cls(
+				filename=code.co_filename,
+				qualname=code.co_qualname,
+				lineno=traceback.tb_lineno,
+			)
+		finally:
+			del traceback
+
+
 @dataclasses.dataclass(frozen=True, slots=True)
 class ExceptionDiagnostic:
 	"""An exception snapshot containing only text and integer error codes.
@@ -104,6 +123,7 @@ class ExceptionDiagnostic:
 	message: str
 	errno: int | None = None
 	winerror: int | None = None
+	traceback: tuple[TracebackLocation, ...] = ()
 
 	@staticmethod
 	def _errorCode(error: BaseException, name: str) -> int | None:
@@ -112,6 +132,15 @@ class ExceptionDiagnostic:
 		except BaseException:  # noqa: BLE001 -- exception attributes may themselves raise.
 			return None
 		return value if type(value) is int else None
+
+	@staticmethod
+	def _traceback(traceback: types.TracebackType | None) -> Generator[TracebackLocation]:
+		try:
+			while type(traceback) is types.TracebackType:
+				yield TracebackLocation.fromTraceback(traceback)
+				traceback = traceback.tb_next
+		finally:
+			del traceback
 
 	@classmethod
 	def fromException(cls, error: BaseException) -> Self:
@@ -136,11 +165,17 @@ class ExceptionDiagnostic:
 			except BaseException:  # noqa: BLE001 -- even a BaseException raised by __str__ must not mask the failure.
 				message = "<exception message unavailable>"
 
+			try:
+				traceback = tuple(cls._traceback(error.__traceback__))
+			except BaseException:  # noqa:BLE001
+				traceback = ()
+
 			return cls(
 				typeName=typeName,
 				message=message,
 				errno=cls._errorCode(error, "errno"),
 				winerror=cls._errorCode(error, "winerror"),
+				traceback=traceback,
 			)
 		finally:
 			del error
