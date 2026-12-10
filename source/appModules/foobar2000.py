@@ -23,13 +23,14 @@ if TYPE_CHECKING:
 	from NVDAObjects import NVDAObject
 
 _timestampRe = re.compile(
-		r"^"
-		r"(?:(?P<D>[0-9]+)d )?"
-		r"(?:(?P<HH_MM>[0-9]{1,2}):)?"  # if both HH_MM and MM match, the time is HH_MM:MM:SS in HH:MM:SS format
-		r"(?:(?P<MM>[0-9]{1,2}):)?"  # if HH_MM matches and not MM, the time is HH_MM:SS in MM:SS format
-		r"(?P<SS>[0-9]{1,2})"
-		r"$",
-	)
+	r"^"
+	r"(?:(?P<D>[0-9]+)d )?"
+	r"(?:(?P<HH_MM>[0-9]{1,2}):)?"  # if both HH_MM and MM match, the time is HH_MM:MM:SS in HH:MM:SS format
+	r"(?:(?P<MM>[0-9]{1,2}):)?"  # if HH_MM matches and not MM, the time is HH_MM:SS in MM:SS format
+	r"(?P<SS>[0-9]{1,2})"
+	r"$",
+)
+
 
 def _getTimeOutputFormat(timeStr: str) -> TimeOutputFormat | None:
 	"""
@@ -148,7 +149,7 @@ class AppModule(appModuleHandler.AppModule):
 		gesture="kb:control+shift+r",
 		speakOnDemand=True,
 	)
-	def script_reportRemainingTime(self, gesture: "InputGesture"):
+	def script_reportRemainingTime(self, gesture: InputGesture):
 		elapsedTime, totalTime = self.getElapsedAndTotalIfPlaying()
 		parsedElapsedTime = None
 		parsedTotalTime = None
@@ -174,7 +175,7 @@ class AppModule(appModuleHandler.AppModule):
 		gesture="kb:control+shift+e",
 		speakOnDemand=True,
 	)
-	def script_reportElapsedTime(self, gesture: "InputGesture"):
+	def script_reportElapsedTime(self, gesture: InputGesture):
 		elapsedTime = self.getElapsedAndTotalIfPlaying().elapsed
 		if elapsedTime:
 			elapsedTime = _parseTimeStrToOutputFormatted(elapsedTime)
@@ -192,7 +193,7 @@ class AppModule(appModuleHandler.AppModule):
 		gesture="kb:control+shift+t",
 		speakOnDemand=True,
 	)
-	def script_reportTotalTime(self, gesture: "InputGesture"):
+	def script_reportTotalTime(self, gesture: InputGesture):
 		totalTime = self.getElapsedAndTotalIfPlaying().total
 		if totalTime:
 			totalTime = _parseTimeStrToOutputFormatted(totalTime)
