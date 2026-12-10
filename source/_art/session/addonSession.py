@@ -275,6 +275,50 @@ class StartFailure:
 		return f"Host could not be started: {self.error}"
 
 
+class StartupOperation(enum.Enum):
+	START_LAUNCH_WORKER = enum.auto()
+	START_HOST = enum.auto()
+	CREATE_CONNECTION = enum.auto()
+	START_CONNECTION_LOOP = enum.auto()
+	START_ROOT_LOOKUP_WORKER = enum.auto()
+	FETCH_HOST_ROOT = enum.auto()
+	START_HEARTBEAT_MONITOR = enum.auto()
+
+	@override
+	def __str__(self) -> str:
+		match self:
+			case self.START_LAUNCH_WORKER:
+				return "start host launch worker"
+			case self.START_HOST:
+				return "start host"
+			case self.CREATE_CONNECTION:
+				return "create control connection"
+			case self.START_CONNECTION_LOOP:
+				return "start control connection event loop"
+			case self.START_ROOT_LOOKUP_WORKER:
+				return "start host root service retrieval worker"
+			case self.FETCH_HOST_ROOT:
+				return "fetch host root service"
+			case self.START_HEARTBEAT_MONITOR:
+				return "start heartbeat watcher"
+			case _:
+				assert_never(self)
+
+
+@_failureRecord
+class StartupOperationFailure:
+	operation: StartupOperation
+	exception: dataclasses.InitVar[BaseException]
+	error: ExceptionDiagnostic = dataclasses.field(init=False)
+
+	def __post_init__(self, exception: BaseException) -> None:
+		object.__setattr__(self, "error", ExceptionDiagnostic.fromException(exception))
+
+	@override
+	def __str__(self) -> str:
+		return f"failed to {self.operation}: {self.error}"
+
+
 class ShutdownOperation(enum.Enum):
 	START_CLEANUP_WORKER = enum.auto()
 	START_COOPERATIVE_WORKER = enum.auto()
@@ -330,6 +374,7 @@ type AddonSessionFailure = (
 	| ControlConnectionLostFailure
 	| StartFailure
 	| ShutdownOperationFailure
+	| StartupOperationFailure
 )
 
 
@@ -523,11 +568,15 @@ class AddonSession[HostPipeEnd]:
 					self._fail(StartTimeoutFailure(timeout), stopHost=False)
 					raise
 			print("start: Starting control connection service thread...")
-			threading.Thread(
-				target=self._serveControlConnection,
-				name=f"ART connection event loop: {CONTROL_CONNECTION_NAME}",
-				daemon=True,
-			).start()
+			try:
+				threading.Thread(
+					target=self._serveControlConnection,
+					name=f"ART connection event loop: {CONTROL_CONNECTION_NAME}",
+					daemon=True,
+				).start()
+			except Exception as e:
+				self._fail(StartupOperationFailure(StartupOperation.START_CONNECTION_LOOP, e))
+				raise
 			self._waitForReady(deadline)
 		except HostLaunchError:
 			raise
@@ -539,21 +588,26 @@ class AddonSession[HostPipeEnd]:
 
 	def _connectHost(self, deadline: float) -> Connection[CoreRootService, HostRootService]:
 		"""Bound controller startup and connection construction; dispose of a connection that arrives late."""
-		outcome: list[Connection[CoreRootService, HostRootService] | Exception] = []
+		outcome: list[Connection[CoreRootService, HostRootService] | tuple[StartupOperation, Exception]] = []
 
 		def connect() -> None:
-			stream = None
 			try:
 				stream = self._controller.start()
-				result = Connection(
-					stream,
-					CoreRootService(onReady=self._onReady),
-					name=CONTROL_CONNECTION_NAME,
-				)
 			except Exception as e:  # noqa: BLE001 -- pass launch errors back to the starting thread.
-				result = e
-				if stream is not None:
-					stream.close()
+				result = (StartupOperation.START_HOST, e)
+			else:
+				try:
+					result = Connection(
+						stream,
+						CoreRootService(onReady=self._onReady),
+						name=CONTROL_CONNECTION_NAME,
+					)
+				except Exception as e:  # noqa: BLE001 -- pass launch errors back to the starting thread.
+					result = (StartupOperation.CREATE_CONNECTION, e)
+					try:
+						stream.close()
+					except Exception:
+						log.exception("Failed to close control stream")
 			with self._stateChanged:
 				if self._state in (SessionState.STARTING, SessionState.STOPPING):
 					outcome.append(result)
@@ -562,7 +616,7 @@ class AddonSession[HostPipeEnd]:
 			# Timeout won the race. Never publish these resources or terminate a controller
 			# concurrently with its start call.
 			try:
-				if not isinstance(result, Exception):
+				if not isinstance(result, tuple):
 					result.close()
 			finally:
 				self._controller.terminate()
@@ -572,11 +626,17 @@ class AddonSession[HostPipeEnd]:
 						self._setState(SessionState.FAILED)
 
 		with self._stateChanged:
-			threading.Thread(target=connect, name="ART host launch", daemon=True).start()
+			try:
+				threading.Thread(target=connect, name="ART host launch", daemon=True).start()
+			except Exception as e:
+				self._fail(StartupOperationFailure(StartupOperation.START_LAUNCH_WORKER, e))
+				raise
 			self._waitForStartupStep(lambda: bool(outcome), deadline)
 		result = outcome[0]
-		if isinstance(result, Exception):
-			raise result
+		if type(result) is tuple:
+			operation, error = result
+			self._fail(StartupOperationFailure(operation, error))
+			raise error  # ty: ignore[invalid-raise]
 		return result
 
 	def _fetchHostRoot(self, deadline: float) -> HostRootService:
@@ -595,7 +655,11 @@ class AddonSession[HostPipeEnd]:
 				self._stateChanged.notify_all()
 
 		with self._stateChanged:
-			threading.Thread(target=fetch, name="ART host root lookup", daemon=True).start()
+			try:
+				threading.Thread(target=fetch, name="ART host root lookup", daemon=True).start()
+			except Exception as e:
+				self._fail(StartupOperationFailure(StartupOperation.START_ROOT_LOOKUP_WORKER, e))
+				raise
 			self._waitForStartupStep(
 				lambda: bool(outcome) or self._state in (SessionState.FAILING, SessionState.FAILED),
 				deadline,
@@ -604,7 +668,19 @@ class AddonSession[HostPipeEnd]:
 				raise HostLaunchError(self._failure)
 		result = outcome[0]
 		if isinstance(result, Exception):
-			raise result
+			# If readiness was reported but the host died before serving the control conection,
+			# the connection will be closed, but _onControlConnectionLost may not have finished marking the session as failed.
+			# Wait for the session to be marked as FAILED before raising,
+			# so the top-most exception explains that this is due to the control connection dying.
+			if conn.closed:
+				with self._stateChanged:
+					self._waitForStartupStep(
+						lambda: self._state in (SessionState.FAILING, SessionState.FAILED),
+						deadline,
+					)
+			else:
+				self._fail(StartupOperationFailure(StartupOperation.FETCH_HOST_ROOT, result))
+			raise HostLaunchError(self._failure) from result
 		return result
 
 	def _waitForReady(self, deadline: float) -> None:
@@ -624,33 +700,20 @@ class AddonSession[HostPipeEnd]:
 			# and fetching it here means ``hostRoot`` never makes a round trip to the host.
 			# It is a round trip, so happens without ``_stateChanged`` held.
 			print("start: Fetching host root service...")
-			try:
-				hostRoot = self._fetchHostRoot(deadline)
-			except (_DeadlineExpiredError, HostLaunchError):
-				raise
-			except Exception as e:
-				# If readiness was reported but the host died before serving the control conection,
-				# the connection will be closed, but _onControlConnectionLost may not have finished marking the session as failed.
-				# Wait for the session to be marked as FAILED before raising,
-				# so the top-most exception explains that this is due to the control connection dying.
-				if (conn := self._conn) is None or conn.closed:
-					with self._stateChanged:
-						self._waitForStartupStep(
-							lambda: self._state in (SessionState.FAILING, SessionState.FAILED),
-							deadline,
-						)
-				else:
-					self._fail(RootServiceUnavailableFailure(e))
-				raise HostLaunchError(self._failure) from e
+			hostRoot = self._fetchHostRoot(deadline)
 			print("start: Got host root service")
 			with self._stateChanged:
 				if self._state in (SessionState.STARTING, SessionState.STOPPING):
 					self._hostRoot = hostRoot
 				# The session may have been stopped, or failed, during the round trip.
 				if (state := self._state) is SessionState.STARTING:
+					try:
+						self._startWatchdog()
+					except Exception as e:
+						self._fail(StartupOperationFailure(StartupOperation.START_HEARTBEAT_MONITOR, e))
+						raise HostLaunchError(self._failure) from e
 					print("start: Started successfully")
 					self._setState(SessionState.READY)
-					self._startWatchdog()
 					log.debug("ART add-on session is ready")
 					return
 		# Stopping the host blocks this thread,
