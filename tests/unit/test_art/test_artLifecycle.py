@@ -13,6 +13,7 @@ import dataclasses
 import itertools
 import pathlib
 import queue
+import sys
 import threading
 import time
 import unittest
@@ -20,7 +21,7 @@ import weakref
 from collections.abc import Callable
 from contextlib import suppress
 from functools import partial
-from types import SimpleNamespace
+from types import SimpleNamespace, TracebackType
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -42,6 +43,7 @@ from _art.session.addonSession import (
 	StartFailure,
 	StartTimeoutFailure,
 	StopTimeoutFailure,
+	TracebackLocation,
 	UnexpectedHostExitFailure,
 )
 from _art.session.hostController import SubprocessHostController, interpreterCommand
@@ -174,8 +176,88 @@ class TestExceptionDiagnostic(unittest.TestCase):
 		self.assertEqual(str(diagnostic), "original failure")
 		self.assertEqual(
 			repr(diagnostic),
-			"ExceptionDiagnostic(typeName='builtins.ValueError', message='original failure', errno=None, winerror=None)",
+			"ExceptionDiagnostic(typeName='builtins.ValueError', message='original failure', "
+			"errno=None, winerror=None, traceback=())",
 		)
+
+	@staticmethod
+	def raiseForTraceback(lines: list[int]) -> None:
+		lines.append(sys._getframe().f_lineno + 1)
+		raise ValueError("original failure")
+
+	@staticmethod
+	def callForTraceback(lines: list[int]) -> None:
+		lines.append(sys._getframe().f_lineno + 1)
+		TestExceptionDiagnostic.raiseForTraceback(lines)
+
+	@staticmethod
+	def captureTraceback() -> tuple[ExceptionDiagnostic, list[int]]:
+		lines: list[int] = []
+		try:
+			lines.append(sys._getframe().f_lineno + 1)
+			TestExceptionDiagnostic.callForTraceback(lines)
+		except ValueError as error:
+			return ExceptionDiagnostic.fromException(error), lines
+
+	def test_tracebackLocationsAndOrder(self):
+		diagnostic, lines = self.captureTraceback()
+		self.assertEqual(
+			diagnostic.traceback,
+			(
+				TracebackLocation(__file__, "TestExceptionDiagnostic.captureTraceback", lines[0]),
+				TracebackLocation(__file__, "TestExceptionDiagnostic.callForTraceback", lines[1]),
+				TracebackLocation(__file__, "TestExceptionDiagnostic.raiseForTraceback", lines[2]),
+			),
+		)
+		self.assertEqual(str(diagnostic), "original failure")
+
+	def test_unraisedExceptionHasNoTraceback(self):
+		self.assertEqual(ExceptionDiagnostic.fromException(ValueError("failure")).traceback, ())
+
+	def test_tracebackLookupFailure(self):
+		class BrokenTraceback(Exception):
+			def __getattribute__(self, name):
+				if name == "__traceback__":
+					raise KeyboardInterrupt()
+				return super().__getattribute__(name)
+
+		diagnostic = ExceptionDiagnostic.fromException(BrokenTraceback("original failure"))
+		self.assertEqual(diagnostic.traceback, ())
+		self.assertEqual(str(diagnostic), "original failure")
+
+	def test_tracebackConversionFailureDiscardsPartialResult(self):
+		with patch.object(
+			TracebackLocation,
+			"fromTraceback",
+			side_effect=[TracebackLocation("first.py", "first", 1), KeyboardInterrupt()],
+		) as convert:
+			diagnostic, _ = self.captureTraceback()
+		self.assertEqual(convert.call_count, 2)
+		self.assertEqual(diagnostic.traceback, ())
+		self.assertEqual(str(diagnostic), "original failure")
+
+	@staticmethod
+	def captureLongTraceback(length: int) -> ExceptionDiagnostic:
+		traceback = None
+		error = ValueError("deep failure")
+		try:
+			for lineno in reversed(range(1, length + 1)):
+				traceback = TracebackType(traceback, sys._getframe(), 0, lineno)
+			error.__traceback__ = traceback
+			return ExceptionDiagnostic.fromException(error)
+		finally:
+			# The synthetic traceback refers to this frame; explicitly dismantle the fixture's cycle.
+			error.__traceback__ = None
+			del traceback
+
+	def test_tracebackLongerThanRecursionLimit(self):
+		length = sys.getrecursionlimit() + 100
+		diagnostic = self.captureLongTraceback(length)
+		self.assertEqual(len(diagnostic.traceback), length)
+		self.assertEqual([location.lineno for location in diagnostic.traceback], list(range(1, length + 1)))
+		for location in diagnostic.traceback:
+			self.assertEqual(location.filename, __file__)
+			self.assertEqual(location.qualname, "TestExceptionDiagnostic.captureLongTraceback")
 
 	def test_emptyMessage(self):
 		self.assertEqual(str(ExceptionDiagnostic.fromException(Exception())), "")
@@ -264,6 +346,10 @@ class TestExceptionDiagnostic(unittest.TestCase):
 		self.assertIsNone(errorRef())
 		self.assertIsNone(localRef())
 		self.assertEqual(str(diagnostic), "failure")
+		self.assertEqual(len(diagnostic.traceback), 1)
+		self.assertEqual(diagnostic.traceback[0].filename, __file__)
+		self.assertEqual(diagnostic.traceback[0].qualname, capture.__qualname__)
+		self.assertGreater(diagnostic.traceback[0].lineno, 0)
 
 	def test_messageSubclassIsCopiedToPlainString(self):
 		class Message(str):
@@ -341,6 +427,10 @@ class TestExceptionBackedFailures(unittest.TestCase):
 				self.assertIsNone(errorRef())
 				self.assertIsNone(localRef())
 				self.assertEqual(str(failure.error), "original failure")
+				self.assertEqual(len(failure.error.traceback), 1)
+				self.assertEqual(failure.error.traceback[0].filename, __file__)
+				self.assertEqual(failure.error.traceback[0].qualname, self.captureFailure.__qualname__)
+				self.assertGreater(failure.error.traceback[0].lineno, 0)
 
 
 class TestAddonSession(unittest.TestCase):
@@ -955,7 +1045,13 @@ class TestShutdownErrors(unittest.TestCase):
 				assertThreadsStopped(self, worker)
 			notify.assert_called_once_with()
 		self.assertEqual(workerErrors, [])
-		self.assertEqual(result, [ShutdownOperationFailure(ShutdownOperation.SEND_SHUTDOWN, BrokenMessage())])
+		self.assertEqual(len(result), 1)
+		failure = result[0]
+		self.assertIsInstance(failure, ShutdownOperationFailure)
+		self.assertIs(failure.operation, ShutdownOperation.SEND_SHUTDOWN)
+		self.assertEqual(failure.error.typeName, f"{BrokenMessage.__module__}.{BrokenMessage.__qualname__}")
+		self.assertEqual(failure.error.message, "<exception message unavailable>")
+		self.assertTrue(failure.error.traceback)
 		self.controller.wait.assert_not_called()
 
 	def test_terminationFailureStillClosesConnection(self):
