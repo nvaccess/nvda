@@ -1,47 +1,28 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2009-2023 NV Access Limited, Aleksey Sadovoy, James Teh, Joseph Lee, Tuukka Ojala,
+# Copyright (C) 2009-2026 NV Access Limited, Aleksey Sadovoy, James Teh, Joseph Lee, Tuukka Ojala,
 # Bram Duvigneau, Cyrille Bougot
-# This file is covered by the GNU General Public License.
-# See the file COPYING for more details.
+# This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
+# For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
-from datetime import datetime  # noqa: I001
 import re
+from datetime import timedelta
 from typing import (
-	NamedTuple,
-	Optional,
 	TYPE_CHECKING,
+	NamedTuple,
 )
 
-import appModuleHandler
 import api
-from datetime import timedelta
-from logHandler import log
+import appModuleHandler
 import ui
-from utils.localisation import TimeOutputFormat
+from logHandler import log
 from scriptHandler import script
+from utils.localisation import TimeOutputFormat
 
 if TYPE_CHECKING:
 	from inputCore import InputGesture
 	from NVDAObjects import NVDAObject
 
-
-_timeOutputToParsingFormats: dict[TimeOutputFormat, str] = {
-	TimeOutputFormat.SECONDS: r"%S",
-	TimeOutputFormat.MINUTES: r"%M:%S",
-	TimeOutputFormat.HOURS: r"%H:%M:%S",
-	TimeOutputFormat.DAY: r"%dd %H:%M:%S",
-	# Handles D <= 31
-	TimeOutputFormat.DAYS: r"%dd %H:%M:%S",
-}
-
-
-def _getTimeOutputFormat(timeStr: str) -> TimeOutputFormat | None:
-	"""
-	Attempts to find a suitable output format for a
-	D HH:MM:SS, HH:MM:SS, MM:SS or SS -style interval.
-	"""
-	timeStr = timeStr.strip()
-	timestampRe = re.compile(
+_timestampRe = re.compile(
 		r"^"
 		r"(?:(?P<D>[0-9]+)d )?"
 		r"(?:(?P<HH_MM>[0-9]{1,2}):)?"  # if both HH_MM and MM match, the time is HH_MM:MM:SS in HH:MM:SS format
@@ -49,7 +30,14 @@ def _getTimeOutputFormat(timeStr: str) -> TimeOutputFormat | None:
 		r"(?P<SS>[0-9]{1,2})"
 		r"$",
 	)
-	match = timestampRe.match(timeStr)
+
+def _getTimeOutputFormat(timeStr: str) -> TimeOutputFormat | None:
+	"""
+	Attempts to find a suitable output format for a
+	D HH:MM:SS, HH:MM:SS, MM:SS or SS -style interval.
+	"""
+	timeStr = timeStr.strip()
+	match = _timestampRe.match(timeStr)
 	if match is None:
 		return None
 	matchDict = match.groupdict()
@@ -79,25 +67,31 @@ def _parseTimeStrToTimeDelta(timeStr: str) -> timedelta | None:
 	outputFormat = _getTimeOutputFormat(timeStr)
 	if outputFormat is None:
 		return None
-	try:
-		parsedTime = datetime.strptime(  # noqa: DTZ007
-			timeStr,
-			_timeOutputToParsingFormats[outputFormat],
-		)
-	except ValueError:
-		# Note if D > 31, strptime does not recognise that value for d.
-		log.exception(f"Unexpected time format {timeStr}.")
+
+	match = _timestampRe.match(timeStr)
+	if match is None:
 		return None
-	if outputFormat in (TimeOutputFormat.DAY, TimeOutputFormat.DAYS):
-		parsedDay = parsedTime.day
-	else:
-		parsedDay = 0
-	return timedelta(
-		days=parsedDay,
-		hours=parsedTime.hour,
-		minutes=parsedTime.minute,
-		seconds=parsedTime.second,
-	)
+
+	matchDict = match.groupdict()
+	days = int(matchDict["D"]) if matchDict["D"] is not None else 0
+	hours = 0
+	minutes = 0
+	seconds = int(matchDict["SS"])
+
+	if matchDict["D"] is not None:
+		if matchDict["HH_MM"] is None or matchDict["MM"] is None:
+			return None
+		hours = int(matchDict["HH_MM"])
+		minutes = int(matchDict["MM"])
+	elif matchDict["HH_MM"] and matchDict["MM"]:
+		hours = int(matchDict["HH_MM"])
+		minutes = int(matchDict["MM"])
+	elif matchDict["HH_MM"]:
+		minutes = int(matchDict["HH_MM"])
+
+	if days > 31 or hours > 23 or minutes > 59 or seconds > 59:
+		return None
+	return timedelta(days=days, hours=hours, minutes=minutes, seconds=seconds)
 
 
 def _parseTimeStrToOutputFormatted(timeStr: str) -> str | None:
@@ -117,7 +111,7 @@ class _StatusBarTimes(NamedTuple):
 
 
 class AppModule(appModuleHandler.AppModule):
-	_statusBar: Optional["NVDAObject"] = None
+	_statusBar: NVDAObject | None = None
 
 	def event_gainFocus(self, obj, nextHandler):
 		if not self._statusBar:
