@@ -731,19 +731,24 @@ class AddonSession[HostPipeEnd]:
 
 	def _onControlConnectionLost(self) -> None:
 		"""Work out why the control connection closed, and fail the session if core did not close it."""
+		# Whether loss of connection should be ignored due to being expected or unactionable.
+		shouldIgnore = lambda: self._stopClaimed or self._state is SessionState.FAILING or self._state.isFinal
 		print("_onControlConnectionLost: determining reason...")
 		with self._stateChanged:
-			if self._conn is None or self._state.isFinal:
+			if shouldIgnore():
 				# Core closed the connection itself, so the host stopping is expected.
 				print(
 					f"_onControlConnectionLost: expected loss of control connection ({self._state=}, {self._readinessReported=})",
 				)
 				return
 		exitStatus = self._controller.wait(self._exitConfirmGrace)
-		if exitStatus is None:
-			self._fail(ControlConnectionLostFailure(self._exitConfirmGrace))
-		else:
-			self._fail(UnexpectedHostExitFailure(exitStatus))
+		with self._stateChanged:
+			if shouldIgnore():
+				return
+			if exitStatus is None:
+				self._fail(ControlConnectionLostFailure(self._exitConfirmGrace))
+			else:
+				self._fail(UnexpectedHostExitFailure(exitStatus))
 
 	def _startWatchdog(self) -> None:
 		dbg("Creating request queue...")

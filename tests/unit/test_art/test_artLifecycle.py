@@ -676,6 +676,96 @@ class TestRootLookupConnectionLoss(unittest.TestCase):
 		self.assertIsInstance(self.session.failure, ControlConnectionLostFailure)
 
 
+class TestConnectionLossOwnership(unittest.TestCase):
+	"""Connection-loss classification must respect ownership changes during the exit wait."""
+
+	def setUp(self):
+		self.controller = MagicMock(spec_set=("wait",))
+		self.session = AddonSession(self.controller)
+		self.conn = MagicMock(spec_set=("closed",))
+		self.conn.closed = True
+		with self.session._stateChanged:
+			self.session._setState(SessionState.STARTING)
+			self.session._conn = self.conn
+		self.waitEntered = threading.Event()
+		self.releaseWait = threading.Event()
+		self.exitStatus: int | None = None
+		self.controller.wait.side_effect = self.waitForExit
+		self.workerErrors: list[BaseException] = []
+		# These tests exercise the handoff to cleanup without starting another worker.
+		self.stopHost = self.enterContext(patch.object(self.session, "_stopHost"))
+
+	def waitForExit(self, timeout):
+		self.waitEntered.set()
+		if not self.releaseWait.wait(_TIMEOUT):
+			raise AssertionError("Test did not release the exit wait")
+		return self.exitStatus
+
+	def handleConnectionLoss(self):
+		try:
+			self.session._onControlConnectionLost()
+		except BaseException as error:  # noqa: BLE001 -- report worker errors on the test thread.
+			self.workerErrors.append(error)
+
+	def startConnectionLossHandler(self):
+		self.worker = threading.Thread(
+			target=self.handleConnectionLoss,
+			name="test connection loss ownership",
+			daemon=True,
+		)
+		self.worker.start()
+		self.addCleanup(self.releaseAndJoinWorker)
+		self.assertTrue(self.waitEntered.wait(_TIMEOUT), "Connection-loss handler did not wait for exit")
+
+	def releaseAndJoinWorker(self):
+		self.releaseWait.set()
+		assertThreadsStopped(self, self.worker)
+
+	def finishConnectionLossHandler(self):
+		self.releaseAndJoinWorker()
+		self.assertEqual(self.workerErrors, [])
+		self.controller.wait.assert_called_once_with(self.session._exitConfirmGrace)
+
+	def test_cleanupClaimedDuringWaitPreventsFailure(self):
+		with self.session._stateChanged:
+			self.session._setState(SessionState.READY)
+		self.startConnectionLossHandler()
+		with self.session._stateChanged:
+			self.session._setState(SessionState.STOPPING)
+			self.session._stopClaimed = True
+			# Model the interval before the claimed shutdown worker takes the connection.
+			self.assertIs(self.session._conn, self.conn)
+		self.finishConnectionLossHandler()
+		self.assertIs(self.session.state, SessionState.STOPPING)
+		self.assertIsNone(self.session.failure)
+		self.stopHost.assert_not_called()
+
+	def test_pendingStartupStopDoesNotSuppressConnectionLoss(self):
+		with self.session._stateChanged:
+			# Stop is pending while startup finishes; nobody owns cleanup yet.
+			self.session._shutdownTimeout = _SHORT_GRACE
+			self.session._setState(SessionState.STOPPING)
+		self.exitStatus = 7
+		self.startConnectionLossHandler()
+		self.assertFalse(self.session._stopClaimed)
+		self.finishConnectionLossHandler()
+		self.assertIs(self.session.state, SessionState.FAILING)
+		self.assertIsInstance(self.session.failure, UnexpectedHostExitFailure)
+		self.assertEqual(self.session.failure.exitStatus, 7)
+		self.stopHost.assert_called_once_with()
+
+	def test_otherFailureDuringWaitIsPreserved(self):
+		self.startConnectionLossHandler()
+		originalFailure = StartTimeoutFailure(_SHORT_GRACE)
+		self.session._fail(originalFailure, stopHost=False)
+		with patch.object(self.session, "_fail", wraps=self.session._fail) as fail:
+			self.finishConnectionLossHandler()
+			fail.assert_not_called()
+		self.assertIs(self.session.state, SessionState.FAILING)
+		self.assertIs(self.session.failure, originalFailure)
+		self.stopHost.assert_not_called()
+
+
 class TestAddonSessionLaunch(unittest.TestCase):
 	"""Launching a session and waiting for readiness, over the thread-backed controller."""
 
