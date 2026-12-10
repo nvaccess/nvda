@@ -161,6 +161,34 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 			self._pumpPastGrace()
 		self.queueEvent.assert_not_called()
 
+	def test_triesAgainWhenFocusIsUnavailable(self) -> None:
+		"""During a switch, getting the focus can briefly fail."""
+		IAccessibleHandler._noteDroppedFocusWinEvent()
+		self._switch()
+		realFocus = self.realFocus
+		self.realFocus = None
+		self._pumpPastGrace()
+		self.queueEvent.assert_not_called()
+		self.realFocus = realFocus
+		self._pump(0.01)
+		self.queueEvent.assert_called_once_with("gainFocus", self.realFocus)
+
+	def test_honorsUIAFocusSuppression(self) -> None:
+		"""Such as the task switching frame, which the explorer app module ignores focus for."""
+		IAccessibleHandler._noteDroppedFocusWinEvent()
+		self._switch()
+		self.realFocus = SimpleNamespace(shouldAllowUIAFocusEvent=False)
+		self._pumpPastGrace()
+		self.queueEvent.assert_not_called()
+
+	def test_validatesFocusLikeAnAppsFocusEvent(self) -> None:
+		"""Such as dropping IAccessible focus events an object doesn't allow."""
+		IAccessibleHandler._noteDroppedFocusWinEvent()
+		self._switch()
+		with patch.object(IAccessibleHandler, "processFocusNVDAEvent") as processFocusNVDAEvent:
+			self._pumpPastGrace()
+		processFocusNVDAEvent.assert_called_once_with(self.realFocus)
+
 	def test_keepsFocusThatWouldStillBeAccepted(self) -> None:
 		"""Such as a menu, which isn't inside the foreground window."""
 		IAccessibleHandler._noteDroppedFocusWinEvent()

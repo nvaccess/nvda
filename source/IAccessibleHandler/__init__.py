@@ -1217,16 +1217,24 @@ def _recoverDroppedFocus() -> None:
 	if now - _leftBehindSince < LEFT_BEHIND_GRACE:
 		core.requestPump()
 		return
-	_droppedFocusDeadline = _leftBehindSince = 0.0
 	obj = NVDAObjects.NVDAObject.objectWithFocus()
 	# Getting the focus can be slow, and the app may have reported its own focus meanwhile.
-	if not obj or not _isFocusLeftBehind() or obj == eventHandler.lastQueuedFocusObject:
+	if not _isFocusLeftBehind() or obj == eventHandler.lastQueuedFocusObject:
+		_droppedFocusDeadline = _leftBehindSince = 0.0
+		return
+	# During a switch, the focus can briefly be unavailable.
+	if not obj:
+		core.requestPump()
+		return
+	_droppedFocusDeadline = _leftBehindSince = 0.0
+	# As for a focus event from the app, the object can choose to ignore it.
+	if not getattr(obj, "shouldAllowUIAFocusEvent", True):
 		return
 	log.debugWarning(
 		f"A focus winEvent was dropped and NVDA's focus was left behind in foreground window {foregroundWindow} "
 		f"({winUser.getClassName(foregroundWindow)}), moving focus to the real focus",
 	)
-	eventHandler.queueEvent("gainFocus", obj)
+	processFocusNVDAEvent(obj)
 
 
 def terminate():
