@@ -42,6 +42,8 @@ from _art.session.addonSession import (
 	ShutdownOperationFailure,
 	StartFailure,
 	StartTimeoutFailure,
+	StartupOperation,
+	StartupOperationFailure,
 	StopTimeoutFailure,
 	TracebackLocation,
 	UnexpectedHostExitFailure,
@@ -572,7 +574,8 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		with self.assertRaises(HostLaunchError):
 			session.start()
 		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
-		self.assertIsInstance(session.failure, StartFailure)
+		self.assertIsInstance(session.failure, StartupOperationFailure)
+		self.assertIs(session.failure.operation, StartupOperation.START_HOST)
 		self.assertIn(FAILURE_REASON, str(session.failure.error))
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 		controller.terminate.assert_called()
