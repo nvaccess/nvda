@@ -8,10 +8,7 @@
 as well as the associated TextInfo class."""
 
 import time  # noqa: I001
-import typing
-from typing import (  # noqa: UP035
-	Dict,  # noqa: F401
-	Optional,
+from typing import (
 	TYPE_CHECKING,
 )
 import weakref
