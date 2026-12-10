@@ -23,7 +23,7 @@ from contextlib import suppress
 from functools import partial
 from types import SimpleNamespace, TracebackType
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, PropertyMock, patch
 
 import rpyc
 from _art.host import entrypoint
@@ -497,6 +497,183 @@ class TestReadinessSignalReceipt(unittest.TestCase):
 		with self.assertRaises(TypeError):
 			self.service._ready(NotQuiteStr("failure"))
 		self.onReady.assert_not_called()
+
+
+class TestStartupOperationFailures(unittest.TestCase):
+	"""Startup errors retain their operation and cause while cleaning up a thread-backed host."""
+
+	def setUp(self):
+		self.controller = ThreadHostController()
+		self.session = AddonSession(self.controller)
+		self.error = RuntimeError("injected startup error")
+		self.cleanupFinished = threading.Event()
+		self.cleanedConnection = None
+		self.realCleanup = self.session._doCleanup
+		self.enterContext(patch.object(self.session, "_doCleanup", side_effect=self.cleanup))
+		self.stateChanges = self.enterContext(
+			patch.object(self.session, "_setState", wraps=self.session._setState),
+		)
+		addStopSessionToCleanup(self, self.session)
+
+	def cleanup(self, conn):
+		try:
+			self.realCleanup(conn)
+		finally:
+			self.cleanedConnection = conn
+			self.cleanupFinished.set()
+
+	def failThreadStart(self, name: str) -> None:
+		"""Fail only the selected worker, leaving host and cleanup threads functional."""
+		self.failedThreadName = name
+		self.realThreadStart = threading.Thread.start
+		self.enterContext(
+			patch.object(threading.Thread, "start", autospec=True, side_effect=self.startThread),
+		)
+
+	def startThread(self, thread):
+		if thread.name == self.failedThreadName:
+			raise self.error
+		return self.realThreadStart(thread)
+
+	def assertLaunchFailure(self, operation: StartupOperation) -> None:
+		with self.assertRaises(HostLaunchError) as raised:
+			startWithin(self, self.session)
+		self.assertIsInstance(self.session.failure, StartupOperationFailure)
+		self.assertIs(self.session.failure.operation, operation)
+		self.assertIs(raised.exception.failure, self.session.failure)
+		self.assertIs(raised.exception.__cause__, self.error)
+		self.assertEqual(self.session.failure.error.message, str(self.error))
+		self.assertTrue(self.cleanupFinished.wait(_TIMEOUT), "Startup failure did not finish cleanup")
+		self.assertIs(self.session.state, SessionState.FAILED)
+		self.assertIsNone(self.session._conn)
+		if self.cleanedConnection is not None:
+			self.assertTrue(self.cleanedConnection.closed)
+		self.assertNotIn(SessionState.READY, [call.args[0] for call in self.stateChanges.call_args_list])
+		if self.controller.started:
+			self.assertIsNotNone(self.controller.wait(_TIMEOUT))
+
+	def test_operationDescriptions(self):
+		for operation in StartupOperation:
+			with self.subTest(operation=operation.name):
+				self.assertTrue(str(operation).strip())
+
+	def test_launchWorkerStartFailure(self):
+		self.failThreadStart("ART host launch")
+		self.assertLaunchFailure(StartupOperation.START_LAUNCH_WORKER)
+		self.assertFalse(self.controller.started)
+
+	def test_hostStartFailure(self):
+		self.enterContext(patch.object(self.controller, "start", side_effect=self.error))
+		self.assertLaunchFailure(StartupOperation.START_HOST)
+
+	def test_connectionConstructionFailure(self):
+		self.enterContext(patch("_art.session.addonSession.Connection", side_effect=self.error))
+		self.assertLaunchFailure(StartupOperation.CREATE_CONNECTION)
+
+	def test_connectionLoopStartFailure(self):
+		self.failThreadStart("ART connection event loop: ART core control")
+		self.assertLaunchFailure(StartupOperation.START_CONNECTION_LOOP)
+
+	def test_rootLookupWorkerStartFailure(self):
+		self.failThreadStart("ART host root lookup")
+		self.assertLaunchFailure(StartupOperation.START_ROOT_LOOKUP_WORKER)
+
+	def failCoreRootLookup(self, conn):
+		if isinstance(conn._localService, CoreRootService):
+			raise self.error
+		return self.realRemoteService.__get__(conn, type(conn))
+
+	def test_rootLookupFailure(self):
+		self.realRemoteService = Connection.remoteService
+		self.enterContext(patch.object(Connection, "remoteService", new=property(self.failCoreRootLookup)))
+		self.assertLaunchFailure(StartupOperation.FETCH_HOST_ROOT)
+
+	def test_heartbeatWatcherStartFailure(self):
+		self.failThreadStart("ART heartbeat watchdog")
+		self.assertLaunchFailure(StartupOperation.START_HEARTBEAT_MONITOR)
+		self.assertIsNone(self.session._heartbeatWatcher.ident)
+		self.assertIsNone(self.session._heartbeatSender.ident)
+
+	def test_heartbeatSenderStartFailure(self):
+		self.failThreadStart("ART heartbeat sender")
+		self.assertLaunchFailure(StartupOperation.START_HEARTBEAT_MONITOR)
+		assertThreadsStopped(self, self.session._heartbeatWatcher)
+		self.assertIsNone(self.session._heartbeatSender.ident)
+
+
+class TestRootLookupConnectionLoss(unittest.TestCase):
+	"""A failed root lookup on a closed connection waits for connection-loss classification."""
+
+	def setUp(self):
+		self.controller = MagicMock(spec_set=("started", "wait", "poll", "terminate"))
+		self.controller.started = True
+		self.controller.poll.return_value = 0
+		self.conn = MagicMock(spec_set=("closed", "remoteService", "close"))
+		self.conn.closed = True
+		self.error = EOFError("connection closed during root lookup")
+		self.enterContext(
+			patch.object(
+				type(self.conn),
+				"remoteService",
+				new_callable=PropertyMock,
+				create=True,
+				side_effect=self.error,
+			),
+		)
+		self.session = AddonSession(self.controller)
+		with self.session._stateChanged:
+			self.session._setState(SessionState.STARTING)
+			self.session._conn = self.conn
+		self.waitingForClassification = threading.Event()
+		self.waitCalls = 0
+		self.realWait = self.session._waitForStartupStep
+		self.enterContext(patch.object(self.session, "_waitForStartupStep", side_effect=self.waitForStep))
+		self.lookupErrors: list[BaseException] = []
+
+	def waitForStep(self, predicate, deadline):
+		self.waitCalls += 1
+		if self.waitCalls == 2:
+			# The first wait receives the lookup exception; the second must await classification.
+			self.waitingForClassification.set()
+		return self.realWait(predicate, deadline)
+
+	def fetchRoot(self):
+		try:
+			self.session._fetchHostRoot(time.monotonic() + _TIMEOUT)
+		except BaseException as error:  # noqa: BLE001 -- report worker errors in the test thread.
+			self.lookupErrors.append(error)
+
+	def classifyConnectionLoss(self):
+		worker = threading.Thread(target=self.fetchRoot, name="test root lookup connection loss", daemon=True)
+		worker.start()
+		try:
+			self.assertTrue(
+				self.waitingForClassification.wait(_TIMEOUT),
+				"Lookup did not await classification",
+			)
+			with self.session._stateChanged:
+				self.assertIsNone(self.session.failure)
+				self.assertIs(self.session.state, SessionState.STARTING)
+			self.session._onControlConnectionLost()
+		finally:
+			assertThreadsStopped(self, worker)
+		self.assertEqual(len(self.lookupErrors), 1)
+		self.assertIsInstance(self.lookupErrors[0], HostLaunchError)
+		self.assertIs(self.lookupErrors[0].failure, self.session.failure)
+		self.assertIs(self.lookupErrors[0].__cause__, self.error)
+		self.assertTrue(waitForState(self.session, SessionState.FAILED))
+		self.controller.terminate.assert_called_once_with()
+
+	def test_hostExitTakesPrecedenceOverLookupFailure(self):
+		self.controller.wait.return_value = 7
+		self.classifyConnectionLoss()
+		self.assertIsInstance(self.session.failure, UnexpectedHostExitFailure)
+		self.assertEqual(self.session.failure.exitStatus, 7)
+
+	def test_unconfirmedExitTakesPrecedenceOverLookupFailure(self):
+		self.controller.wait.return_value = None
+		self.classifyConnectionLoss()
+		self.assertIsInstance(self.session.failure, ControlConnectionLostFailure)
 
 
 class TestAddonSessionLaunch(unittest.TestCase):
