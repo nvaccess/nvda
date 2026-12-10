@@ -1,13 +1,18 @@
 # A part of NonVisual Desktop Access (NVDA)
-# This file is covered by the GNU General Public License.
-# See the file COPYING for more details.
-# Copyright (C) 2017-2021 NV Access Limited, Joseph lee, Leonard de Ruijter, Łukasz Golonka
-
+# Copyright (C) 2017-2026 NV Access Limited
+# This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
+# For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 """Unit tests for the extensionPoints module."""
 
 import unittest  # noqa: I001
 import extensionPoints
 from functools import partial
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+
+	class _TypeOnlyValue:
+		pass
 
 
 class ExampleClass:
@@ -17,6 +22,10 @@ class ExampleClass:
 
 def exampleFunc():
 	return 3.14
+
+
+def annotatedFunc(value: _TypeOnlyValue):
+	return value
 
 
 class TestBoundMethodWeakref(unittest.TestCase):
@@ -356,6 +365,13 @@ class TestCallWithSupportedKwargs(unittest.TestCase):
 		self.assertEqual(calledKwargsAB, expected)
 		self.assertEqual(calledKwargsBA, expected)
 
+	def test_handlerWithTypeOnlyAnnotation(self):
+		value = object()
+
+		actual = extensionPoints.callWithSupportedKwargs(annotatedFunc, value=value)
+
+		self.assertIs(actual, value)
+
 
 class TestHandlerRegistrar(unittest.TestCase):
 	def setUp(self):
@@ -369,6 +385,13 @@ class TestHandlerRegistrar(unittest.TestCase):
 		self.reg.register(exampleFunc)
 		actual = list(self.reg.handlers)
 		self.assertEqual(actual, [exampleFunc])
+
+	def test_registerFuncWithTypeOnlyAnnotation(self):
+		self.reg.register(annotatedFunc)
+
+		actual = list(self.reg.handlers)
+
+		self.assertEqual(actual, [annotatedFunc])
 
 	def test_registerInstanceMethod(self):
 		inst = ExampleClass()

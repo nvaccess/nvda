@@ -1,24 +1,24 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2017-2025 NV Access Limited, Leonard de Ruijter
-# This file is covered by the GNU General Public License.
-# See the file COPYING for more details.
+# Copyright (C) 2017-2026 NV Access Limited, Leonard de Ruijter
+# This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
+# For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 """Utilities used withing the extension points framework. Generally it is expected that the class in __init__.py are
 used, however for more advanced requirements these utilities can be used directly.
 """
 
-import weakref  # noqa: I001
 import inspect
+import weakref
+from annotationlib import Format
+from collections import OrderedDict
+from collections.abc import Callable, Generator
 from typing import (
 	Generic,
 	TypeVar,
 	Union,
 )
-from collections import OrderedDict
-from collections.abc import Callable, Generator
 
 import NVDAState
-
 from logHandler import log
 
 HandlerT = TypeVar("HandlerT", bound=Callable)
@@ -116,7 +116,7 @@ class HandlerRegistrar(Generic[HandlerT]):  # noqa: UP046
 		This is especially relevant when using lambdas.
 		"""
 		if inspect.isfunction(handler):
-			sig = inspect.signature(handler)
+			sig = inspect.signature(handler, annotation_format=Format.STRING)
 			if sig.parameters and list(sig.parameters)[0] == "self":  # noqa: RUF015
 				raise TypeError("Registering unbound instance methods not supported.")
 		if self._deprecationMessage:
@@ -210,7 +210,7 @@ def callWithSupportedKwargs(func, *args, **kwargs):
 			- the number of positional arguments given can not be received by C{func}.
 			- parameters required (parameters declared with no default value) by C{func} are not supplied.
 	"""
-	sig = inspect.signature(func)
+	sig = inspect.signature(func, annotation_format=Format.STRING)
 
 	if inspect.isfunction(func) and sig.parameters and list(sig.parameters)[0] == "self":  # noqa: RUF015
 		raise TypeError("Unbound instance methods are not handled.")
