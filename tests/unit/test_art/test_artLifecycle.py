@@ -1054,6 +1054,66 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertTrue(failure.error.traceback)
 		self.controller.wait.assert_not_called()
 
+	def test_lateCooperativeResultDoesNotPublishAfterFailure(self):
+		"""A cooperative worker finishing after failure leaves the original outcome untouched."""
+		waitEntered = threading.Event()
+		releaseWait = threading.Event()
+		result: list[ShutdownOperationFailure | int | None] = []
+		workerErrors: list[BaseException] = []
+		hostRoot = SimpleNamespace(shutdown=MagicMock())
+		originalFailure = StopTimeoutFailure(_SHORT_GRACE)
+
+		def waitForExit(timeout):
+			waitEntered.set()
+			if not releaseWait.wait(_TIMEOUT):
+				raise AssertionError("Test did not release the cooperative worker")
+			return 0
+
+		def cooperativeShutdown():
+			try:
+				self.session._doCooperativeShutdown(
+					hostRoot,
+					self.conn,
+					time.monotonic() + _TIMEOUT,
+					result,
+				)
+			except BaseException as error:  # noqa: BLE001 -- surface errors from the test worker.
+				workerErrors.append(error)
+
+		self.controller.wait.side_effect = waitForExit
+		worker = threading.Thread(
+			target=cooperativeShutdown,
+			name="test late cooperative result",
+			daemon=True,
+		)
+		with patch("_art.session.addonSession.rpyc.async_", return_value=MagicMock()):
+			worker.start()
+			try:
+				self.assertTrue(
+					waitEntered.wait(_TIMEOUT),
+					"Cooperative worker did not reach controller.wait",
+				)
+				self.session._fail(originalFailure, stopHost=False)
+				self.assertIs(self.session.state, SessionState.FAILING)
+				# Observe only notifications from the late completion, not the failure transition.
+				with patch.object(
+					self.session._stateChanged,
+					"notify_all",
+					wraps=self.session._stateChanged.notify_all,
+				) as notify:
+					releaseWait.set()
+					assertThreadsStopped(self, worker)
+					notify.assert_not_called()
+			finally:
+				releaseWait.set()
+				assertThreadsStopped(self, worker)
+
+		self.assertEqual(workerErrors, [])
+		self.assertEqual(result, [])
+		self.assertIs(self.session.failure, originalFailure)
+		self.assertIs(self.session.state, SessionState.FAILING)
+		self.controller.wait.assert_called_once()
+
 	def test_terminationFailureStillClosesConnection(self):
 		"""Failed termination releases callers without claiming that the host has exited."""
 		self.controller.terminate.side_effect = OSError("termination failed")
