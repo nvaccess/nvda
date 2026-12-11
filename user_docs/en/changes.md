@@ -106,7 +106,7 @@ It is not called for speech-only profile switches. (#21162, @cary-rowen)
 These are breaking API changes.
 Please open a GitHub issue if your add-on has an issue with updating to the new API.
 
-* Python has been updated to 3.15.2. (#21239)
+* Python has been updated to 3.15.3. (#21291)
   * `winBindings.advapi32.RegDeleteTree` has been removed in favour of the built-in `winreg.DeleteTree`.
 * APIs that wxWidgets deprecated in version 3.0 are no longer available.
 Refer to the [wxPython changelog](https://github.com/wxWidgets/Phoenix/blob/wxPython-4.3.1/CHANGES.rst) for details. (#20700, @LeonarddeR)
