@@ -10,7 +10,7 @@ from typing import cast
 import unittest
 from unittest.mock import Mock
 
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 from comtypes.hresult import E_NOTIMPL
 
 import IAccessibleHandler  # noqa: F401  # Break the NVDAObjects.IAccessible circular import.

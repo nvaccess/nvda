@@ -9,7 +9,7 @@ Implements the magnifier global class and its basic functionalities.
 """
 
 from collections.abc import Callable  # noqa: I001
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 from logHandler import log
 from NVDAState import _TrackNVDAInitialization
 import wx
@@ -212,7 +212,7 @@ class Magnifier:
 		self._isActive = True
 		try:
 			self.currentCoordinates = self._focusManager.getCurrentFocusCoordinates()
-		except (COMError, LookupError, OSError, RuntimeError):
+		except COMError, LookupError, OSError, RuntimeError:
 			# Tracking reads UIA and COM; its failure must not prevent the magnifier from starting.
 			log.warning(
 				"Magnifier could not determine what to track; starting at the screen centre",
@@ -241,7 +241,7 @@ class Magnifier:
 			self._doUpdate()
 			self._consecutiveErrors = 0
 			self._recoveryAttempts = 0
-		except (OSError, COMError):
+		except OSError, COMError:
 			self._consecutiveErrors += 1
 			if self._consecutiveErrors >= self._MAX_CONSECUTIVE_ERRORS:
 				log.error(  # noqa: G201
