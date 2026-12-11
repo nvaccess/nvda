@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: nvda\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-16 07:04+0000\n"
-"PO-Revision-Date: 2026-11-23 00:15\n"
+"POT-Creation-Date: 2026-11-27 09:07+0000\n"
+"PO-Revision-Date: 2026-11-30 00:16\n"
 "Last-Translator: \n"
 "Language-Team: Korean\n"
 "Language: ko_KR\n"
@@ -1680,17 +1680,17 @@ msgid "gesture map File Error"
 msgstr "제스쳐 맵 파일 오류"
 
 #. Translators: This is spoken when NVDA is starting.
-#: core.py:813
+#: core.py:808
 msgid "Loading NVDA. Please wait..."
 msgstr "NVDA 실행 준비 중, 잠시만 기다려 주십시요."
 
 #. Translators: This is shown on a braille display (if one is connected) when NVDA starts with the screen curtain enabled.
-#: core.py:964
+#: core.py:959
 msgid "NVDA started with screen curtain enabled"
 msgstr "화면 커튼이 활성화 상태로 NVDA가 시작됨"
 
 #. Translators: This is shown on a braille display (if one is connected) when NVDA starts.
-#: core.py:967
+#: core.py:962
 msgid "NVDA started"
 msgstr "NVDA 시작"
 
@@ -4562,47 +4562,47 @@ msgstr "기타"
 #. if the default key causes problems for the normal locale keyboard layout.
 #. The key must be formatted as described in this article:
 #. http://msdn.microsoft.com/en-us/library/3zb1shc6%28v=vs.84%29.aspx
-#: installer.py:501
+#: installer.py:500
 msgid "CTRL+ALT+N"
 msgstr "컨트롤+알트+N"
 
 #. Translators: A label for a shortcut in start menu and a menu entry in NVDA menu (to go to NVDA website).
-#: installer.py:524
+#: installer.py:523
 msgid "NVDA web site"
 msgstr "NVDA 웹 사이트 (&N)"
 
 #. Translators: A label for a shortcut item in start menu to uninstall NVDA from the computer.
-#: installer.py:533
+#: installer.py:532
 msgid "Uninstall NVDA"
 msgstr "NVDA 삭제"
 
 #. Translators: A label for a shortcut item in start menu to open current user's NVDA configuration directory.
-#: installer.py:543
+#: installer.py:542
 msgid "Explore NVDA user configuration directory"
 msgstr "NVDA 사용자 환경 폴더 탐색"
 
 #. Translators: The label of the NVDA Documentation menu in the Start Menu.
-#: installer.py:554
+#: installer.py:553
 msgid "Documentation"
 msgstr "설명서"
 
 #. Translators: The label of the Start Menu item to open the Commands Quick Reference document.
-#: installer.py:557
+#: installer.py:556
 msgid "Commands Quick Reference"
 msgstr "간편 단축키 참고서"
 
 #. Translators: A label for a shortcut in start menu to open NVDA user guide.
-#: installer.py:566
+#: installer.py:565
 msgid "User Guide"
 msgstr "사용 설명서 (&U)"
 
 #. Translators: A label for a shortcut in start menu to open NVDA what's new.
-#: installer.py:575
+#: installer.py:574
 msgid "What's new"
 msgstr "NVDA 변경 이력 (&N)"
 
 #. Translators: A file extension label for NVDA add-on package.
-#: installer.py:717
+#: installer.py:716
 msgid "NVDA add-on package"
 msgstr "NVDA 추가기능 페키지"
 
@@ -6951,13 +6951,13 @@ msgstr "후원 마침 (&D)"
 
 #. Translators: Message shown to users when attempting to update NVDA
 #. on a computer which is being remotely controlled via NVDA Remote Access
-#: updateCheck.py:1010 gui\installerGui.py:709
+#: updateCheck.py:1009 gui\installerGui.py:709
 msgid "Updating NVDA when connected to NVDA Remote Access as the controlled computer is not recommended. "
 msgstr "제어 받는 컴퓨터를 원격제어로 연결했을 때 NVDA를 업데이트하는 것은 권장되지 않습니다. "
 
 #. Translators: Message shown to users when attempting to update NVDA from an installed copy
 #. on a computer which is being remotely controlled via NVDA Remote Access.
-#: updateCheck.py:1015
+#: updateCheck.py:1014
 msgid "The currently active connection may not be continued during or after the update. Even if the connection is continued, you will be unable to respond to User Account Control (UAC) prompts from the controlling computer. You should only proceed if you have physical access to the controlled computer.\n\n"
 "Are you sure you want to continue?"
 msgstr "업데이트 하는 도중, 혹은 업데이트 후, 현재 활성회된 원격제어 연결이 지속되지 않을 수 있습니다. 만약 연결이 지속되더라도 사용자 계정 컨트롤(UAC) 프롬프트 응답을 제어중인 컴퓨터에서 받을 수 없을 것입니다. 물리적으로 컴퓨터를 조작할 수 있는 경우만 진행해야 합니다.\n\n"
@@ -6970,7 +6970,7 @@ msgstr "업데이트 하는 도중, 혹은 업데이트 후, 현재 활성회된
 #. Translators: Title of the warning dialog shown when enabling a risky logging level.
 #. Translators: The title of a dialog.
 #. Translators: Title of warning dialog
-#: updateCheck.py:1021 gui\_SetURLDialog.py:113 gui\configProfiles.py:539
+#: updateCheck.py:1020 gui\_SetURLDialog.py:113 gui\configProfiles.py:539
 #: gui\installerGui.py:568 gui\installerGui.py:726 gui\settingsDialogs.py:2013
 #: gui\settingsDialogs.py:6456 screenCurtain\_screenCurtain.py:70
 #: _remoteClient\dialogs.py:291
@@ -20638,78 +20638,78 @@ msgid "Magnifier enabled"
 msgstr "돋보기 켬"
 
 #. Translators: Message announced when changing the color filter with {filter} being the new color filter.
-#: _magnifier\commands.py:194
+#: _magnifier\commands.py:191
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Color filter {filter}"
 msgstr "색상 필터 {filter}"
 
 #. Translators: Message announced when changing the magnifier view with {view} being the new magnifier view.
-#: _magnifier\commands.py:218
+#: _magnifier\commands.py:215
 #, python-brace-format
 msgctxt "magnifier"
 msgid "{view} view"
 msgstr "돋보기 모드 {view}"
 
 #. Translators: Message announced when toggling a follow setting with {setting} being the name of the setting and {state} being either "enabled" or "disabled".
-#: _magnifier\commands.py:241
+#: _magnifier\commands.py:238
 #, python-brace-format
 msgctxt "magnifier"
 msgid "{setting} {state}"
 msgstr "{setting} {state}"
 
 #. Translators: State of the follow setting being toggled enabled.
-#: _magnifier\commands.py:247
+#: _magnifier\commands.py:244
 msgctxt "magnifier"
 msgid "enabled"
 msgstr "활성화"
 
 #. Translators: State of the follow setting being toggled disabled.
-#: _magnifier\commands.py:253
+#: _magnifier\commands.py:250
 msgctxt "magnifier"
 msgid "disabled"
 msgstr "비활성화"
 
 #. Translators: State of all follow settings being toggled disabled.
-#: _magnifier\commands.py:271
+#: _magnifier\commands.py:268
 msgctxt "magnifier"
 msgid "All tracking settings disabled"
 msgstr "모든 추적 설정 끔"
 
 #. Translators: State of all follow settings being restored.
-#: _magnifier\commands.py:277
+#: _magnifier\commands.py:274
 msgctxt "magnifier"
 msgid "Tracking settings restored"
 msgstr "추적 설정 복구됨"
 
 #. Translators: Message announced when changing the tracking mode with {mode} being the new tracking mode.
-#: _magnifier\commands.py:305
+#: _magnifier\commands.py:302
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Tracking mode {mode}"
 msgstr "추적 모드 {mode}"
 
 #. Translators: Message announced when trying to show temporary overview of the screen while it's already active.
-#: _magnifier\commands.py:331
+#: _magnifier\commands.py:328
 msgctxt "magnifier"
 msgid "The screen overview is already active"
 msgstr "화면 개요 기능이 이미 활성화됨"
 
 #. Translators: Message announced when overview of the entire screen is being showed.
-#: _magnifier\commands.py:342
+#: _magnifier\commands.py:339
 msgctxt "magnifier"
 msgid "Showing entire screen"
 msgstr "전체 화면 표시중"
 
 #. Translators: Message announced when the magnifier is not active.
-#: _magnifier\commands.py:366
+#: _magnifier\commands.py:363
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Cannot {action} when Magnifier is not active."
 msgstr "돋보기가 활성화되어 있지 않을 때는 {action} 작업을 할 수 없습니다."
 
 #. Translators: Message announced when the magnifier is not full-screen.
-#: _magnifier\commands.py:391
+#: _magnifier\commands.py:388
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Cannot {action} when Magnifier is not full-screen."
@@ -20729,7 +20729,7 @@ msgid "Cannot start magnifier. Another magnifier application may already be runn
 msgstr "돋보기를 시작할 수 없습니다. 다른 돋보기 응용 프로그램이 이미 실행 중일 수 있습니다."
 
 #. Translators: Message announced when the magnifier stops due to an unrecoverable error.
-#: _magnifier\fullscreenMagnifier.py:245
+#: _magnifier\fullscreenMagnifier.py:249
 msgctxt "magnifier"
 msgid "Magnifier stopped due to an error. Please restart it."
 msgstr "오류로 인해 돋보기가 중지되었습니다. 다시 시작하십시오."
