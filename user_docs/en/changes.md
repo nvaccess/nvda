@@ -18,6 +18,8 @@ Currently this setting is only supported in Microsoft Word. (#20922, @burrm)
 * While installing or updating NVDA, the progress dialog now reports the actual progress, the current step and the estimated remaining time, following the progress bar output settings. (#2313, @LeonarddeR)
 * The "Maximum number of characters on one line" browse mode setting can now be set from 0 to 1000 characters, instead of 10 to 250. (#20478, @think-tank0)
   * Setting it to 0 means lines are no longer split by length.
+* When finding next or previous text in browse mode (`NVDA+f3` or `NVDA+shift+f3`), NVDA now announces that the text was not found via speech and braille rather than displaying an error dialog.
+The dialog is still shown when using the Find dialog (`NVDA+control+f`). (#7422, @CyrilleB79)
 
 ### Bug Fixes
 

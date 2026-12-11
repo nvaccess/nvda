@@ -1,6 +1,6 @@
 # A part of NonVisual Desktop Access (NVDA)
 # Copyright (C) 2006-2026 NV Access Limited, Joseph Lee, Derek Riemer, Davy Kager, Rob Meredith,
-# Marlon Brandão de Sousa, Leonard de Ruijter
+# Marlon Brandão de Sousa, Leonard de Ruijter, Cyrille Bougot
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
@@ -294,7 +294,14 @@ class CursorManager(documentBase.TextContainerObject, baseObject.ScriptableObjec
 			speech.speakSelectionChange(oldInfo, selection)
 		self.selection = selection
 
-	def doFindText(self, text, reverse=False, caseSensitive=False, willSayAllResume=False):
+	def doFindText(
+		self,
+		text: str,
+		reverse: bool = False,
+		caseSensitive: bool = False,
+		willSayAllResume: bool = False,
+		shouldUseNotFoundDialog: bool = True,
+	) -> None:
 		if not text:
 			return
 		info = self.makeTextInfo(textInfos.POSITION_CARET)
@@ -306,16 +313,26 @@ class CursorManager(documentBase.TextContainerObject, baseObject.ScriptableObjec
 			if not willSayAllResume:
 				speech.speakTextInfo(info, reason=controlTypes.OutputReason.CARET)
 		else:
-			wx.CallAfter(
-				gui.messageBox,
-				# Translators: message displayed to the user when
-				# searching text and no text is found.
-				_('text "%s" not found') % text,
-				# Translators: message dialog title displayed to the user when
-				# searching text and no text is found.
-				_("0 matches"),
-				wx.OK | wx.ICON_INFORMATION,
-			)
+			if shouldUseNotFoundDialog:
+				wx.CallAfter(
+					gui.messageBox,
+					# Translators: message displayed to the user when
+					# searching text and no text is found.
+					_('text "%s" not found') % text,
+					# Translators: message dialog title displayed to the user when
+					# searching text and no text is found.
+					_("0 matches"),
+					wx.OK | wx.ICON_INFORMATION,
+				)
+			else:
+				if reverse:
+					# Translators: message displayed to the user when searching previous text occurrence and no text is
+					# found.
+					msg = _("No previous occurrence")
+				else:
+					# Translators: message displayed to the user when searching next text occurrence and no text is found.
+					msg = _("No next occurrence")
+				ui.message(msg)
 		CursorManager._lastFindText = text
 		CursorManager._lastCaseSensitivity = caseSensitive
 		if config.conf["virtualBuffers"]["findHistory"]:
@@ -365,6 +382,7 @@ class CursorManager(documentBase.TextContainerObject, baseObject.ScriptableObjec
 			self._lastFindText,
 			caseSensitive=self._lastCaseSensitivity,
 			willSayAllResume=willSayAllResume(gesture),
+			shouldUseNotFoundDialog=False,
 		)
 
 	@script(
@@ -384,6 +402,7 @@ class CursorManager(documentBase.TextContainerObject, baseObject.ScriptableObjec
 			reverse=True,
 			caseSensitive=self._lastCaseSensitivity,
 			willSayAllResume=willSayAllResume(gesture),
+			shouldUseNotFoundDialog=False,
 		)
 
 	def script_moveByPage_back(self, gesture):
