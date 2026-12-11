@@ -32,7 +32,7 @@ from ctypes import (
 	create_unicode_buffer,
 )
 from ctypes.wintypes import HANDLE
-from comtypes import IUnknown, IServiceProvider, COMError
+from comtypes import IUnknown, IServiceProvider, COMError  # pyright: ignore[reportPrivateImportUsage]
 import comtypes.client
 import winBindings.kernel32
 import winBindings.ole32
@@ -270,7 +270,7 @@ def getStatesSetFromIAccessible2States(IAccessible2States: int) -> set[State]:
 	)
 
 
-def getStatesSetFromIAccessibleAttrs(attrs: "textInfos.ControlField") -> set[State]:
+def getStatesSetFromIAccessibleAttrs(attrs: textInfos.ControlField) -> set[State]:
 	# States are serialized (in XML) with an attribute per state.
 	# The value for the state is used in the attribute name.
 	# The attribute value is always 1.
@@ -283,7 +283,7 @@ def getStatesSetFromIAccessibleAttrs(attrs: "textInfos.ControlField") -> set[Sta
 	)
 
 
-def getStatesSetFromIAccessible2Attrs(attrs: "textInfos.ControlField") -> set[State]:
+def getStatesSetFromIAccessible2Attrs(attrs: textInfos.ControlField) -> set[State]:
 	# States are serialized (in XML) with an attribute per state.
 	# The value for the state is used in the attribute name.
 	# The attribute value is always 1.
@@ -382,7 +382,7 @@ def accessibleChildren(ia, startIndex, numChildren):
 	# new profiles dialogs
 	try:
 		rawChildren = oleacc.AccessibleChildren(ia, startIndex, numChildren)
-	except (OSError, COMError):
+	except OSError, COMError:
 		log.debugWarning("AccessibleChildren failed", exc_info=True)
 		return []
 	children = []
@@ -392,8 +392,8 @@ def accessibleChildren(ia, startIndex, numChildren):
 			# Filtering these out here makes life easier for the caller.
 			continue
 		elif (
-			isinstance(child, comtypes.client.lazybind.Dispatch)  # noqa: SIM101
-			or isinstance(child, comtypes.client.dynamic._Dispatch)
+			isinstance(child, comtypes.client.lazybind.Dispatch)  # noqa: SIM101  # pyright: ignore[reportPrivateImportUsage]
+			or isinstance(child, comtypes.client.dynamic._Dispatch)  # pyright: ignore[reportPrivateImportUsage]
 			or isinstance(child, IUnknown)
 		):
 			child = (normalizeIAccessible(child), 0)
@@ -407,8 +407,8 @@ def accFocus(ia):
 	try:
 		res = ia.accFocus
 		if (
-			isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101
-			or isinstance(res, comtypes.client.dynamic._Dispatch)
+			isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101  # pyright: ignore[reportPrivateImportUsage]
+			or isinstance(res, comtypes.client.dynamic._Dispatch)  # pyright: ignore[reportPrivateImportUsage]
 			or isinstance(res, IUnknown)
 		):
 			new_ia = normalizeIAccessible(res)
@@ -443,8 +443,8 @@ def accHitTest(ia, x, y):
 	except COMError:
 		return None
 	if (
-		isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101
-		or isinstance(res, comtypes.client.dynamic._Dispatch)
+		isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101  # pyright: ignore[reportPrivateImportUsage]
+		or isinstance(res, comtypes.client.dynamic._Dispatch)  # pyright: ignore[reportPrivateImportUsage]
 		or isinstance(res, IUnknown)
 	):
 		return accHitTest(normalizeIAccessible(res), x, y), 0
@@ -459,8 +459,8 @@ def accChild(ia, child):
 		if not res:
 			return (ia, child)
 		elif (
-			isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101
-			or isinstance(res, comtypes.client.dynamic._Dispatch)
+			isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101  # pyright: ignore[reportPrivateImportUsage]
+			or isinstance(res, comtypes.client.dynamic._Dispatch)  # pyright: ignore[reportPrivateImportUsage]
 			or isinstance(res, IUnknown)
 		):
 			return normalizeIAccessible(res), 0
@@ -474,8 +474,8 @@ def accParent(ia, child):
 		if not child:
 			res = ia.accParent
 			if (
-				isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101
-				or isinstance(res, comtypes.client.dynamic._Dispatch)
+				isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101  # pyright: ignore[reportPrivateImportUsage]
+				or isinstance(res, comtypes.client.dynamic._Dispatch)  # pyright: ignore[reportPrivateImportUsage]
 				or isinstance(res, IUnknown)
 			):
 				new_ia = normalizeIAccessible(res)
@@ -505,8 +505,8 @@ def accNavigate(pacc, childID, direction):
 			pacc = parentRes[0]
 		return pacc, res
 	elif (
-		isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101
-		or isinstance(res, comtypes.client.dynamic._Dispatch)
+		isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101  # pyright: ignore[reportPrivateImportUsage]
+		or isinstance(res, comtypes.client.dynamic._Dispatch)  # pyright: ignore[reportPrivateImportUsage]
 		or isinstance(res, IUnknown)
 	):
 		return normalizeIAccessible(res, 0), 0

@@ -148,7 +148,7 @@ class AutoSettings(AutoPropertyObject):
 		clsOrInst: Any,
 		settings: SupportedSettingType,
 		*,
-		conf: "config.AggregatedSection | None" = None,
+		conf: config.AggregatedSection | None = None,
 	) -> None:
 		"""Save setting values from matching attributes to the configuration.
 

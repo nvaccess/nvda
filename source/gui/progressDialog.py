@@ -56,7 +56,7 @@ class _DeterminateProgressDialog(_ProgressDialog):
 	through ``nvdaControllerInternal_progressNotify``.
 	"""
 
-	_remoteProgressReceiver: "tuple[_DeterminateProgressDialog, type[ProgressStep]] | None" = None
+	_remoteProgressReceiver: tuple[_DeterminateProgressDialog, type[ProgressStep]] | None = None
 	"""The dialog that receives progress from another process, with the enum of the steps that process reports."""
 
 	def __init__(self, parent: wx.Window, title: str, message: str):

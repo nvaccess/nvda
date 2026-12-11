@@ -14,8 +14,6 @@ Used to:
 - ensure object navigation cannot occur outside of the lockscreen
 """
 
-from __future__ import annotations
-
 import ctypes
 import enum
 from collections.abc import Generator
@@ -181,7 +179,7 @@ def _isWindowsLocked_checkViaSessionQuery() -> bool:
 		return False
 	try:
 		sessionQueryLockState = _getSessionLockedValue()
-	except (OSError, RuntimeError, ValueError, TypeError, ctypes.ArgumentError):
+	except OSError, RuntimeError, ValueError, TypeError, ctypes.ArgumentError:
 		_logSessionQueryFailureOnce("Failure querying session locked state", excInfo=True)
 		return False
 	if sessionQueryLockState == WTS_LockState.WTS_SESSIONSTATE_UNKNOWN:

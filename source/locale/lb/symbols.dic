@@ -27,328 +27,328 @@ symbols:
 
 # Complex symbols
 . sentence ending	Punkt	all	always
-! sentence ending	Ausrufezeechen	all	always
-? sentence ending	Frozeechen	all	always
+! sentence ending	Ausruffzeechen	all	always
+? sentence ending	Fragezeechen	all	always
 ; phrase ending	Stréchpunkt	most	always
 : phrase ending	Doppelpunkt	most	always
-Füllzeichen .	Gepunkten Linn	all	always
+Füllzeichen .	gepunktelt Linn	all	always
 ' im Wort	Apostroph	all	norep
 Negative Ziffer	Minus	none	norep
-- im Wort	Bindestrëch	all	norep
-... sentence ending	Ellips	all	always
-… sentence ending	Ellips	all	always
+- im Wort	Bindestréch	all	norep
+... sentence ending	dräi Punkten	all	always
+… sentence ending	dräi Punkten	all	always
 Datumstrennzeichen	Punkt	none	norep
-Dezimaltrennzeichen		none	always
-Tausendertrennzeichen		none	always
-\t	Tab	char
-\0	Eidel	char	# null
+Dezimaltrennzeichen	Komma	none	always
+Tausendertrennzeichen	Punkt	none	always
+\t	Tabulator	char
+\0	Nullzeechen	char	# null
 \n	Zeilenëmbroch	char
 \f	Säitenëmbroch	none
 \r	Nei Zeil	char
- 	Leerzeechen	char
- 	Geschütztes Leerzeichen	char
-!	Ausrufezeechen	all
-！	Breet Ausrufezeechen	all
-"	Anführungszeichen	most
-\#	Zuelzeechen	some
+ 	Espace	char
+ 	ontrennbaren Espace	char
+!	Ausruffzeechen	all
+！	breet Ausruffzeechen	all
+"	Guillemet	most
+\#	Nummerenzeechen	some
 $	Dollar	all	norep
 £	Pond	all	norep
 €	Euro	all	norep
 ¢	Cent	all	norep
 ¥	Yen	all	norep
 ₹	Rupie	some	norep
-ƒ	Gulden	all	norep
-¤	Währungszeichen	all	norep
+ƒ	Guldenzeechen	all	norep
+¤	Wärungszeechen	all	norep
 %	Prozent	some
-‰	Permille	some
+‰	Promillzeechen	some
 &	an	some	always
 '	Apostroph	all
-(	klammer op	most	always
-)	klammer zou	most	always
-*	Stär	some
+(	Klammer op	most	always
+)	Klammer zou	most	always
+*	Asterisk	some
 ,	Komma	all	always
-、	ideografescht Komma	all	always
-،	Arabesche Komma	all	always
--	Strich	most	always
+、	ideographesche Komma	all	always
+،	arabesche Komma	all	always
+-	Bindestréch	most	always
 .	Punkt	some
-．	Breet Sazpunkt	some
-/	slash	some
+．	breede Punkt	some
+/	Slash	some
 :	Doppelpunkt	most	norep
-：	Breete Doppelpunkt	most	norep
+：	breeden Doppelpunkt	most	norep
 ;	Stréchpunkt	most
-؛	Arabesche Semikolon	most
-；	Breet Semikolon	most
-?	Frozeechen	all
-؟	Arabescht Frozeechen	all
-？	Breet Frozeechen	all
-@	ät	some
-[	Eckeg Klammer lénks	most
-]	Eckeg Klammer riets	most
-\\	Bäcksläsch	most
-^	Daach	most
-_	Ënnersträichen	most
-`	Gravis	most
-{	Spann lénks	most
-}	Spann riets	most
-|	Vertikal Balken	most
-¦	Gebrachenen Strich	most
+؛	arabesche Stréchpunkt	most
+；	breede Stréchpunkt	most
+?	Fragezeechen	all
+؟	arabescht Fragezeechen	all
+？	breet Fragezeechen	all
+@	At-Zeechen	some
+[	eckeg Klammer op	most
+]	eckeg Klammer zou	most
+\\	Backslash	most
+^	Hittchen	most
+_	Ënnerstréch	most
+`	Accent grave	most
+{	geschwonge Klammer op	most
+}	geschwonge Klammer zou	most
+|	vertikale Stréch	most
+¦	ënnerbrachene vertikale Stréch	most
 ~	Tilde	most
-¡	Invertéiert Ausrufezeechen	some
-¿	Invertéiert Frozeechen	some
-·	Zentrum	most
-‚	Einfaches Anführungszeichen unten	most
-„	Typografisches Anführungszeichen links	most
-′	prim	some
-″	duebel Primzuel	some
-‴	dräifach Primzuel	some
-‐	digital Bindestrëch	most	always
-⁗	Véierstréch	some
-•	Aufzählungszeichen	some
-…	Punkt Punkt Punkt	all	always
-...	Punkt Punkt Punkt	all	always
-“	Anführungszeichen links	most
-”	Anführungszeichen rechts	most
-‘	Apostroph lénks	most
-’	Apostroph riets	most
-–	Bindestrëch	most	always
-—	Bindestrëch	most	always
-­	Silbentrennung	most	always
-⁃	Bindestrich-Aufzählungszeichen	none
-●	Krees	most
-○	Weisser Kreis	most
-¨	Trema	most
+¡	ëmgedréint Ausruffzeechen	some
+¿	ëmgedréint Fragezeechen	some
+·	Mëttelpunkt	most
+‚	eenzele Guillemet ënnen	most
+„	duebele Guillemet ënnen	most
+′	Primezeechen	some
+″	duebelt Primezeechen	some
+‴	dräifacht Primezeechen	some
+‐	Bindestréch	most	always
+⁗	véierfacht Primezeechen	some
+•	Opzielungspunkt	some
+…	dräi Punkten	all	always
+...	dräi Punkten	all	always
+“	duebele Guillemet op	most
+”	duebele Guillemet zou	most
+‘	eenzele Guillemet op	most
+’	eenzele Guillemet zou	most
+–	Gedankestréch	most	always
+—	laange Gedankestréch	most	always
+­	Silbentrennzeechen	most	always
+⁃	Bindestréch als Opzielungszeechen	none
+●	schwaarze Krees	most
+○	wäisse Krees	most
+¨	Treema	most
 ¯	Makron	most
-´	Akut	most
-¸	Cedilla	most
-‎	vu lénks no riets Markéierung	char
-‏	vun riets no lénks markéieren	char
-¶	Absatzzeechen	most
-■	Grosses, gefülltes, schwarzes Quadrat	some
-▪	Kleines, gefülltes, schwarzes Quadrat	some
-◾	Schwaarzt mëttelgrousst klengt Quadrat	some
-□	Weisses Quadrat	some
-◦	Weisses Aufzählungszeichen	some
-⇨	Weisser Pfeil nach rechts	some
-➔	Pfeil no riets	some
-➢	Pfeilspëtz no riets	some
-❖	Schwarzes Karo ohne weisses X	some
-♣	Schwaarzt Kräiz	some
-♦	Karo	some
-◆	Schwaarzen Diamant	some
-§	Absatz	some
+´	Accent aigu	most
+¸	Cedille	most
+‎	Lénks-no-riets-Markéierung	char
+‏	Riets-no-lénks-Markéierung	char
+¶	Abschnittzeechen	most
+■	grousse schwaarze Quadrat	some
+▪	klenge schwaarze Quadrat	some
+◾	mëttelgrousse schwaarze Quadrat	some
+□	wäisse Quadrat	some
+◦	wäisse klenge Krees	some
+⇨	huele Feil no riets	some
+➔	Feil no riets	some
+➢	Feilspëtzt no riets	some
+❖	dekorative Karo	some
+♣	Kräiz am Kaartespill	some
+♦	Karo am Kaartespill	some
+◆	schwaarz Raut	some
+§	Paragrafzeechen	some
 °	Grad	some
-«	Duebel gewénkelte Klammer op	most	always
-»	Duebel gewénkelte Klammer zou	most	always
-µ	Mikro	some
-⁰	Superscript 0	some
-¹	Superscript 1	some
-²	Superscript 2	some
-³	Superscript 3	some
-⁴	Superscript 4	some
-⁵	Superscript 5	some
-⁶	Superscript 6	some
-⁷	Superscript 7	some
-⁸	Superscript 8	some
-⁹	Superscript 9	some
-⁺	Superscript Plus	some
-⁼	Superscript Gläichheetszeechen	some
-⁽	Klammer uewen op	some
-⁾	Klammer uewen zou	some
-ⁿ	Superscript n	some
-₀	Ënnerschrëft 0	some
-₁	Ënnerschrëft 1	some
-₂	Ënnerschrëft 2	some
-₃	Ënnerschrëft 3	some
-₄	Ënnerschrëft 4	some
-₅	Ënnerschrëft 5	some
-₆	Ënnerschrëft 6	some
-₇	Ënnerschrëft 7	some
-₈	Ënnerschrëft 8	some
-₉	Ënnerschrëft 9	some
-₊	Subskript plus	some
+«	duebel gewénkelte Guillemet op	most	always
+»	duebel gewénkelte Guillemet zou	most	always
+µ	Mikrozeechen	some
+⁰	Superskript Null	some
+¹	Superskript Eent	some
+²	Superskript Zwee	some
+³	Superskript Dräi	some
+⁴	Superskript Véier	some
+⁵	Superskript Fënnef	some
+⁶	Superskript Sechs	some
+⁷	Superskript Siwen	some
+⁸	Superskript Aacht	some
+⁹	Superskript Néng	some
+⁺	Superskript Plus	some
+⁼	Superskript Gläichheetszeechen	some
+⁽	Superskript Klammer op	some
+⁾	Superskript Klammer zou	some
+ⁿ	Superskript n	some
+₀	Subskript Null	some
+₁	Subskript Eent	some
+₂	Subskript Zwee	some
+₃	Subskript Dräi	some
+₄	Subskript Véier	some
+₅	Subskript Fënnef	some
+₆	Subskript Sechs	some
+₇	Subskript Siwen	some
+₈	Subskript Aacht	some
+₉	Subskript Néng	some
+₊	Subskript Plus	some
 ₋	Subskript Minus	some
-₌	Gläichheetszeechen (Ënnerschrëft)	some
-₍	Ënnerschrëft ronn Klammer op	some
-₎	Ënnerschrëft ronn Klammer zou	some
-®	Registréiert Mark	some
-™	Registréiert Mark	some
-©	Copyright	some
-℠	Servicemark	some
-←	Pfeil no lénks	some
-↑	Pfeil no uewen	some
-→	Pfeil no riets	some
-↓	Pfeil no ënnen	some
+₌	Subskript Gläichheetszeechen	some
+₍	Subskript Klammer op	some
+₎	Subskript Klammer zou	some
+®	registréiert Mark	some
+™	Markenzeechen	some
+©	Copyrightzeechen	some
+℠	Déngschtleeschtungsmark	some
+←	Feil no lénks	some
+↑	Feil no uewen	some
+→	Feil no riets	some
+↓	Feil no ënnen	some
 ✓	Häkchen	some
-✔	Fettes Häkchen	some
-🡺	Pfeil no riets	some
-†	Dolch	some
-‡	Duebelen Dolch	some
-‣	dreieckiges Aufzählungszeichen	none
-✗	X-förmige Aufzählungszeichen	none
-⊕	Agekreest Plus	none
-⊖	Minus agekreest	none
-⇄	Pfeil nach rechts über Pfeil nach links	none
-⇒	et folgt	none
-+	plus	some
-−	Minus	some
-×	Kräiz	some
-⋅	mal	some
-⨯	mal	none
-∕	gedeelt duerch	some
-⁄	gedeelt duerch	some
-÷	gedeelt duerch	some
-∓	Minus Plus	some
-±	plus minus	some
-∖	Differenzquantitéit	none
-⊍	Multiplikatioun vu Multisets	none
-𝒫	Potenzset vum Set	none
-𝔓	Potenzset vum Set	none
-℘	Potenzset vum Set	none
-∁	Ergänzung vum Set	none
-∅	Eidel Set	none
-⊂	Ass eng Ënnergrupp vun	none
-⊄	Ass keng Ënnergrupp vun	none
-⊃	Ass eng Supermenge vun	none
-⊅	Ass keng Superset vun	none
-⊆	Ass eng Ënnergrupp vun oder gläich wéi	none
-⊈	Ass weder eng Ënnergrupp vun nach gläich wéi	none
-⊇	Ass eng Supermenge vun oder gläich wéi	none
-⊉	Ass weder eng Supermenge vun nach gläich wéi	none
-⊌	Multiset	none
-=	gläich	some
-≃	Asymptotesch gläich	none
+✔	Déckt Häkchen	some
+🡺	Feil no riets	some
+†	Dolchzeechen	some
+‡	Duebeldolchzeechen	some
+‣	dräieckege Opzielungspunkt	none
+✗	Kräiz	none
+⊕	Pluszeechen am Krees	none
+⊖	Minuszeechen am Krees	none
+⇄	Feil no riets iwwer Feil no lénks	none
+⇒	Implizéiert	none
++	Plus	some
+−	Minuszeechen	some
+×	Multiplikatiounszeechen	some
+⋅	Punkt-Operateur	some
+⨯	Vektorkräiz-Operateur	none
+∕	schifen Divisiounsstréch	some
+⁄	Brochstréch	some
+÷	Gedeelt duerch	some
+∓	Minus plus	some
+±	Plus minus	some
+∖	Mengendifferenz	none
+⊍	Multimengen-Multiplikatioun	none
+𝒫	kalligrafesche grousse P	none
+𝔓	Fraktur-P	none
+℘	geschriwwene P	none
+∁	Komplement vun enger Meng	none
+∅	eidelen Ensembel	none
+⊂	Ënnerensembel vun	none
+⊄	keen Ënnerensembel vun	none
+⊃	Iwwerensembel vun	none
+⊅	keen Iwwerensembel vun	none
+⊆	Ënnerensembel oder gläich	none
+⊈	weder Ënnerensembel nach gläich	none
+⊇	Iwwerensembel oder gläich	none
+⊉	weder Iwwerensembel nach gläich	none
+⊌	Multimeng	none
+=	Gläich	some
+≃	asymptotesch gläich	none
 ≄	net asymptotesch gläich	none
-≅	ungefähr gleich	none
-≆	ungefähr, aber nicht genau gleich	none
-≈	ungefähr gleich	none
-≌	all gläich	none
-≍	gläichwäerteg mat	none
-≭	Net gläich wéi	none
-≎	geometrisch äquivalent zu	none
+≅	ongeféier gläich	none
+≆	ongeféier, awer net genee gläich	none
+≈	bal gläich	none
+≌	gläich iwwerall	none
+≍	gläichwäerteg	none
+≭	net gläichwäerteg	none
+≎	geometresch gläichwäerteg	none
 ≑	geometresch gläich	none
-≚	gläichwénkleg mat	none
-≬	tëscht	none
-≠	Net gläichwäerteg mat	none
-≡	identesch mat	none
-≣	genau äquivalent mit	none
-≢	net identesch mat	none
-∼	Proportional	none
+≚	gläichwénkleg	none
+≬	tëschent	none
+≠	net gläich	none
+≡	identesch	none
+≣	genee gläichwäerteg	none
+≢	net identesch	none
+∼	Tilde-Operateur	none
 ≙	entsprécht	none
-≟	Vläicht geschwënn	none
-<	manner wéi	some
->	grösser als	some
-≤	manner wéi oder gläich wéi	none
-≦	manner wéi oder gläich wéi	none
+≟	Gläichzeeche mat Fragezeechen	none
+<	méi kleng wéi	some
+>	méi grouss wéi	some
+≤	méi kleng wéi oder gläich	none
+≦	méi kleng wéi oder gläich, mat duebelem Gläichzeechen	none
 ≪	vill méi kleng wéi	none
-≥	méi grouss wéi oder gläich wéi	none
-≧	méi grouss wéi oder gläich wéi	none
+≥	méi grouss wéi oder gläich	none
+≧	méi grouss wéi oder gläich, mat duebelem Gläichzeechen	none
 ≫	vill méi grouss wéi	none
-≶	manner wéi oder méi grouss wéi	none
-≷	méi grouss wéi oder manner wéi	none
-≮	net manner wéi	none
+≶	méi kleng oder méi grouss	none
+≷	méi grouss oder méi kleng	none
+≮	net méi kleng wéi	none
 ≯	net méi grouss wéi	none
-⁻	Superscript Minuszeechen	some
-∘	Ringoperator	none
-∂	Partiell Differentialënnerscheed	none
+⁻	Superskript Minuszeechen	some
+∘	Krees-Operateur	none
+∂	Zeeche fir partiell Differential	none
 ∇	Nabla	none
-⃗	Vektor tëscht	none
+⃗	Vektorfeil	none
 △	Dräieck	none
 ▭	Rechteck	none
-∟	Rechte Wénkel	none
+∟	rechte Wénkel	none
 ∠	Wénkel	none
 ∥	parallel zu	none
 ∦	net parallel zu	none
 ⊥	senkrecht zu	none
 ⟂	orthogonal zu	none
-‖	Vektorstandard	none
-̂	normaliséiert	none
-∿	Sinus	none
+‖	duebele senkrechte Stréch	none
+̂	Hittchen iwwer engem Buschtaf	none
+∿	Sinuskurv	none
 ∡	gemoossene Wénkel	none
 ∢	Kugelwénkel	none
-∀	für alle	none
+∀	Fir all	none
 ∃	et gëtt	none
 ∄	et gëtt keen	none
-⇏	implizéiert net	none
-⇐	folgt vun	none
+⇏	duerchgestrachenen duebele Feil no riets	none
+⇐	duebele Feil no lénks	none
 ∈	Element vun	none
-∉	kee Element vun	none
-∊	klengt Element vun	none
-∋	enthält Element	none
-∌	enthält nicht Element	none
-∍	klein enthält Element	none
+∉	Keen Element vun	none
+∊	Element vun	none
+∋	ëmgedréiten Elementzeechen	none
+∌	enthält net als Element	none
+∍	enthält als Element	none
 ∎	Enn vum Beweis	none
-∏	Produkt vun	none
-∐	Koprodukt vun	none
-∑	Summe über	none
-√	Quadratwurzel	none
-∛	Kubikwurzel	none
+∏	Produkt	none
+∐	Koprodukt	none
+∑	Zomm	none
+√	Quadratwuerzel	none
+∛	Kubikwuerzel	none
 ∜	véiert Wuerzel	none
 ∝	proportional zu	none
-∞	Infinity	none
-∧	An	none
+∞	Onendlechkeetszeechen	none
+∧	logescht An-Zeechen	none
 ∨	Oder	none
-¬	Net	none
-∩	Kräizung	none
-∪	Uniounsset	none
+¬	Negatioun	none
+∩	Zeeche fir Intersectioun	none
+∪	Zeeche fir Unioun	none
 ∫	Integral	none
 ∬	Duebelintegral	none
-∭	Dräifach Integral	none
-∮	Kurveintegral	none
-∯	Oberflächenintegral	none
+∭	Dräifachintegral	none
+∮	Zeeche fir Konturenintegral	none
+∯	Flächenintegral	none
 ∰	Volumenintegral	none
-∱	Integral am Auerzäresënn	none
-∲	Integral vun der Auerzäresënnkurv	none
-∳	Konturintegral géint den Auerzäresënn	none
-∴	dofir	none
-∵	Weil	none
-∶	Verhältnis	none
-∷	Proportioun	none
-∹	Iwwerschësseg	none
+∱	Integral mat der Auer	none
+∲	Konturenintegral mat der Auer	none
+∳	Konturenintegral géint d'Auer	none
+∴	Deemno-Zeechen	none
+∵	Well-Zeechen	none
+∶	Verhältniszeechen	none
+∷	Proportiounszeechen	none
+∹	Iwwerschoss	none
 ∺	geometresch Proportioun	none
 ≀	Kranzprodukt	none
-≏	Ënnerscheed tëscht	none
-≐	nähert sich der Grenze	none
-∙	Kreesoperator	none
-∣	trennt	none
-∤	gëtt net gedeelt	none
-≔	Resultat vun	none
-≕	Net bestëmmt aus	none
-≺	ist Bedingung für	none
-≻	Follegt vun	none
-⊀	Ist nicht Bedingung für	none
-⊁	Follegt net vun	none
-¼	e Véierel	none
-½	einhalb	none
-¾	dräi Véirel	none
-⅐	een Siwweltel	none
-⅑	een Néngtel	none
-⅒	een Zéngtel	none
-⅓	een Drëttel	none
-⅔	zwee Drëttel	none
-⅕	een Fënneftel	none
-⅖	zwee Fënneftel	none
-⅗	dräi Fënneftel	none
-⅘	véier Fënneftel	none
-⅙	ee Sechstel	none
-⅚	fënnef Sechstel	none
-⅛	een Aachtel	none
-⅜	dräi Aachtel	none
-⅝	fënnef Aachtel	none
-⅞	siwen Aachtel	none
-𝔸	Mathematischer Grossbuchstabe A mit Doppelstrich	none
-ℂ	Groussbuschtaf C mat duebelem Strich	none
-ℑ	Groussbuschtaf Fraktur-I	none
-ℍ	Groussbuschtaf H mat duebelem Strich	none
-ℕ	Groussbuschtaf N mat duebelem Strich	none
-𝕁	Mathematesche Groussbuschtaf J mat duebelem Strich	none
-ℚ	Groussbuschtaf Q mat duebelem Strich	none
-ℝ	Groussbuschtaf R mat duebelem Strich	none
-ℜ	Groussbuschtaf Fraktur-R	none
-ℤ	Groussbuschtaf Z mat duebelem Strich	none
+≏	Differenz tëscht	none
+≐	kënnt dem Grenzwäert méi no	none
+∙	Punkt-Operateur	none
+∣	deelt	none
+∤	deelt net	none
+≔	Gläichzeeche mat Doppelpunkt lénks	none
+≕	Gläichzeeche mat Doppelpunkt riets	none
+≺	ass eng Viraussetzung fir	none
+≻	follegt aus	none
+⊀	ass keng Viraussetzung fir	none
+⊁	follegt net aus	none
+¼	Ee Véierel	none
+½	Eng Hallschent	none
+¾	Dräi Véierel	none
+⅐	Ee Siwentel	none
+⅑	Ee Néngtel	none
+⅒	Een Zéngtel	none
+⅓	Een Drëttel	none
+⅔	Zwee Drëttel	none
+⅕	Ee Fënneftel	none
+⅖	Zwee Fënneftel	none
+⅗	Dräi Fënneftel	none
+⅘	Véier Fënneftel	none
+⅙	Ee Sechstel	none
+⅚	Fënnef Sechstel	none
+⅛	Een Aachtel	none
+⅜	Dräi Aachtel	none
+⅝	Fënnef Aachtel	none
+⅞	Siwen Aachtel	none
+𝔸	groussen A mat duebelem Stréch	none
+ℂ	grousse C mat duebelem Stréch	none
+ℑ	grousse Fraktur-I	none
+ℍ	groussen H mat duebelem Stréch	none
+ℕ	groussen N mat duebelem Stréch	none
+𝕁	grousse J mat duebelem Stréch	none
+ℚ	grousse Q mat duebelem Stréch	none
+ℝ	groussen R mat duebelem Stréch	none
+ℜ	grousse Fraktur-R	none
+ℤ	groussen Z mat duebelem Stréch	none
 ℵ	Alef	none
-ℶ	Wetten	none
-⌘	Mac Command-Taste	none
-⌥	Mac Optiounstaste	none
+ℶ	Bet	none
+⌘	Command-Tast	none
+⌥	Option-Tast	none
 
 ## 6-dot cell
 ### note: the character on the next line is U+2800 (braille space), not U+0020 (ASCII space)

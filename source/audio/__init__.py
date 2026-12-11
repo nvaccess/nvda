@@ -9,7 +9,7 @@ from .soundSplitState import SoundSplitState
 
 try:
 	from . import soundSplit
-except (ImportError, OSError):
+except ImportError, OSError:
 	log.warning("Sound Split is unavailable.", exc_info=True)
 	soundSplit = None
 

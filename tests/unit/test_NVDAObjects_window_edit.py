@@ -99,7 +99,7 @@ class _Document:
 					self.formatSpans.append((runStart, len(self.text), run))
 			self.paragraphSpans.append((paragraphStart, len(self.text), paragraph))
 
-	def range(self, start: int, end: int) -> "_Range":
+	def range(self, start: int, end: int) -> _Range:
 		return _Range(self, start, end)
 
 
@@ -130,7 +130,7 @@ class _Range(_CaseInsensitiveAttrsObject):
 		self._start = min(self._start, self._end)
 
 	@property
-	def duplicate(self) -> "_Range":
+	def duplicate(self) -> _Range:
 		return _Range(self._document, self._start, self._end)
 
 	@property
@@ -172,7 +172,7 @@ class _Range(_CaseInsensitiveAttrsObject):
 				return index
 		return len(self._document.paragraphSpans)
 
-	def getText2(self, flags: int, text: "ctypes._CArgObject") -> None:
+	def getText2(self, flags: int, text: ctypes._CArgObject) -> None:
 		"""Writes the paragraph's numbering and the text of this range to ``text``."""
 		if flags != tom.tomIncludeNumbering:
 			raise NotImplementedError(flags)
