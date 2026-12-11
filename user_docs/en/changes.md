@@ -12,6 +12,9 @@
 * Two new unassigned commands have been added to open the NVDA Settings dialog in the Math and in the Document Navigation categories. (#21158, @CyrilleB79)
 * Small Caps has been added to Document Formatting settings.
 Currently this setting is only supported in Microsoft Word. (#20922, @burrm)
+* Dot Pad displays can now be connected via Bluetooth Low Energy (BLE) in addition to USB. (#19122, @bramd)
+  * When automatic detection is enabled, Dot Pad devices will be discovered and connected automatically when in range.
+  * No Bluetooth pairing in Windows settings is required.
 
 ### Changes
 
@@ -65,6 +68,10 @@ Please refer to [the developer guide](https://download.nvaccess.org/documentatio
   which can be `None`.
   `SoundSplitState` remains available from `audio` without Sound Split dependencies. (#19537)
 * The WTS API binding exposes `WTSAPI32_AVAILABLE`; its function bindings remain callable and raise `OSError` when the API is unavailable. (#19537)
+* Braille display drivers can register Bluetooth Low Energy devices for automatic detection with `bdDetect.DriverRegistrar.addBleDevices`. (#19122, @bramd)
+  * BLE devices use the new `bdDetect.ProtocolType.BLE` and `bdDetect.CommunicationType.BLE`, and can be queried with `bdDetect.getBleDevicesForDriver` and `bdDetect.getDriversForBleDevices`.
+  * Handlers of `bdDetect.scanForDevices` now also receive a `ble` keyword argument.
+  * `hwIo.ble.getDiscoveredDevice` looks up a device the scanner has already seen without blocking, and `hwIo.ble.isAvailable` reports whether the machine has Bluetooth hardware able to reach BLE devices.
 
 #### Deprecations
 
