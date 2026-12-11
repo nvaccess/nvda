@@ -5,13 +5,13 @@
 
 """App module for Kindle for Windows.
 
-Both the legacy and the new Kindle app run as kindle.exe.
-Support for the legacy app is in :mod:`appModules._kindle`,
-which this module extends for the new app's UI Automation content.
+Both the legacy and the new Kindle app run as kindle.exe, so this app module supports both
+the legacy app's IAccessible2 content and the new app's UI Automation content.
 """
 
 from collections.abc import Callable
 
+import appModuleHandler
 import braille
 import controlTypes
 import inputCore
@@ -21,10 +21,12 @@ import speech
 import textInfos
 import UIAHandler
 import vision
+from comInterfaces import IAccessible2Lib as IA2
 from comtypes import GUID, COMError
 from controlTypes import OutputReason
 from NVDAObjects import NVDAObject
 from NVDAObjects.behaviors import EditableText, EditableTextWithAutoSelectDetection
+from NVDAObjects.IAccessible import IAccessible
 from NVDAObjects.UIA import UIA, UIATextInfo
 from speech.types import SpeechSequence
 from UIAHandler.browseMode import UIABrowseModeDocument
@@ -32,18 +34,18 @@ from UIAHandler.constants import UIAutomationType
 from UIAHandler.customProps import CustomPropertyInfo
 from UIAHandler.types import IUIAutomationTextRangeT
 from UIAHandler.utils import UIATextRangeAttributeValueFetcher
-from utils._deprecate import MovedSymbol, handleDeprecations
+from utils._deprecate import RemovedSymbol, handleDeprecations
 
-from ._kindle import AppModule as LegacyKindleAppModule
+from . import _kindle
 
 # Deprecated in 2027.2.
 __getattr__ = handleDeprecations(
-	MovedSymbol("BookPageView", "appModules._kindle"),
-	MovedSymbol("BookPageViewTextInfo", "appModules._kindle"),
-	MovedSymbol("BookPageViewTreeInterceptor", "appModules._kindle"),
-	MovedSymbol("ElementsListDialog", "appModules._kindle"),
-	MovedSymbol("Math", "appModules._kindle"),
-	MovedSymbol("PageTurnFocusIgnorer", "appModules._kindle"),
+	RemovedSymbol("BookPageView", _kindle.BookPageView),
+	RemovedSymbol("BookPageViewTextInfo", _kindle.BookPageViewTextInfo),
+	RemovedSymbol("BookPageViewTreeInterceptor", _kindle.BookPageViewTreeInterceptor),
+	RemovedSymbol("ElementsListDialog", _kindle.ElementsListDialog),
+	RemovedSymbol("Math", _kindle.Math),
+	RemovedSymbol("PageTurnFocusIgnorer", _kindle.PageTurnFocusIgnorer),
 )
 """Module level `__getattr__` used to preserve backward compatibility."""
 
@@ -170,8 +172,7 @@ class KindleDocumentTextInfo(UIATextInfo):
 		wasHighlighted = attrsCache.get("kindle-highlight") if attrsCache is not None else None
 		if wasHighlighted != isHighlighted:
 			sequence.append(
-				# Translators: Reported when text in a Kindle book is highlighted by the user.
-				_("highlight")
+				controlTypes.Role.MARKED_CONTENT.displayString
 				if isHighlighted
 				# Translators: Reported when text in a Kindle book is no longer highlighted by the user.
 				else _("no highlight"),
@@ -251,12 +252,25 @@ class KindleUIADocument(UIA):
 	TextInfo = KindleDocumentTextInfo
 
 
-class AppModule(LegacyKindleAppModule):
-	"""App module for both Kindle apps, adding support for the new app's UI Automation content."""
+class AppModule(appModuleHandler.AppModule):
+	"""App module for both the legacy and the new Kindle app."""
 
 	def chooseNVDAObjectOverlayClasses(self, obj: NVDAObject, clsList: list[type[NVDAObject]]) -> None:
-		"""Apply the book document and math classes to the new app's UI Automation objects."""
-		super().chooseNVDAObjectOverlayClasses(obj, clsList)
+		"""Apply the book, math and focus classes for both apps."""
+		if isinstance(obj, IAccessible):
+			clsList.insert(0, _kindle.PageTurnFocusIgnorer)
+			if (
+				(
+					isinstance(obj.IAccessibleObject, IA2.IAccessible2)
+					and obj.IA2Attributes.get("class") == "KindleBookPageView"
+				)
+				# We must rely on .name in Kindle <= 1.19.
+				or (hasattr(obj, "IAccessibleTextObject") and obj.name == "Book Page View")
+			):
+				clsList.insert(0, _kindle.BookPageView)
+			elif obj.role == controlTypes.Role.MATH:
+				clsList.insert(0, _kindle.Math)
+			return
 		if not isinstance(obj, UIA):
 			return
 		if obj.role == controlTypes.Role.DOCUMENT:
@@ -268,7 +282,14 @@ class AppModule(LegacyKindleAppModule):
 			clsList.insert(0, KindleMath)
 
 	def event_NVDAObject_init(self, obj: NVDAObject) -> None:
-		"""Report links to footnotes in the new app as footnotes."""
-		super().event_NVDAObject_init(obj)
-		if isinstance(obj, UIA) and obj.role == controlTypes.Role.LINK and _isNoteLink(obj):
+		"""Report links to footnotes as footnotes in both apps."""
+		if (
+			isinstance(obj, IAccessible)
+			and isinstance(obj.IAccessibleObject, IA2.IAccessible2)
+			and obj.role == controlTypes.Role.LINK
+		):
+			xRoles = obj.IA2Attributes.get("xml-roles", "").split(" ")
+			if "kindle-footnoteref" in xRoles:
+				obj.role = controlTypes.Role.FOOTNOTE
+		elif isinstance(obj, UIA) and obj.role == controlTypes.Role.LINK and _isNoteLink(obj):
 			obj.role = controlTypes.Role.FOOTNOTE

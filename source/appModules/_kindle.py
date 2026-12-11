@@ -5,7 +5,6 @@
 
 from comtypes import COMError  # noqa: I001
 from comtypes.hresult import S_OK
-import appModuleHandler
 import speech
 import textUtils
 from speech import sayAll
@@ -434,31 +433,3 @@ class Math(IAccessible):
 		if not mathMl:
 			raise LookupError
 		return mathMl
-
-
-class AppModule(appModuleHandler.AppModule):
-	def chooseNVDAObjectOverlayClasses(self, obj, clsList):
-		if isinstance(obj, IAccessible):
-			clsList.insert(0, PageTurnFocusIgnorer)
-			if (
-				(
-					isinstance(obj.IAccessibleObject, IA2.IAccessible2)
-					and obj.IA2Attributes.get("class") == "KindleBookPageView"
-				)
-				# We must rely on .name in Kindle <= 1.19.
-				or (hasattr(obj, "IAccessibleTextObject") and obj.name == "Book Page View")
-			):
-				clsList.insert(0, BookPageView)
-			elif obj.role == controlTypes.Role.MATH:
-				clsList.insert(0, Math)
-		return clsList
-
-	def event_NVDAObject_init(self, obj):
-		if (
-			isinstance(obj, IAccessible)
-			and isinstance(obj.IAccessibleObject, IA2.IAccessible2)
-			and obj.role == controlTypes.Role.LINK
-		):
-			xRoles = obj.IA2Attributes.get("xml-roles", "").split(" ")
-			if "kindle-footnoteref" in xRoles:
-				obj.role = controlTypes.Role.FOOTNOTE

@@ -2772,7 +2772,7 @@ class BrowseModeDocumentTreeInterceptor(
 		paragraph: textInfos.TextInfo,
 		direction: documentBase._Movement,
 	) -> bool:
-		from appModules.kindle import BookPageViewTreeInterceptor
+		from appModules._kindle import BookPageViewTreeInterceptor
 
 		if isinstance(paragraph._obj(), BookPageViewTreeInterceptor):
 			raise NotImplementedError(
