@@ -1442,7 +1442,9 @@ class Config_loadCustomSections(unittest.TestCase):
 
 	def test_featureFlagSpecWithDefault_invalid(self):
 		"""A feature flag spec with a default value is considered invalid and skipped."""
-		spec = {"myFeatureFlag": "featureFlag(optionsEnum='BoolFlag', behaviorOfDefault='enabled', default='enabled')"}
+		spec = {
+			"myFeatureFlag": "featureFlag(optionsEnum='BoolFlag', behaviorOfDefault='enabled', default='enabled')",
+		}
 		data = {"mySection": {"spec": spec}}
 		with (
 			patch("builtins.open", mock_open()),
