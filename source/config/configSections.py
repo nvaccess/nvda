@@ -83,6 +83,9 @@ def _isValidSpec(spec: dict) -> bool:
 				pass  # Syntax is valid; the empty value just failed the check.
 			try:
 				validator.get_default_value(value)
+				if value.startswith("featureFlag("):
+					# Feature flag specs should not have a default value.
+					return False
 			except KeyError:
 				pass  # Specs without defaults are allowed.
 			except (ValidateError, TypeError):
