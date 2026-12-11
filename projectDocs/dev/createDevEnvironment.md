@@ -49,7 +49,7 @@ The following dependencies need to be installed on your system:
 
 #### Python
 
-[Python](https://www.python.org/), version 3.15.2, 64-bit.
+[Python](https://www.python.org/), version 3.15.3, 64-bit.
 Install the python version listed in [.python-versions](../../.python-versions)
 
 #### uv
