@@ -7,6 +7,7 @@
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 import itertools  # noqa: I001
+import enum
 from typing import (
 	TYPE_CHECKING,
 )
@@ -192,6 +193,17 @@ def toggleIntegerValue(
 	ui.message(msg)
 
 
+class _LinePart(enum.Enum):
+	"""A part of the line with respect to the position of the cursor (system caret or review) on that line."""
+	
+	#: The whole line.
+	ALL = enum.auto()
+	#: From the start of the line to the system caret or review cursor.
+	START = enum.auto()
+	#: From the system caret or review cursor to the end of the line.
+	END = enum.auto()
+
+
 class GlobalCommands(ScriptableObject):
 	"""Commands that are available at all times, regardless of the current focus."""
 
@@ -306,20 +318,20 @@ class GlobalCommands(ScriptableObject):
 		speakOnDemand=True,
 	)
 	def script_reportCurrentLine(self, gesture: inputCore.InputGesture):
-		self._readLineHelper("all")
+		self._readLineHelper(_LinePart.ALL)
 
-	def _readLineHelper(self, part: str) -> None:
-		if part not in ["all", "start", "end"]:
-			raise ValueError(f"'part' should be one of 'all', 'start', 'end'; got {part}")
-		info = self._getTIAtCaret(fallbackToPOSITION_FIRST=(part == "all"), reportFailure=True)
+	def _readLineHelper(self, part: _LinePart) -> None:
+		if not isinstance(part, _LinePart):
+			raise TypeError(f"'part' should be an instance of _LinePart; got {type(part).__name__}.")
+		info = self._getTIAtCaret(fallbackToPOSITION_FIRST=(part == _LinePart.ALL), reportFailure=True)
 		if info is None:
 			return
 		info.collapse()
 		caretInfo = info.copy()
 		info.expand(textInfos.UNIT_LINE)
-		if part == "end":
+		if part == _LinePart.END:
 			info.start = caretInfo.start
-		elif part == "start":
+		elif part == _LinePart.START:
 			info.end = caretInfo.end
 		scriptCount = getLastScriptRepeatCount()
 		if scriptCount == 0:
@@ -338,7 +350,7 @@ class GlobalCommands(ScriptableObject):
 		speakOnDemand=True,
 	)
 	def script_readLineStartToCaret(self, gesture: inputCore.InputGesture):
-		self._readLineHelper("start")
+		self._readLineHelper(_LinePart.START)
 
 	@script(
 		description=_(
@@ -351,7 +363,7 @@ class GlobalCommands(ScriptableObject):
 		speakOnDemand=True,
 	)
 	def script_readCaretToLineEnd(self, gesture: inputCore.InputGesture):
-		self._readLineHelper("end")
+		self._readLineHelper(_LinePart.END)
 
 	@script(
 		# Translators: Input help mode message for left mouse click command.
@@ -2002,11 +2014,11 @@ class GlobalCommands(ScriptableObject):
 		speakOnDemand=True,
 	)
 	def script_review_currentLine(self, gesture: inputCore.InputGesture):
-		self._reviewLineHelper("all")
+		self._reviewLineHelper(_LinePart.ALL)
 
-	def _reviewLineHelper(self, part: str) -> None:
-		if part not in ["all", "start", "end"]:
-			raise ValueError(f"'part' should be one of 'all', 'start', 'end'; got {part}")
+	def _reviewLineHelper(self, part: _LinePart) -> None:
+		if not isinstance(part, _LinePart):
+			raise TypeError(f"'part' should be an instance of _LinePart; got {type(part).__name__}.")
 		info = api.getReviewPosition().copy()
 		# This script is available on the lock screen via getSafeScripts, as such
 		# ensure the review position does not contain secure information
@@ -2017,9 +2029,9 @@ class GlobalCommands(ScriptableObject):
 		info.collapse()
 		reviewInfo = info.copy()
 		info.expand(textInfos.UNIT_LINE)
-		if part == "end":
+		if part == _LinePart.END:
 			info.start = reviewInfo.start
-		elif part == "start":
+		elif part == _LinePart.START:
 			info.end = reviewInfo.end
 		# Explicitly tether here
 		braille.handler.handleReviewMove(shouldAutoTether=True)
@@ -2040,7 +2052,7 @@ class GlobalCommands(ScriptableObject):
 		speakOnDemand=True,
 	)
 	def script_review_readFromLineStart(self, gesture: inputCore.InputGesture):
-		self._reviewLineHelper("start")
+		self._reviewLineHelper(_LinePart.START)
 
 	@script(
 		description=_(
@@ -2053,7 +2065,7 @@ class GlobalCommands(ScriptableObject):
 		speakOnDemand=True,
 	)
 	def script_review_readToLineEnd(self, gesture: inputCore.InputGesture):
-		self._reviewLineHelper("end")
+		self._reviewLineHelper(_LinePart.END)
 
 	@script(
 		description=_(
