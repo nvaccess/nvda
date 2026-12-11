@@ -18,12 +18,16 @@ Currently this setting is only supported in Microsoft Word. (#20922, @burrm)
 * While installing or updating NVDA, the progress dialog now reports the actual progress, the current step and the estimated remaining time, following the progress bar output settings. (#2313, @LeonarddeR)
 * The "Maximum number of characters on one line" browse mode setting can now be set from 0 to 1000 characters, instead of 10 to 250. (#20478, @think-tank0)
   * Setting it to 0 means lines are no longer split by length.
+* When finding next or previous text in browse mode (`NVDA+f3` or `NVDA+shift+f3`), NVDA now announces that the text was not found via speech and braille rather than displaying an error dialog.
+The dialog is still shown when using the Find dialog (`NVDA+control+f`). (#7422, @CyrilleB79)
 
 ### Bug Fixes
 
+* When upgrading NVDA, old library directories whose contents were locked are now also queued for deletion on reboot, keeping the `lib` folder clean after restart. (#19778, @kefaslungu)
 * NVDA can now start in Windows PE when optional Windows APIs are unavailable.
   Depending on the image contents, affected features can include the Magnifier, Screen Curtain, Bluetooth device identification, and the HIMS WinUSB fallback. (#19537, @akash07k)
 * In browsable message dialogs, navigating lines in plain text messages, paragraphs, and table cells in HTML messages now correctly scrolls content into view. (#21181, @daarshnicsanjeev)
+* OneCore speech resumes when an audio device becomes available after NVDA started without one, for example in a Remote Desktop session. (#21212, @helmsaccess)
 * NVDA can now start in Windows PE when optional components are unavailable.
   Depending on the image contents, affected features can include Remote Access, MathCAT, Sound Split, and audio device enumeration.
   The Remote Access enable control is disabled with an explanation when its optional client cannot be loaded.
@@ -33,6 +37,8 @@ Currently this setting is only supported in Microsoft Word. (#20922, @burrm)
   If lock-state queries fail, NVDA treats the session as unlocked, so lock-screen restrictions cannot be applied. (#19537, @akash07k)
 * NVDA is less likely to treat `control`, `shift`, `alt` or the `Windows` key as held down after they have been released, for example after becoming unresponsive. (#21083)
 * Fixed an issue where updates were blocked when launching the speech viewer without moving the mouse. (#21265, @hwf1324)
+* When running NVDA from the launcher, a configuration that can't be loaded, such as one saved by a newer version of NVDA, is no longer reset.
+NVDA uses factory defaults instead, and warns that installing that version will reset the configuration. (#18905, @akj)
 
 #### Braille
 

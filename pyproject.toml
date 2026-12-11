@@ -123,10 +123,6 @@ ignore = [
 	"EXE001",
 	"EXE002",
 ]
-extend-unsafe-fixes = [
-	# Sort imports
-	"I001",
-]
 logger-objects = ["logHandler.log"]
 
 [tool.ruff.lint.per-file-ignores]

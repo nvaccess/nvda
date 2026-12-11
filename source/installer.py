@@ -251,11 +251,11 @@ def copyUserConfig(destPath: str):
 			tryCopyFile(sourceFilePath, destFilePath)
 
 
-def removeOldLibFiles(destPath: str, rebootOK: bool = False):
+def removeOldLibFiles(destPath: str, rebootOK: bool = False) -> None:
 	"""
 	Removes library files from previous versions of NVDA.
 	:param destPath: The path where NVDA is installed.
-	:param rebootOK: If true then files can be removed on next reboot if trying to do so now fails.
+	:param rebootOK: If true then files and directories can be removed on next reboot if trying to do so now fails.
 	"""
 	for topDir in ("lib", "lib64", "libArm64"):
 		currentLibPath = os.path.join(destPath, topDir, buildVersion.version)
@@ -273,11 +273,30 @@ def removeOldLibFiles(destPath: str, rebootOK: bool = False):
 					try:
 						os.rmdir(path)
 					except OSError:
-						log.warning(
-							"Failed to remove a directory no longer needed. "
-							"This can be manually removed after a reboot or the  installer will try"
-							f" removing it again next time. Directory: {path!r}",
-						)
+						if rebootOK:
+							log.debugWarning(
+								f"Failed to remove old lib directory {path!r}, marking for delete on reboot",
+							)
+							try:
+								pathQualifier = "\\\\?\\"
+								winKernel.moveFileEx(
+									pathQualifier + path,
+									None,
+									winKernel.MOVEFILE_DELAY_UNTIL_REBOOT,
+								)
+							except OSError:
+								log.warning(
+									"Failed to remove a directory no longer needed and could not mark it"
+									" for delete on reboot. "
+									"This can be manually removed after a reboot or the installer will try"
+									f" removing it again next time. Directory: {path!r}",
+								)
+						else:
+							log.warning(
+								"Failed to remove a directory no longer needed. "
+								"This can be manually removed after a reboot or the installer will try"
+								f" removing it again next time. Directory: {path!r}",
+							)
 			for f in files:
 				path = os.path.join(parent, f)
 				log.debug("Removing old lib file: %r" % path)  # noqa: UP031
