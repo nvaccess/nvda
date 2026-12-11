@@ -14,7 +14,7 @@ from ctypes.wintypes import (
 	DWORD,
 	LPCWSTR,
 )
-from comtypes import HRESULT
+from comtypes import HRESULT  # pyright: ignore[reportPrivateImportUsage]
 from objidl import IMoniker
 
 

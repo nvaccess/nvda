@@ -18,7 +18,7 @@ from ctypes import (
 	c_char_p,
 	cast,
 )
-from comtypes import HRESULT
+from comtypes import HRESULT  # pyright: ignore[reportPrivateImportUsage]
 from comtypes.hresult import E_INVALIDARG
 import atexit
 import weakref

@@ -157,6 +157,8 @@ Please refer to [the developer guide](https://download.nvaccess.org/documentatio
 Add-ons will need to be re-tested and have their manifest updated.
 * Updated components:
   * wxPython to 4.3.2, which is based on wxWidgets 3.3.4. (#20882, #20983, @LeonarddeR, @cary-rowen)
+  * comtypes to 1.5.0. (#21239)
+  * py2exe to 0.14.3.0. (#21239)
 * The `appx` SCons build alias and packaging targets have been removed. (#18799, #20681, @makhlwf)
 * Overlapped writes in `hwIo.base.IoBase` now wait for completion on a dedicated event rather than on the device handle.
 A read completing on the same handle no longer ends the wait while the write is still pending. (#20569, @LeonarddeR)
@@ -179,6 +181,8 @@ It is not called for speech-only profile switches. (#21162, @cary-rowen)
 These are breaking API changes.
 Please open a GitHub issue if your add-on has an issue with updating to the new API.
 
+* Python has been updated to 3.15.2. (#21239)
+  * `winBindings.advapi32.RegDeleteTree` has been removed in favour of the built-in `winreg.DeleteTree`.
 * APIs that wxWidgets deprecated in version 3.0 are no longer available.
 Refer to the [wxPython changelog](https://github.com/wxWidgets/Phoenix/blob/wxPython-4.3.1/CHANGES.rst) for details. (#20700, @LeonarddeR)
 * `gui.nvdaControls.CustomCheckListBox.notifyIAccessible` has been removed with no public replacement. (#20700, @LeonarddeR)
@@ -213,6 +217,14 @@ It may be removed from the subset of the standard library shipped with NVDA in a
 
 <!-- Beyond this point, Markdown should not be automatically linted, as we don't modify old change log sections and lint rules may change over time. -->
 <!-- markdownlint-disable -->
+
+## 2026.3.3
+
+This is a patch release to fix a bug.
+
+### Bug Fixes
+
+* Fixed NVDA failing to start on systems without AVX support, which prevented installation and updates. (#21255, @cary-rowen)
 
 ## 2026.3.2
 

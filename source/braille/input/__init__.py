@@ -9,8 +9,6 @@ Normally, all that is required is to create and execute a :class:`braille.input.
 as there are built-in gesture bindings for braille input.
 """
 
-from __future__ import annotations
-
 import inputCore
 from logHandler import log
 

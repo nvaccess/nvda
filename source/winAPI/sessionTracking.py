@@ -14,8 +14,6 @@ Used to:
 - ensure object navigation cannot occur outside of the lockscreen
 """
 
-from __future__ import annotations
-
 import ctypes
 import enum
 from collections.abc import Generator
