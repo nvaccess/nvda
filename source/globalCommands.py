@@ -195,7 +195,7 @@ def toggleIntegerValue(
 
 class _LinePart(enum.Enum):
 	"""A part of the line with respect to the position of the cursor (system caret or review) on that line."""
-	
+
 	#: The whole line.
 	ALL = enum.auto()
 	#: From the start of the line to the system caret or review cursor.
