@@ -1,5 +1,5 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2006-2023 NV Access Limited, Thomas Stivers, Accessolutions, Julien Cochuyt
+# Copyright (C) 2006-2026 NV Access Limited, Thomas Stivers, Accessolutions, Julien Cochuyt, hwf1324
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
 
@@ -46,6 +46,8 @@ class SpeechViewerFrame(
 		post_sessionLockStateChanged.register(self.onSessionLockStateChange)
 		self._isDestroyed = False
 		self.onDestroyCallBack = onDestroyCallBack
+		self.mouseMoved = False
+		self.initMousePosition: wx.Point | None = wx.GetMousePosition()
 		self.Bind(wx.EVT_CLOSE, self.onClose)
 		self.Bind(wx.EVT_WINDOW_DESTROY, self.onDestroy)
 		self.Bind(wx.EVT_ACTIVATE, self._onDialogActivated, source=self)
@@ -63,6 +65,12 @@ class SpeechViewerFrame(
 		# Don't let speech viewer to steal keyboard focus when opened
 		self.ShowWithoutActivating()
 
+	def onMouseMove(self, evt: wx.MouseEvent):
+		if not self.mouseMoved and self.initMousePosition != wx.GetMousePosition():
+			self.mouseMoved = True
+			self.initMousePosition = None
+		evt.Skip()
+
 	def onSessionLockStateChange(self, isNowLocked: bool):
 		"""
 		@param isNowLocked: True if new state is locked, False if new state is unlocked
@@ -78,6 +86,7 @@ class SpeechViewerFrame(
 			parent,
 			style=wx.TE_RICH2 | wx.TE_READONLY | wx.TE_MULTILINE,
 		)
+		self.textCtrl.Bind(wx.EVT_MOTION, self.onMouseMove)
 		sizer.Add(
 			self.textCtrl,
 			proportion=1,
@@ -188,10 +197,14 @@ def appendSpeechSequence(sequence: SpeechSequence) -> None:
 	"""
 	if not isActive:
 		return
-	# If the speech viewer text control has the focus, we want to disable updates
+	assert _guiFrame
+	# If the speech viewer text control has the focus, or the mouse pointer is over it, we want to disable updates
 	# Otherwise it would be impossible to select text, or even just read it (as a blind person).
-	if _guiFrame.FindFocus() == _guiFrame.textCtrl or _guiFrame.textCtrl.GetScreenRect().Contains(
-		wx.GetMousePosition(),
+	if (
+		_guiFrame.FindFocus() == _guiFrame.textCtrl
+		# If the mouse stays stationary on text control after initialization, updates will continue.
+		or _guiFrame.mouseMoved
+		and _guiFrame.textCtrl == wx.FindWindowAtPoint(wx.GetMousePosition())
 	):
 		return
 

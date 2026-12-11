@@ -36,6 +36,7 @@ The dialog is still shown when using the Find dialog (`NVDA+control+f`). (#7422,
 * NVDA can now start when an architecture-specific remote helper loader fails or WTS session information is unavailable.
   If lock-state queries fail, NVDA treats the session as unlocked, so lock-screen restrictions cannot be applied. (#19537, @akash07k)
 * NVDA is less likely to treat `control`, `shift`, `alt` or the `Windows` key as held down after they have been released, for example after becoming unresponsive. (#21083)
+* Fixed an issue where updates were blocked when launching the speech viewer without moving the mouse. (#21265, @hwf1324)
 * When running NVDA from the launcher, a configuration that can't be loaded, such as one saved by a newer version of NVDA, is no longer reset.
 NVDA uses factory defaults instead, and warns that installing that version will reset the configuration. (#18905, @akj)
 
