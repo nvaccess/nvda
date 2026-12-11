@@ -55,7 +55,7 @@ import NVDAObjects.IAccessible
 import NVDAObjects.window
 import winUser
 
-from . import internalWinEventHandler
+from . import _droppedFocus, internalWinEventHandler
 from .orderedWinEventLimiter import MENU_EVENTIDS
 from .utils import getWinEventLogInfo, getWinEventName, isMSAADebugLoggingEnabled
 
@@ -871,6 +871,7 @@ def processForegroundWinEvent(window, objectID, childID):
 		)
 	# Ignore foreground events on windows that aren't the current foreground window
 	if window != winUser.getForegroundWindow():
+		_droppedFocus.noteDroppedWinEvent()
 		if isMSAADebugLoggingEnabled():
 			log.debug(
 				f"Dropping foreground winEvent as it does not match GetForegroundWindow. "
@@ -1095,6 +1096,8 @@ def pumpAll():
 			internalWinEventHandler.winEventIDsToNVDAEventNames[winEvent[0]],
 			windowHandle=winEvent[1],
 		):
+			if winEvent[0] in (winUser.EVENT_OBJECT_FOCUS, winUser.EVENT_SYSTEM_FOREGROUND):
+				_droppedFocus.noteDroppedWinEvent()
 			continue
 		# We want to only pass on one focus event to NVDA, but we always want to use the most recent possible one
 		if winEvent[0] in (
@@ -1139,6 +1142,7 @@ def pumpAll():
 		elif not validFocus:
 			# Other fake focus events only need to be handled if there was no valid focus event.
 			processFakeFocusWinEvent(*fakeFocusEvent)
+	_droppedFocus.recover()
 
 
 def terminate():
