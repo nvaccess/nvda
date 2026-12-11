@@ -143,6 +143,14 @@ It may be removed from the subset of the standard library shipped with NVDA in a
 <!-- Beyond this point, Markdown should not be automatically linted, as we don't modify old change log sections and lint rules may change over time. -->
 <!-- markdownlint-disable -->
 
+## 2026.3.3
+
+This is a patch release to fix a bug.
+
+### Bug Fixes
+
+* Fixed NVDA failing to start on systems without AVX support, which prevented installation and updates. (#21255, @cary-rowen)
+
 ## 2026.3.2
 
 This is a patch release to fix a security issue and an issue using NVDA on some systems.
