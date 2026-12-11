@@ -7,6 +7,7 @@
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 import itertools  # noqa: I001
+import enum
 from typing import (
 	TYPE_CHECKING,
 )
@@ -192,6 +193,17 @@ def toggleIntegerValue(
 	ui.message(msg)
 
 
+class _LinePart(enum.Enum):
+	"""A part of the line with respect to the position of the cursor (system caret or review) on that line."""
+
+	#: The whole line.
+	ALL = enum.auto()
+	#: From the start of the line to the system caret or review cursor.
+	START = enum.auto()
+	#: From the system caret or review cursor to the end of the line.
+	END = enum.auto()
+
+
 class GlobalCommands(ScriptableObject):
 	"""Commands that are available at all times, regardless of the current focus."""
 
@@ -305,24 +317,53 @@ class GlobalCommands(ScriptableObject):
 		gestures=("kb(desktop):NVDA+upArrow", "kb(laptop):NVDA+l"),
 		speakOnDemand=True,
 	)
-	def script_reportCurrentLine(self, gesture):
-		obj = api.getFocusObject()
-		treeInterceptor = obj.treeInterceptor
-		if (
-			isinstance(treeInterceptor, treeInterceptorHandler.DocumentTreeInterceptor)
-			and not treeInterceptor.passThrough
-		):
-			obj = treeInterceptor
-		try:
-			info = obj.makeTextInfo(textInfos.POSITION_CARET)
-		except (NotImplementedError, RuntimeError):
-			info = obj.makeTextInfo(textInfos.POSITION_FIRST)
+	def script_reportCurrentLine(self, gesture: inputCore.InputGesture):
+		self._readLineHelper(_LinePart.ALL)
+
+	def _readLineHelper(self, part: _LinePart) -> None:
+		if not isinstance(part, _LinePart):
+			raise TypeError(f"'part' should be an instance of _LinePart; got {type(part).__name__}.")
+		info = self._getTIAtCaret(fallbackToPOSITION_FIRST=(part == _LinePart.ALL), reportFailure=True)
+		if info is None:
+			return
+		info.collapse()
+		caretInfo = info.copy()
 		info.expand(textInfos.UNIT_LINE)
+		if part == _LinePart.END:
+			info.start = caretInfo.start
+		elif part == _LinePart.START:
+			info.end = caretInfo.end
 		scriptCount = getLastScriptRepeatCount()
 		if scriptCount == 0:
 			speech.speakTextInfo(info, unit=textInfos.UNIT_LINE, reason=controlTypes.OutputReason.CARET)
 		else:
 			speech.spellTextInfo(info, useCharacterDescriptions=scriptCount > 1)
+
+	@script(
+		description=_(
+			# Translators: Input help mode message for read from the beginning of the line up to caret command.
+			"Reads text from the beginning of the line up to the caret position. "
+			"Pressing this key twice spells this text. "
+			"Pressing three times spells this text using character descriptions.",
+		),
+		category=SCRCAT_SYSTEMCARET,
+		speakOnDemand=True,
+	)
+	def script_readLineStartToCaret(self, gesture: inputCore.InputGesture):
+		self._readLineHelper(_LinePart.START)
+
+	@script(
+		description=_(
+			# Translators: Input help mode message for read from the caret to the end of the line command.
+			"Reads text from the caret position to the end of the line. "
+			"Pressing this key twice spells this text. "
+			"Pressing three times spells this text using character descriptions.",
+		),
+		category=SCRCAT_SYSTEMCARET,
+		speakOnDemand=True,
+	)
+	def script_readCaretToLineEnd(self, gesture: inputCore.InputGesture):
+		self._readLineHelper(_LinePart.END)
 
 	@script(
 		# Translators: Input help mode message for left mouse click command.
@@ -1973,6 +2014,11 @@ class GlobalCommands(ScriptableObject):
 		speakOnDemand=True,
 	)
 	def script_review_currentLine(self, gesture: inputCore.InputGesture):
+		self._reviewLineHelper(_LinePart.ALL)
+
+	def _reviewLineHelper(self, part: _LinePart) -> None:
+		if not isinstance(part, _LinePart):
+			raise TypeError(f"'part' should be an instance of _LinePart; got {type(part).__name__}.")
 		info = api.getReviewPosition().copy()
 		# This script is available on the lock screen via getSafeScripts, as such
 		# ensure the review position does not contain secure information
@@ -1980,7 +2026,13 @@ class GlobalCommands(ScriptableObject):
 		if objectBelowLockScreenAndWindowsIsLocked(info.obj):
 			ui.reviewMessage(gui.blockAction.Context.WINDOWS_LOCKED.translatedMessage)
 			return
+		info.collapse()
+		reviewInfo = info.copy()
 		info.expand(textInfos.UNIT_LINE)
+		if part == _LinePart.END:
+			info.start = reviewInfo.start
+		elif part == _LinePart.START:
+			info.end = reviewInfo.end
 		# Explicitly tether here
 		braille.handler.handleReviewMove(shouldAutoTether=True)
 		scriptCount = getLastScriptRepeatCount()
@@ -1988,6 +2040,32 @@ class GlobalCommands(ScriptableObject):
 			speech.speakTextInfo(info, unit=textInfos.UNIT_LINE, reason=controlTypes.OutputReason.CARET)
 		else:
 			speech.spellTextInfo(info, useCharacterDescriptions=scriptCount > 1)
+
+	@script(
+		description=_(
+			# Translators: Input help mode message for read from the beginning of the line up to review cursor command.
+			"Reads the text from the beginning of the line up to the review cursor. "
+			"Pressing twice spells this text. "
+			"Pressing three times spells this text using character descriptions.",
+		),
+		category=SCRCAT_TEXTREVIEW,
+		speakOnDemand=True,
+	)
+	def script_review_readFromLineStart(self, gesture: inputCore.InputGesture):
+		self._reviewLineHelper(_LinePart.START)
+
+	@script(
+		description=_(
+			# Translators: Input help mode message for read from review cursor to the end of the line command.
+			"Reads the text from the review cursor to the end of the line. "
+			"Pressing twice spells this text. "
+			"Pressing three times spells this text using character descriptions.",
+		),
+		category=SCRCAT_TEXTREVIEW,
+		speakOnDemand=True,
+	)
+	def script_review_readToLineEnd(self, gesture: inputCore.InputGesture):
+		self._reviewLineHelper(_LinePart.END)
 
 	@script(
 		description=_(
