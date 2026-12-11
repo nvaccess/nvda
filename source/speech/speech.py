@@ -3063,8 +3063,11 @@ def getFormatFieldSpeech(
 		link = attrs.get("link")
 		oldLink = attrsCache.get("link") if attrsCache is not None else None
 		if (link or oldLink is not None) and link != oldLink:
-			text = _("link") if link else _("out of %s") % _("link")
-			textList.append(text)
+			if link:
+				textList.append(Role.LINK.displayString)
+			elif extraDetail:
+				# Translators: Indicates end of something (example output: at the end of a list, speaks out of list).
+				textList.append(_("out of %s") % Role.LINK.displayString)
 	if formatConfig["reportComments"]:
 		comment = attrs.get("comment")
 		oldComment = attrsCache.get("comment") if attrsCache is not None else None
