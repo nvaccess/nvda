@@ -2065,28 +2065,28 @@ class VoiceSettingsPanel(AutoSettingsMixin, SettingsPanel):
 		)
 
 	def isValid(self) -> bool:
-			if self.repeatedSymbolsThresholdEdit.Value == 1:
-				self._validationErrorMessageBox(
-					# Translators: Message shown when the repeated symbols count is set to 1.
-					message=_("Count repeated symbols from must be 0 (off), or 2 or more."),
-					# Translators: Same as the label for the repeated symbols spin box, without the final colon.
-					option=_("Count repeated symbols from (0 = off)"),
-					category=self.Parent.title,
-				)
-				return False
-			enabledSpeechModes = self.speechModesList.CheckedItems
-			if len(enabledSpeechModes) < 2:
-				log.debugWarning("Too few speech modes enabled.")
-				self._validationErrorMessageBox(
-					# Translators: Message shown when not enough speech modes are enabled.
-					message=_("At least two speech modes have to be checked."),
-					# Translators: Same as the label for the list of checkboxes where user can select speech modes that will
-					# be available in Speech Settings, but without keyboard accelerator (& character) nor final colon.
-					option=_("Modes available in the Cycle speech mode command"),
-					category=self.Parent.title,
-				)
-				return False
-			return super().isValid()
+		if self.repeatedSymbolsThresholdEdit.Value == 1:
+			self._validationErrorMessageBox(
+				# Translators: Message shown when the repeated symbols count is set to 1.
+				message=_("Count repeated symbols from must be 0 (off), or 2 or more."),
+				# Translators: Same as the label for the repeated symbols spin box, without the final colon.
+				option=_("Count repeated symbols from (0 = off)"),
+				category=self.Parent.title,
+			)
+			return False
+		enabledSpeechModes = self.speechModesList.CheckedItems
+		if len(enabledSpeechModes) < 2:
+			log.debugWarning("Too few speech modes enabled.")
+			self._validationErrorMessageBox(
+				# Translators: Message shown when not enough speech modes are enabled.
+				message=_("At least two speech modes have to be checked."),
+				# Translators: Same as the label for the list of checkboxes where user can select speech modes that will
+				# be available in Speech Settings, but without keyboard accelerator (& character) nor final colon.
+				option=_("Modes available in the Cycle speech mode command"),
+				category=self.Parent.title,
+			)
+			return False
+		return super().isValid()
 
 
 class KeyboardSettingsPanel(SettingsPanel):
