@@ -551,7 +551,7 @@ class SpeechSymbolProcessor:
 				# using the live symbolRepeatAnnounceThreshold setting.
 				# This keeps the compiled regexp independent of the setting,
 				# so changing it takes effect without clearing the cache.
-				r"(?P<repeated>(?P<repTmp>" + characters + r")(?P=repTmp)+)",
+				rf"(?P<repeated>(?P<repTmp>{characters})(?P=repTmp)+)",
 			],
 		)
 		# Simple symbols.
