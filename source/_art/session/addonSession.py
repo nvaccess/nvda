@@ -539,9 +539,9 @@ class AddonSession[HostPipeEnd]:
 			with self._stateChanged:
 				try:
 					self._conn = self._connectHost(deadline)
-				except _DeadlineExpiredError:
+				except _DeadlineExpiredError as e:
 					self._fail(StartTimeoutFailure(timeout), stopHost=False)
-					raise
+					raise HostLaunchError(self._failure) from e
 			print("start: Starting control connection service thread...")
 			try:
 				threading.Thread(
@@ -551,7 +551,7 @@ class AddonSession[HostPipeEnd]:
 				).start()
 			except Exception as e:
 				self._fail(StartupOperationFailure(StartupOperation.START_CONNECTION_LOOP, e))
-				raise
+				raise HostLaunchError(self._failure) from e
 			self._waitForReady(deadline)
 		except HostLaunchError:
 			raise
@@ -607,13 +607,13 @@ class AddonSession[HostPipeEnd]:
 				threading.Thread(target=connect, name="ART host launch", daemon=True).start()
 			except Exception as e:
 				self._fail(StartupOperationFailure(StartupOperation.START_LAUNCH_WORKER, e))
-				raise
+				raise HostLaunchError(self._failure) from e
 			self._waitForStartupStep(lambda: bool(outcome), deadline)
 		result = outcome[0]
 		if type(result) is tuple:
 			operation, error = result
 			self._fail(StartupOperationFailure(operation, error))
-			raise error  # ty: ignore[invalid-raise]
+			raise HostLaunchError(self._failure) from error  # ty: ignore[invalid-raise]
 		return result
 
 	def _fetchHostRoot(self, deadline: float) -> HostRootService:
@@ -628,15 +628,16 @@ class AddonSession[HostPipeEnd]:
 			except Exception as e:  # noqa: BLE001 -- pass RPC errors back to the starting thread.
 				result = e
 			with self._stateChanged:
-				outcome.append(result)
-				self._stateChanged.notify_all()
+				if self._state in (SessionState.STARTING, SessionState.STOPPING):
+					outcome.append(result)
+					self._stateChanged.notify_all()
 
 		with self._stateChanged:
 			try:
 				threading.Thread(target=fetch, name="ART host root lookup", daemon=True).start()
 			except Exception as e:
 				self._fail(StartupOperationFailure(StartupOperation.START_ROOT_LOOKUP_WORKER, e))
-				raise
+				raise HostLaunchError(self._failure) from e
 			self._waitForStartupStep(
 				lambda: bool(outcome) or self._state in (SessionState.FAILING, SessionState.FAILED),
 				deadline,
