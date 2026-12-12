@@ -537,6 +537,7 @@ class SpeechSymbolProcessor:
 		characters = "[%s]" % re.escape("".join(characters))  # noqa: UP031
 		# The simple symbols must be ordered longest first so that the longer symbols will match.
 		multiChars.sort(key=lambda identifier: len(identifier), reverse=True)
+
 		# Build the regexp.
 		patterns: list[str] = []
 		# Complex symbols.
