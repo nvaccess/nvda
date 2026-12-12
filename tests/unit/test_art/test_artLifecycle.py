@@ -32,6 +32,7 @@ from _art.session.addonSession import (
 	AddonSession,
 	ControlConnectionLostFailure,
 	ExceptionDiagnostic,
+	HostExitObservationFailure,
 	HostLaunchError,
 	HostReportedStartupFailure,
 	HostShutdownError,
@@ -725,6 +726,25 @@ class TestConnectionLossOwnership(unittest.TestCase):
 		self.releaseAndJoinWorker()
 		self.assertEqual(self.workerErrors, [])
 		self.controller.wait.assert_called_once_with(self.session._exitConfirmGrace)
+
+	def test_exitObservationErrorFailsSessionAndRequestsCleanup(self):
+		"""A failed exit wait must not leave a disconnected session marked READY."""
+		with self.session._stateChanged:
+			self.session._setState(SessionState.READY)
+		error = OSError("could not observe host exit")
+		self.controller.wait.side_effect = error
+
+		self.session._onControlConnectionLost()
+
+		self.assertIs(self.session.state, SessionState.FAILING)
+		self.assertIsInstance(self.session.failure, HostExitObservationFailure)
+		diagnostic = self.session.failure.error
+		self.assertEqual(diagnostic.typeName, "builtins.OSError")
+		self.assertEqual(diagnostic.message, "could not observe host exit")
+		self.assertTrue(diagnostic.traceback)
+		self.assertEqual(diagnostic.traceback[0].qualname, "AddonSession._onControlConnectionLost")
+		self.controller.wait.assert_called_once_with(self.session._exitConfirmGrace)
+		self.stopHost.assert_called_once_with()
 
 	def test_cleanupClaimedDuringWaitPreventsFailure(self):
 		with self.session._stateChanged:
