@@ -605,15 +605,7 @@ class AddonSession[HostPipeEnd]:
 					return
 			# Timeout won the race. Never publish these resources or terminate a controller
 			# concurrently with its start call.
-			try:
-				if not isinstance(result, tuple):
-					result.close()
-			finally:
-				self._controller.terminate()
-				with self._stateChanged:
-					if not self._state.isFinal:
-						self._stateChanged.wait_for(lambda: self._state is SessionState.FAILING)
-						self._setState(SessionState.FAILED)
+			self._doCleanup(result if not isinstance(result, tuple) else None)
 
 		with self._stateChanged:
 			try:
