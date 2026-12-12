@@ -1581,9 +1581,12 @@ class TestStartupTimeout(unittest.TestCase):
 		blockedOperationStarted = threading.Event()
 		release = threading.Event()
 		hostTerminated = threading.Event()
+		controlConnectionClosed = threading.Event()
 		controller = MagicMock(name="controller")
 		stream = MagicMock(name="control stream")
 		conn = MagicMock(name="control connection")
+		conn.closed = False
+		conn.close.side_effect = controlConnectionClosed.set
 		controller.start.return_value = stream
 		controller.terminate.side_effect = hostTerminated.set
 		session = AddonSession(controller)
@@ -1641,6 +1644,7 @@ class TestStartupTimeout(unittest.TestCase):
 		# Success produces a connection; failed construction leaves only the raw stream.
 		# If controller.start() raised, it never handed a resource to the session.
 		if not failAfterRelease:
+			self.assertTrue(controlConnectionClosed.wait(_TIMEOUT), "Control connection was not closed")
 			conn.close.assert_called_once()
 		elif stage == "connection":
 			stream.close.assert_called_once()
