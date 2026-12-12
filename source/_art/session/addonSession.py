@@ -340,6 +340,18 @@ class ShutdownOperationFailure:
 		return f"failed to {self.operation}: {self.error}"
 
 
+@_failureRecord
+class HostExitObservationFailure:
+	exception: dataclasses.InitVar[BaseException]
+	error: ExceptionDiagnostic = dataclasses.field(init=False)
+
+	def __post_init__(self, exception: BaseException) -> None:
+		object.__setattr__(self, "error", ExceptionDiagnostic.fromException(exception))
+
+	def __str__(self) -> str:
+		return f"Control connection was lost and waiting for host exit failed: {self.error}"
+
+
 type AddonSessionFailure = (
 	StartTimeoutFailure
 	| StopTimeoutFailure
@@ -350,6 +362,7 @@ type AddonSessionFailure = (
 	| ControlConnectionLostFailure
 	| ShutdownOperationFailure
 	| StartupOperationFailure
+	| HostExitObservationFailure
 )
 
 
@@ -742,7 +755,13 @@ class AddonSession[HostPipeEnd]:
 					f"_onControlConnectionLost: expected loss of control connection ({self._state=}, {self._readinessReported=})",
 				)
 				return
-		exitStatus = self._controller.wait(self._exitConfirmGrace)
+		try:
+			exitStatus = self._controller.wait(self._exitConfirmGrace)
+		except Exception as e:  # noqa: BLE001
+			with self._stateChanged:
+				if not shouldIgnore():
+					self._fail(HostExitObservationFailure(e))
+				return
 		with self._stateChanged:
 			if shouldIgnore():
 				return
