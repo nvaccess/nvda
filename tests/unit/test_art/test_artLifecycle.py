@@ -36,6 +36,7 @@ from _art.session.addonSession import (
 	HostLaunchError,
 	HostReportedStartupFailure,
 	HostShutdownError,
+	HostShutdownExitFailure,
 	HostUnresponsiveFailure,
 	SessionState,
 	ShutdownOperation,
@@ -938,6 +939,50 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		self.assertIn("Shutdown failed: Host shutdown did not complete within", str(stopErrors[0]))
 		self.assertIsNotNone(self.controller.wait(_TIMEOUT))
 
+	def test_ignoredShutdownTimesOutAndTerminatesHost(self):
+		"""A delivered but ignored shutdown request exhausts the host's grace period."""
+		session = self.makeSession()
+		startWithin(self, session)
+		shutdownReceived = threading.Event()
+		hostStatusAtTermination: list[int | None] = []
+		stopErrors: list[Exception] = []
+		realTerminate = self.controller.terminate
+
+		def ignoreShutdown(service):
+			shutdownReceived.set()
+
+		def terminate():
+			hostStatusAtTermination.append(self.controller.poll())
+			realTerminate()
+
+		def stop():
+			try:
+				session.stop(timeout=_SHORT_GRACE)
+			except Exception as error:  # noqa: BLE001 -- assert background errors on the test thread.
+				stopErrors.append(error)
+
+		stopper = threading.Thread(target=stop, name="test ignored shutdown", daemon=True)
+		with (
+			patch.object(HostRootService, "exposed_shutdown", new=ignoreShutdown),
+			patch.object(self.controller, "terminate", side_effect=terminate) as terminateHost,
+		):
+			stopper.start()
+			try:
+				self.assertTrue(shutdownReceived.wait(_TIMEOUT), "Host did not receive shutdown")
+				assertThreadsStopped(self, stopper)
+				self.assertTrue(waitForState(session, SessionState.FAILED))
+				self.assertIsNotNone(self.controller.wait(_TIMEOUT))
+				terminateHost.assert_called_once_with()
+			finally:
+				# Also release the host if a regression prevented escalation.
+				realTerminate()
+				assertThreadsStopped(self, stopper)
+		self.assertEqual(hostStatusAtTermination, [None])
+		self.assertEqual(session.failure, StopTimeoutFailure(_SHORT_GRACE))
+		self.assertEqual(len(stopErrors), 1)
+		self.assertIsInstance(stopErrors[0], HostShutdownError)
+		self.assertIs(stopErrors[0].failure, session.failure)
+
 	def test_stopPassesThroughStopping(self):
 		"""The host is stopped while the session is ``STOPPING``, so its exit is expected rather than a failure."""
 		session = self.makeSession()
@@ -1280,6 +1325,139 @@ class TestShutdownErrors(unittest.TestCase):
 		self.controller.terminate.assert_called_once_with()
 		self.conn.close.assert_called_once_with()
 
+	def assertOperationFailure(self, operation: ShutdownOperation, message: str) -> None:
+		self.assertIs(self.session.state, SessionState.FAILED)
+		self.assertIsInstance(self.session.failure, ShutdownOperationFailure)
+		self.assertIs(self.session.failure.operation, operation)
+		self.assertEqual(self.session.failure.error.typeName, "builtins.OSError")
+		self.assertEqual(self.session.failure.error.message, message)
+		self.assertTrue(self.session.failure.error.traceback)
+
+	def test_cooperativeWorkerStartFailureStillCleansUp(self):
+		"""Failure to start the delivery worker must not prevent forced cleanup."""
+		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
+		self.controller.poll.return_value = 0
+		realStart = threading.Thread.start
+
+		def startThread(thread):
+			# Let the test harness start; fail the worker it subsequently tries to launch.
+			if thread.name == "test shutdown error":
+				return realStart(thread)
+			raise OSError("cooperative worker start failed")
+
+		with patch.object(threading.Thread, "start", autospec=True, side_effect=startThread):
+			self.runShutdown()
+		self.controller.wait.assert_not_called()
+		self.assertEqual(self.cooperativeThreads, [])
+		self.assertOperationFailure(
+			ShutdownOperation.START_COOPERATIVE_WORKER,
+			"cooperative worker start failed",
+		)
+
+	def test_deliveryFailureStillCleansUp(self):
+		"""Failed delivery to a still-running host retains its diagnostic through cleanup."""
+		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
+		# The host is alive when delivery fails, and gone after termination.
+		self.controller.poll.side_effect = [None, 0]
+		sendShutdown = MagicMock(side_effect=OSError("shutdown delivery failed"))
+		with patch("_art.session.addonSession.rpyc.async_", return_value=sendShutdown):
+			self.runShutdown()
+		sendShutdown.assert_called_once_with()
+		self.controller.wait.assert_not_called()
+		self.assertOperationFailure(ShutdownOperation.SEND_SHUTDOWN, "shutdown delivery failed")
+
+	def test_exitWaitFailureStillCleansUp(self):
+		"""An exit-wait exception is reported as an observation failure, not a timeout."""
+		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
+		self.controller.wait.side_effect = OSError("exit wait failed")
+		self.controller.poll.side_effect = [None, 0]
+		with patch("_art.session.addonSession.rpyc.async_", return_value=MagicMock()):
+			self.runShutdown()
+		self.controller.wait.assert_called_once()
+		self.assertOperationFailure(ShutdownOperation.AWAIT_EXIT, "exit wait failed")
+
+	def test_coordinationFailureStillCleansUp(self):
+		"""An unexpected coordination error still cleans up the detached connection and host."""
+		self.controller.poll.return_value = 0
+		with patch.object(
+			self.session,
+			"_attemptCooperativeShutdown",
+			side_effect=OSError("shutdown coordination failed"),
+		):
+			self.runShutdown()
+		self.controller.wait.assert_not_called()
+		self.assertIsNone(self.session._conn)
+		self.assertOperationFailure(ShutdownOperation.COORDINATE_SHUTDOWN, "shutdown coordination failed")
+
+	def test_deliveryFailureSurvivesExitConfirmationError(self):
+		"""A failed fallback poll must not replace the original delivery diagnostic."""
+		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
+		self.controller.poll.side_effect = [OSError("exit confirmation failed"), 0]
+		sendShutdown = MagicMock(side_effect=OSError("shutdown delivery failed"))
+		with patch("_art.session.addonSession.rpyc.async_", return_value=sendShutdown):
+			self.runShutdown()
+		sendShutdown.assert_called_once_with()
+		self.controller.wait.assert_not_called()
+		self.assertEqual(self.controller.poll.call_count, 2)
+		self.assertOperationFailure(ShutdownOperation.SEND_SHUTDOWN, "shutdown delivery failed")
+
+	def test_nonzeroCooperativeExitFailsShutdown(self):
+		"""A completed cooperative wait must still check the host's exit status."""
+		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
+		self.controller.wait.return_value = 7
+		self.controller.poll.return_value = 7
+		with patch("_art.session.addonSession.rpyc.async_", return_value=MagicMock()):
+			self.runShutdown()
+		self.controller.wait.assert_called_once()
+		self.assertIs(self.session.state, SessionState.FAILED)
+		self.assertEqual(self.session.failure, HostShutdownExitFailure(7))
+
+	def test_deliveryErrorAfterConnectionClosureStillWaitsForExit(self):
+		"""Connection closure during delivery does not prevent observing a clean exit."""
+		hostRoot = SimpleNamespace(shutdown=MagicMock())
+		result: list[ShutdownOperationFailure | int | None] = []
+		self.conn.closed = True
+		self.controller.wait.return_value = 0
+		with patch("_art.session.addonSession.rpyc.async_", side_effect=EOFError("connection closed")):
+			self.session._doCooperativeShutdown(hostRoot, self.conn, time.monotonic() + _TIMEOUT, result)
+		self.controller.wait.assert_called_once()
+		self.assertEqual(result, [0])
+		self.assertIsNone(self.session.failure)
+
+	def test_cleanExitOverridesDeliveryFailure(self):
+		"""Exit confirmation resolves a delivery error caused by a host that already exited."""
+		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
+		self.controller.poll.return_value = 0
+		with patch("_art.session.addonSession.rpyc.async_", side_effect=EOFError("delivery failed")):
+			self.runShutdown()
+		self.controller.wait.assert_not_called()
+		self.assertEqual(self.controller.poll.call_count, 2)
+		self.assertIs(self.session.state, SessionState.STOPPED)
+		self.assertIsNone(self.session.failure)
+
+	def test_nonzeroExitOverridesDeliveryFailure(self):
+		"""A confirmed unsuccessful exit supplies the failure instead of the delivery error."""
+		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
+		self.controller.poll.return_value = 7
+		with patch("_art.session.addonSession.rpyc.async_", side_effect=EOFError("delivery failed")):
+			self.runShutdown()
+		self.controller.wait.assert_not_called()
+		self.assertEqual(self.controller.poll.call_count, 2)
+		self.assertIs(self.session.state, SessionState.FAILED)
+		self.assertEqual(self.session.failure, HostShutdownExitFailure(7))
+
+	def test_cleanExitAfterWaitExpiresAvoidsTimeoutFailure(self):
+		"""A host exiting between the wait and final poll has completed shutdown successfully."""
+		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
+		self.controller.wait.return_value = None
+		self.controller.poll.return_value = 0
+		with patch("_art.session.addonSession.rpyc.async_", return_value=MagicMock()):
+			self.runShutdown()
+		self.controller.wait.assert_called_once()
+		self.assertEqual(self.controller.poll.call_count, 2)
+		self.assertIs(self.session.state, SessionState.STOPPED)
+		self.assertIsNone(self.session.failure)
+
 	def test_cooperativePollFailureStillTerminatesAndClosesConnection(self):
 		"""A coordination error remains a failure even if forced termination succeeds."""
 		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
@@ -1415,6 +1593,109 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertIsInstance(self.session.failure, ShutdownOperationFailure)
 		self.assertIs(self.session.failure.operation, ShutdownOperation.TERMINATE_HOST)
 		self.assertEqual("termination failed", str(self.session.failure.error))
+
+	def test_terminationErrorWithConfirmedExitReachesFailed(self):
+		"""A termination error remains a failure even when the host is confirmed gone."""
+		self.controller.terminate.side_effect = OSError("termination failed")
+		self.controller.poll.return_value = 0
+		self.runShutdown()
+		self.controller.poll.assert_called_once_with()
+		self.assertOperationFailure(ShutdownOperation.TERMINATE_HOST, "termination failed")
+
+	def test_terminationErrorPreservesEarlierFailure(self):
+		"""Cleanup errors must not replace the failure that initiated cleanup."""
+		originalFailure = StopTimeoutFailure(_SHORT_GRACE)
+		self.session._fail(originalFailure, stopHost=False)
+		self.controller.terminate.side_effect = OSError("termination failed")
+		self.controller.poll.return_value = 0
+		self.runShutdown()
+		self.assertIs(self.session.state, SessionState.FAILED)
+		self.assertIs(self.session.failure, originalFailure)
+
+	def test_blockedConnectionCloseDoesNotHoldStopCaller(self):
+		"""Once exit is confirmed, stop returns even while connection cleanup is blocked."""
+		closeEntered = threading.Event()
+		releaseClose = threading.Event()
+		stopWaiting = threading.Event()
+		workerErrors: list[Exception] = []
+		self.controller.poll.return_value = 0
+		realWaitFor = self.session._stateChanged.wait_for
+
+		def close():
+			closeEntered.set()
+			releaseClose.wait()
+
+		def waitFor(predicate, timeout=None):
+			# The cleanup worker starts only after stop reaches this wait in STOPPING.
+			stopWaiting.set()
+			return realWaitFor(predicate, timeout)
+
+		def stop():
+			try:
+				self.session.stop()
+			except Exception as error:  # noqa: BLE001 -- report worker errors on the test thread.
+				workerErrors.append(error)
+
+		def shutdown():
+			try:
+				self.session._doShutdown(_SHORT_GRACE)
+			except Exception as error:  # noqa: BLE001 -- report worker errors on the test thread.
+				workerErrors.append(error)
+
+		self.conn.close.side_effect = close
+		stopper = threading.Thread(target=stop, name="test stop during cleanup", daemon=True)
+		worker = threading.Thread(target=shutdown, name="test blocked connection close", daemon=True)
+		with patch.object(self.session._stateChanged, "wait_for", side_effect=waitFor):
+			stopper.start()
+			try:
+				self.assertTrue(stopWaiting.wait(_TIMEOUT), "Stop did not reach its state wait")
+				worker.start()
+				self.assertTrue(closeEntered.wait(_TIMEOUT), "Cleanup did not reach connection closure")
+				assertThreadsStopped(self, stopper)
+				self.assertIs(self.session.state, SessionState.STOPPED)
+				self.assertIsNone(self.session.failure)
+				self.assertTrue(worker.is_alive(), "Connection closure was not still blocked")
+				self.controller.terminate.assert_called_once_with()
+				self.controller.poll.assert_called_once_with()
+			finally:
+				releaseClose.set()
+				if worker.ident is not None:
+					assertThreadsStopped(self, worker)
+				assertThreadsStopped(self, stopper)
+		self.assertEqual(workerErrors, [])
+		self.conn.close.assert_called_once_with()
+
+	def failConnectionClose(self):
+		"""Record the close attempt for runShutdown, then simulate its failure."""
+		self.connectionClosed.set()
+		raise OSError("connection close failed")
+
+	def test_connectionCloseErrorPreservesSuccessfulShutdown(self):
+		"""A connection cleanup error is logged without changing a successful host exit."""
+		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
+		self.controller.wait.return_value = 0
+		self.controller.poll.return_value = 0
+		self.conn.close.side_effect = self.failConnectionClose
+		with (
+			patch("_art.session.addonSession.rpyc.async_", return_value=MagicMock()),
+			patch("_art.session.addonSession.log.exception") as logException,
+		):
+			self.runShutdown()
+		logException.assert_called_once_with("Failed to close ART control connection")
+		self.assertIs(self.session.state, SessionState.STOPPED)
+		self.assertIsNone(self.session.failure)
+
+	def test_connectionCloseErrorPreservesFailedShutdown(self):
+		"""A connection cleanup error is logged without replacing the original failure."""
+		originalFailure = StopTimeoutFailure(_SHORT_GRACE)
+		self.session._fail(originalFailure, stopHost=False)
+		self.controller.poll.return_value = 0
+		self.conn.close.side_effect = self.failConnectionClose
+		with patch("_art.session.addonSession.log.exception") as logException:
+			self.runShutdown()
+		logException.assert_called_once_with("Failed to close ART control connection")
+		self.assertIs(self.session.state, SessionState.FAILED)
+		self.assertIs(self.session.failure, originalFailure)
 
 	def test_exitConfirmationFailureStillClosesConnection(self):
 		"""An exit-confirmation error cannot skip closure or establish a final state."""
