@@ -1898,15 +1898,65 @@ class TestLifecycleProcessConformance(unittest.TestCase):
 	"""Lifecycle facts checked against a real host process."""
 
 	def test_realHostBecomesReady(self):
-		"""A freshly booted host process signals readiness, and is stopped by closing the session."""
+		"""A real host becomes ready and exits successfully after cooperative shutdown."""
 		controller = SubprocessHostController()
+		self.addCleanup(controller.terminate)
 		session = AddonSession(controller)
 		addStopSessionToCleanup(self, session)
 		startWithin(self, session)
 		self.assertIs(session.state, SessionState.READY)
 		self.assertEqual(session.hostRoot.ping(), "pong")
 		session.stop()
-		self.assertIsNotNone(controller.wait(_TIMEOUT))
+		self.assertIs(session.state, SessionState.STOPPED)
+		self.assertIsNone(session.failure)
+		# Windows TerminateProcess gives status 1; status 0 proves a graceful process exit.
+		self.assertEqual(controller.wait(_TIMEOUT), 0)
+
+	def test_hostIgnoringShutdownIsKilledAfterGrace(self):
+		"""A real process that ignores shutdown is killed after exhausting its grace."""
+		controller = SubprocessHostController(command=fakeHostCommand("exitDetection.py", "ignoreShutdown"))
+		self.addCleanup(controller.terminate)
+		session = AddonSession(controller)
+		addStopSessionToCleanup(self, session)
+		startWithin(self, session)
+		self.assertEqual(session.hostRoot.ping(), "pong")
+		terminationTimes: list[float] = []
+		hostStatusAtTermination: list[int | None] = []
+		cleanupThreads: list[threading.Thread] = []
+		stopErrors: list[Exception] = []
+		realTerminate = controller.terminate
+
+		def terminate():
+			cleanupThreads.append(threading.current_thread())
+			terminationTimes.append(time.monotonic())
+			hostStatusAtTermination.append(controller.poll())
+			realTerminate()
+
+		def stop():
+			try:
+				session.stop(timeout=_SHORT_GRACE)
+			except Exception as error:  # noqa: BLE001 -- assert caller errors on the test thread.
+				stopErrors.append(error)
+
+		stopper = threading.Thread(target=stop, name="test uncooperative process stop", daemon=True)
+		with patch.object(controller, "terminate", side_effect=terminate) as terminateHost:
+			stopRequested = time.monotonic()
+			stopper.start()
+			try:
+				assertThreadsStopped(self, stopper)
+				self.assertTrue(waitForState(session, SessionState.FAILED))
+				self.assertEqual(controller.wait(_TIMEOUT), 1)
+				assertThreadsStopped(self, *cleanupThreads)
+				terminateHost.assert_called_once_with()
+			finally:
+				realTerminate()
+				assertThreadsStopped(self, stopper, *cleanupThreads)
+		self.assertEqual(hostStatusAtTermination, [None])
+		self.assertGreaterEqual(terminationTimes[0] - stopRequested, _SHORT_GRACE)
+		self.assertEqual(session.failure, StopTimeoutFailure(_SHORT_GRACE))
+		self.assertEqual(len(stopErrors), 1)
+		self.assertIsInstance(stopErrors[0], HostShutdownError)
+		self.assertIs(stopErrors[0].failure, session.failure)
 
 
 class TestStartupTimeout(unittest.TestCase):
