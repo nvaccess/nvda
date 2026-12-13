@@ -2031,7 +2031,7 @@ class GlobalCommands(ScriptableObject):
 		info.expand(textInfos.UNIT_LINE)
 		if part == _LinePart.END:
 			info.start = reviewInfo.start
-		elif part == _LinePart.START:
+		elif part is _LinePart.START:
 			info.end = reviewInfo.end
 		# Explicitly tether here
 		braille.handler.handleReviewMove(shouldAutoTether=True)
