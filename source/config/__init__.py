@@ -496,6 +496,7 @@ class ConfigManager:
 		"remote",
 		"math",
 		"screenCurtain",
+		"coreSpeechHistory",
 	}
 	"""
 	Sections that only apply to the base configuration;

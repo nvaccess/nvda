@@ -31,7 +31,7 @@ from speech.commands import (
 from speech.extensions import filter_speechSequence, pre_speech
 from speech.types import SpeechSequence
 
-from .extensionPointTestHelpers import actionTester
+from ..extensionPointTestHelpers import actionTester
 
 
 class Test_getFormatFieldSpeech(unittest.TestCase):
