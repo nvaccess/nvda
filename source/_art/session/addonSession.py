@@ -453,6 +453,7 @@ class AddonSession[HostPipeEnd]:
 		self._heartbeatSender: threading.Thread | None = None
 		self._heartbeatWatcher: threading.Thread | None = None
 		self._stopClaimed: bool = False
+		self._cleanupClaimed: bool = False
 		self._shutdownTimeout: float | None = None
 
 	@property
@@ -600,17 +601,24 @@ class AddonSession[HostPipeEnd]:
 						log.exception("Failed to close control stream")
 			with self._stateChanged:
 				if self._state in (SessionState.STARTING, SessionState.STOPPING):
+					self._cleanupClaimed = False
 					outcome.append(result)
 					self._stateChanged.notify_all()
 					return
 			# Timeout won the race. Never publish these resources or terminate a controller
 			# concurrently with its start call.
-			self._doCleanup(result if not isinstance(result, tuple) else None)
+			try:
+				self._doCleanup(result if not isinstance(result, tuple) else None)
+			finally:
+				with self._stateChanged:
+					self._cleanupClaimed = False
 
 		with self._stateChanged:
 			try:
+				self._cleanupClaimed = True
 				threading.Thread(target=connect, name="ART host launch", daemon=True).start()
 			except Exception as e:
+				self._cleanupClaimed = False
 				self._fail(StartupOperationFailure(StartupOperation.START_LAUNCH_WORKER, e))
 				raise HostLaunchError(self._failure) from e
 			self._waitForStartupStep(lambda: bool(outcome), deadline)
@@ -925,6 +933,21 @@ class AddonSession[HostPipeEnd]:
 				case _ as unreachable:
 					assert False, f"{unreachable} should not be possible, logic error?"
 
+	def retryCleanup(self):
+		with self._stateChanged:
+			if self._state is not SessionState.FAILING or self._cleanupClaimed:
+				raise RuntimeError("Session is ineligible for cleanup retry")
+			self._stopClaimed = self._cleanupClaimed = True
+			self._hostRoot = None
+			conn, self._conn = self._conn, None
+		try:
+			self._doCleanup(conn)
+		finally:
+			with self._stateChanged:
+				self._cleanupClaimed = False
+				succeded = self._state is SessionState.FAILED
+		return succeded
+
 	def _finishStopping(self) -> None:
 		"""Stop the host of a ``STOPPING`` session, and mark the session ``STOPPED``.
 
@@ -948,6 +971,8 @@ class AddonSession[HostPipeEnd]:
 				return
 			log.warning(f"ART add-on session failed: {reason}")
 			self._failure = reason
+			if stopHost:
+				self._cleanupClaimed = True
 			self._setState(SessionState.FAILING)
 		if stopHost:
 			self._stopHost()
@@ -960,6 +985,7 @@ class AddonSession[HostPipeEnd]:
 		with self._stateChanged:
 			if not self._stopClaimed:
 				self._stopClaimed = True
+				self._cleanupClaimed = True
 				try:
 					threading.Thread(target=self._doShutdown, args=(timeout,), daemon=True).start()
 				except Exception as e:
@@ -969,6 +995,7 @@ class AddonSession[HostPipeEnd]:
 						stopHost=False,
 					)
 					self._stopClaimed = False
+					self._cleanupClaimed = False
 			self._stateChanged.wait_for(lambda: self._state.isFinal or self._state is SessionState.FAILING)
 
 	def _doCooperativeShutdown(
@@ -1085,4 +1112,8 @@ class AddonSession[HostPipeEnd]:
 			log.debugWarning("Cooperative shutdown coordination failed", exc_info=True)
 			self._fail(ShutdownOperationFailure(ShutdownOperation.COORDINATE_SHUTDOWN, e), stopHost=False)
 		finally:
-			self._doCleanup(conn)
+			try:
+				self._doCleanup(conn)
+			finally:
+				with self._stateChanged:
+					self._cleanupClaimed = False
