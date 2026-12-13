@@ -5609,7 +5609,8 @@ class GlobalCommands(ScriptableObject):
 			from html import escape
 
 			content = "<hr>".join(
-				f"<p>{escape(item.text).replace("\n", "<br>")}</p>" for item in speech.history.speechHistoryBuffer.items
+				f"<p>{escape(item.text).replace('\n', '<br>')}</p>"
+				for item in speech.history.speechHistoryBuffer.items
 			)
 			if config.conf["coreSpeechHistory"]["enabled"]:
 				# Translators: title for report last spoken information dialog when speech history is enabled
