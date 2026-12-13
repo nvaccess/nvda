@@ -42,6 +42,8 @@ NVDA uses factory defaults instead, and warns that installing that version will 
 
 #### Braille
 
+* HID braille displays connected via USB are now detected more reliably when they are plugged in. (#21294, @bramd)
+
 #### Web browsers
 
 * In Chromium-based web browsers, opening the context menu from browse mode with the applications key or `shift+f10` no longer bounces focus back to browse mode. (#18670, @nibarAhmed)
