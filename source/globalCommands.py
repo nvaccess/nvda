@@ -329,7 +329,7 @@ class GlobalCommands(ScriptableObject):
 		info.collapse()
 		caretInfo = info.copy()
 		info.expand(textInfos.UNIT_LINE)
-		if part == _LinePart.END:
+		if part is _LinePart.END:
 			info.start = caretInfo.start
 		elif part == _LinePart.START:
 			info.end = caretInfo.end
