@@ -323,7 +323,7 @@ class GlobalCommands(ScriptableObject):
 	def _readLineHelper(self, part: _LinePart) -> None:
 		if not isinstance(part, _LinePart):
 			raise TypeError(f"'part' should be an instance of _LinePart; got {type(part).__name__}.")
-		info = self._getTIAtCaret(fallbackToPOSITION_FIRST=(part == _LinePart.ALL), reportFailure=True)
+		info = self._getTIAtCaret(fallbackToPOSITION_FIRST=(part is _LinePart.ALL), reportFailure=True)
 		if info is None:
 			return
 		info.collapse()
