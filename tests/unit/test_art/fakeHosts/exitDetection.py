@@ -13,6 +13,7 @@ but swaps in a host half that misbehaves in the way ``behaviour`` names:
 * ``exitBeforeReady <status>``: exits immediately with ``status``, without signalling readiness.
 * ``exitBeforeServe <status>``: exits immediately after signalling readiness with ``status``.
 * ``closeAndLinger``: closes the control connection without signalling readiness, then stays running.
+* ``ignoreShutdown``: signals readiness and serves requests, but ignores cooperative shutdown.
 * ``instrumented``: signals readiness and serves normally, but its root service also exposes:
 	* ``_getPid()``, which returns the process ID of the host itself;
 	* ``_crash(status)``, which exits the process immediately with ``status``.
@@ -78,11 +79,32 @@ def _instrumented(stream: Stream) -> None:
 		conn.close()
 
 
+def _ignoreShutdown(stream: Stream) -> None:
+	# Import after main has established the host environment, just as _instrumented does.
+	import rpyc
+	from _art.host.rootService import HostRootService
+	from _art.transport import Connection, Service
+
+	@rpyc.service
+	class UncooperativeHostRootService(HostRootService):
+		@Service.exposed
+		def shutdown(self) -> None:
+			pass
+
+	conn = Connection(stream, UncooperativeHostRootService(), name=entrypoint.CONTROL_CONNECTION_NAME)
+	try:
+		entrypoint._signalReadiness(conn)
+		conn.eventLoop()
+	finally:
+		conn.close()
+
+
 _BEHAVIOURS = {
 	"exitBeforeReady": _exitBeforeReady,
 	"exitBeforeServe": _exitBeforeServe,
 	"closeAndLinger": _closeAndLinger,
 	"instrumented": _instrumented,
+	"ignoreShutdown": _ignoreShutdown,
 }
 
 
