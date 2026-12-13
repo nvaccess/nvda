@@ -1170,6 +1170,192 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		self.assertTrue(waitForState(session, SessionState.STOPPED))
 
 
+class TestConcurrentShutdown(unittest.TestCase):
+	"""Exercise stop ownership and startup handoff without live transport threads."""
+
+	def setUp(self):
+		self.exitWaitEntered = threading.Event()
+		self.releaseExit = threading.Event()
+		self.connectionClosed = threading.Event()
+		self.controller = MagicMock(spec_set=("started", "terminate", "poll", "wait"))
+		self.controller.started = True
+		self.controller.wait.side_effect = self.waitForExit
+		self.controller.poll.return_value = 0
+		self.conn = MagicMock(spec_set=("closed", "close"))
+		self.conn.closed = False
+		self.conn.close.side_effect = self.connectionClosed.set
+		self.hostRoot = SimpleNamespace(shutdown=MagicMock())
+		self.session = AddonSession(self.controller)
+		self.clock = SimpleNamespace(monotonic=MagicMock(return_value=100.0))
+		self.enterContext(patch("_art.session.addonSession.time", self.clock))
+		self.enterContext(patch("_art.session.addonSession.rpyc.async_", return_value=MagicMock()))
+		self.enterContext(patch.object(self.session, "_connectHost", return_value=self.conn))
+		self.enterContext(
+			patch.object(self.session, "_serveControlConnection", side_effect=self.serveControlConnection),
+		)
+		self.fetchRoot = self.enterContext(
+			patch.object(self.session, "_fetchHostRoot", return_value=self.hostRoot),
+		)
+		self.realWaitFor = self.session._stateChanged.wait_for
+		self.enterContext(patch.object(self.session._stateChanged, "wait_for", side_effect=self.waitForState))
+		self.realShutdown = self.session._doShutdown
+		self.shutdown = self.enterContext(
+			patch.object(self.session, "_doShutdown", side_effect=self.doShutdown),
+		)
+		self.realCooperativeShutdown = self.session._doCooperativeShutdown
+		self.enterContext(
+			patch.object(self.session, "_doCooperativeShutdown", side_effect=self.doCooperativeShutdown),
+		)
+		self.threads: list[threading.Thread] = []
+		self.waiting: dict[str, threading.Event] = {}
+		self.errors: dict[str, list[Exception]] = {}
+		self.workerErrors: list[Exception] = []
+		self.addCleanup(self.finishThreads)
+
+	def serveControlConnection(self):
+		# Readiness is signalled explicitly by the test; no transport loop is needed.
+		self.threads.append(threading.current_thread())
+
+	def waitForExit(self, timeout):
+		self.exitWaitEntered.set()
+		self.releaseExit.wait()
+		return 0
+
+	def waitForState(self, predicate, timeout=None):
+		if (event := self.waiting.get(threading.current_thread().name)) is not None:
+			event.set()
+		return self.realWaitFor(predicate, timeout)
+
+	def doShutdown(self, timeout):
+		self.threads.append(threading.current_thread())
+		try:
+			self.realShutdown(timeout)
+		except Exception as error:  # noqa: BLE001 -- surface worker errors on the test thread.
+			self.workerErrors.append(error)
+
+	def doCooperativeShutdown(self, *args):
+		self.threads.append(threading.current_thread())
+		try:
+			self.realCooperativeShutdown(*args)
+		except Exception as error:  # noqa: BLE001 -- surface worker errors on the test thread.
+			self.workerErrors.append(error)
+
+	def runCall(self, name, operation, kwargs):
+		try:
+			operation(**kwargs)
+		except Exception as error:  # noqa: BLE001 -- assert caller outcomes on the test thread.
+			self.errors[name].append(error)
+
+	def startCall(self, name, operation, **kwargs):
+		"""Start a caller and wait until it reaches a condition wait in the session."""
+		self.waiting[name] = threading.Event()
+		self.errors[name] = []
+		thread = threading.Thread(target=self.runCall, args=(name, operation, kwargs), name=name, daemon=True)
+		self.threads.append(thread)
+		thread.start()
+		self.assertTrue(self.waiting[name].wait(_TIMEOUT), f"{name} did not reach its state wait")
+		return thread
+
+	def makeReady(self):
+		with self.session._stateChanged:
+			self.session._conn = self.conn
+			self.session._hostRoot = self.hostRoot
+			self.session._setState(SessionState.STARTING)
+			self.session._setState(SessionState.READY)
+
+	def finishThreads(self):
+		self.releaseExit.set()
+		self.session._onReady(None)
+		# Joining callers first lets them finish creating any shutdown workers.
+		for thread in self.threads:
+			assertThreadsStopped(self, thread)
+		self.assertEqual(self.workerErrors, [])
+
+	def test_concurrentStopKeepsFirstTimeout(self):
+		"""A later stop caller cannot replace the grace chosen by the first caller."""
+		self.makeReady()
+		first = self.startCall("first stop", self.session.stop, timeout=10.0)
+		self.assertTrue(self.exitWaitEntered.wait(_TIMEOUT))
+		second = self.startCall("second stop", self.session.stop, timeout=20.0)
+		self.assertEqual(self.session._shutdownTimeout, 10.0)
+		self.releaseExit.set()
+		assertThreadsStopped(self, first, second)
+		self.assertEqual(self.errors, {"first stop": [], "second stop": []})
+		self.shutdown.assert_called_once_with(10.0)
+		self.controller.wait.assert_called_once_with(10.0)
+		self.assertIs(self.session.state, SessionState.STOPPED)
+
+	def test_concurrentStopCallersReceiveSameFailure(self):
+		"""Callers already participating in shutdown share the recorded failure."""
+		self.makeReady()
+		first = self.startCall("first stop", self.session.stop, timeout=10.0)
+		self.assertTrue(self.exitWaitEntered.wait(_TIMEOUT))
+		second = self.startCall("second stop", self.session.stop, timeout=20.0)
+		failure = ControlConnectionLostFailure(_SHORT_GRACE)
+		self.session._fail(failure)
+		assertThreadsStopped(self, first, second)
+		for name in ("first stop", "second stop"):
+			self.assertEqual(len(self.errors[name]), 1)
+			self.assertIsInstance(self.errors[name][0], HostShutdownError)
+			self.assertIs(self.errors[name][0].failure, failure)
+		self.assertIs(self.session.failure, failure)
+		self.shutdown.assert_called_once_with(10.0)
+
+	def test_pendingStopReceivesFullGraceAfterStartup(self):
+		"""Time spent awaiting readiness does not consume or cap shutdown grace."""
+		starter = self.startCall("startup", self.session.start, timeout=30.0)
+		self.clock.monotonic.return_value = 110.0
+		stopper = self.startCall("stop", self.session.stop, timeout=10.0)
+		# Readiness arrives with one second left for startup, nineteen seconds after stop.
+		self.clock.monotonic.return_value = 129.0
+		self.session._onReady(None)
+		self.assertTrue(self.exitWaitEntered.wait(_TIMEOUT))
+		self.fetchRoot.assert_called_once_with(130.0)
+		self.controller.wait.assert_called_once_with(10.0)
+		self.releaseExit.set()
+		assertThreadsStopped(self, starter, stopper)
+		self.assertEqual(self.errors["stop"], [])
+		self.assertEqual(len(self.errors["startup"]), 1)
+		self.assertIsInstance(self.errors["startup"][0], HostLaunchError)
+		self.assertIs(self.session.state, SessionState.STOPPED)
+		self.assertIsNone(self.session.failure)
+
+	def test_multipleStopsDuringStartupShareOneShutdown(self):
+		"""Startup hands off once using the timeout from the first pending stop."""
+		starter = self.startCall("startup", self.session.start, timeout=30.0)
+		first = self.startCall("first stop", self.session.stop, timeout=10.0)
+		second = self.startCall("second stop", self.session.stop, timeout=20.0)
+		self.shutdown.assert_not_called()
+		self.session._onReady(None)
+		self.assertTrue(self.exitWaitEntered.wait(_TIMEOUT))
+		self.releaseExit.set()
+		assertThreadsStopped(self, starter, first, second)
+		self.shutdown.assert_called_once_with(10.0)
+		self.controller.wait.assert_called_once_with(10.0)
+		self.assertEqual(self.errors["first stop"], [])
+		self.assertEqual(self.errors["second stop"], [])
+		self.assertEqual(len(self.errors["startup"]), 1)
+		self.assertIsInstance(self.errors["startup"][0], HostLaunchError)
+		self.assertIs(self.session.state, SessionState.STOPPED)
+
+	def test_failureInterruptsCooperativeWait(self):
+		"""An independent failure triggers cleanup while the cooperative worker still waits."""
+		self.makeReady()
+		stopper = self.startCall("stop", self.session.stop, timeout=30.0)
+		self.assertTrue(self.exitWaitEntered.wait(_TIMEOUT))
+		failure = ControlConnectionLostFailure(_SHORT_GRACE)
+		self.session._fail(failure)
+		assertThreadsStopped(self, stopper)
+		self.assertTrue(self.connectionClosed.wait(_TIMEOUT), "Failure did not trigger immediate cleanup")
+		self.assertFalse(self.releaseExit.is_set(), "Cooperative wait was already released")
+		self.controller.terminate.assert_called_once_with()
+		self.assertIs(self.session.state, SessionState.FAILED)
+		self.assertIs(self.session.failure, failure)
+		self.assertEqual(len(self.errors["stop"]), 1)
+		self.assertIsInstance(self.errors["stop"][0], HostShutdownError)
+		self.assertIs(self.errors["stop"][0].failure, failure)
+
+
 class TestStartupFailureNotification(unittest.TestCase):
 	"""Startup reports known failure without waiting for physical host termination."""
 
