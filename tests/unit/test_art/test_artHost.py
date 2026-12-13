@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 import unittest
+import weakref
 from unittest.mock import MagicMock, patch
 
 import globalVars
@@ -26,7 +27,7 @@ from _art.session.hostController import (
 	claimProcessControlStream,
 )
 from _art.session.rootService import CoreRootService
-from _art.transport import Connection
+from _art.transport import Connection, Service
 from rpyc.core.stream import PipeStream
 
 from .threadHostController import ThreadHostController
@@ -105,6 +106,54 @@ class TestRootServices(unittest.TestCase):
 			self.hostConn.remoteService.requestCapability("audio")
 		with self.assertRaises(CapabilityUnavailableError):
 			self.hostConn.remoteService.requestCapability("audio")
+
+
+class TestHostRootShutdown(unittest.TestCase):
+	"""Host shutdown finalizes services before releasing the control connection."""
+
+	def setUp(self):
+		self.service = HostRootService()
+		self.conn = MagicMock(spec_set=("closed", "close"))
+		self.conn.closed = False
+		self.service.on_connect(self.conn)
+		self.addCleanup(self.service.terminate)
+
+	def assertFinalizedBeforeClose(self):
+		self.assertTrue(self.service.terminated)
+		self.assertTrue(self.child.terminated, "Connection closed before dependent service finalization")
+		self.assertIsNone(self.service._conn)
+
+	def test_shutdownFinalizesDependentServiceBeforeClosingConnection(self):
+		"""The shutdown entry point runs the service cascade before closing its connection."""
+		self.child = Service()
+		# Register the child as an exposed service would, retaining a strong reference for the test.
+		self.service._dependantServices.append(weakref.ref(self.child))
+		self.conn.close.side_effect = self.assertFinalizedBeforeClose
+		self.service.shutdown()
+		self.conn.close.assert_called_once_with()
+		self.assertTrue(self.child.terminated)
+		self.assertIsNone(self.service._conn)
+
+	def test_shutdownClosesConnectionWhenTerminationRaises(self):
+		"""A termination exception is propagated after connection cleanup is attempted."""
+		error = OSError("service termination failed")
+		with (
+			patch.object(self.service, "terminate", side_effect=error) as terminate,
+			self.assertRaises(OSError) as raised,
+		):
+			self.service.shutdown()
+		terminate.assert_called_once_with()
+		self.assertIs(raised.exception, error)
+		self.conn.close.assert_called_once_with()
+		self.assertIsNone(self.service._conn)
+
+	def test_shutdownSkipsClosingAnAlreadyClosedConnection(self):
+		"""An already-closed connection does not prevent service termination."""
+		self.conn.closed = True
+		self.service.shutdown()
+		self.assertTrue(self.service.terminated)
+		self.conn.close.assert_not_called()
+		self.assertIsNone(self.service._conn)
 
 
 class HostControllerConformanceMixin:
