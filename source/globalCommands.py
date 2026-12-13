@@ -331,7 +331,7 @@ class GlobalCommands(ScriptableObject):
 		info.expand(textInfos.UNIT_LINE)
 		if part is _LinePart.END:
 			info.start = caretInfo.start
-		elif part == _LinePart.START:
+		elif part is _LinePart.START:
 			info.end = caretInfo.end
 		scriptCount = getLastScriptRepeatCount()
 		if scriptCount == 0:
