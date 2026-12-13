@@ -2029,7 +2029,7 @@ class GlobalCommands(ScriptableObject):
 		info.collapse()
 		reviewInfo = info.copy()
 		info.expand(textInfos.UNIT_LINE)
-		if part == _LinePart.END:
+		if part is _LinePart.END:
 			info.start = reviewInfo.start
 		elif part is _LinePart.START:
 			info.end = reviewInfo.end
