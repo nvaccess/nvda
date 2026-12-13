@@ -1894,6 +1894,188 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertEqual("exit confirmation failed", str(self.session.failure.error))
 
 
+class TestCleanupRetry(unittest.TestCase):
+	"""Explicit cleanup retries retain failure information and have a single owner."""
+
+	def setUp(self):
+		self.controller = MagicMock(spec_set=("started", "terminate", "poll", "wait"))
+		self.controller.started = True
+		self.controller.poll.return_value = 0
+		self.conn = MagicMock(spec_set=("closed", "close"))
+		self.conn.closed = False
+		self.session = AddonSession(self.controller)
+		self.session._conn = self.conn
+		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
+		self.failure = StopTimeoutFailure(_SHORT_GRACE)
+		self.workerEntered = threading.Event()
+		self.releaseWorker = threading.Event()
+		self.threads: list[threading.Thread] = []
+		self.results: list[bool] = []
+		self.errors: list[Exception] = []
+		self.addCleanup(self.finishThreads)
+
+	def markFailing(self):
+		with self.session._stateChanged:
+			self.session._setState(SessionState.STARTING)
+		self.session._fail(self.failure, stopHost=False)
+
+	def finishThreads(self):
+		self.releaseWorker.set()
+		assertThreadsStopped(self, *self.threads)
+		self.assertEqual(self.errors, [])
+
+	def blockedTerminate(self):
+		self.workerEntered.set()
+		self.releaseWorker.wait()
+
+	def retry(self):
+		try:
+			self.results.append(self.session.retryCleanup())
+		except Exception as error:  # noqa: BLE001 -- report worker errors on the test thread.
+			self.errors.append(error)
+
+	def delayedShutdown(self, timeout):
+		self.threads.append(threading.current_thread())
+		self.workerEntered.set()
+		self.releaseWorker.wait()
+		try:
+			self.realShutdown(timeout)
+		except Exception as error:  # noqa: BLE001 -- report worker errors on the test thread.
+			self.errors.append(error)
+
+	def test_retryRejectsStatesOtherThanFailing(self):
+		"""Retry is recovery for FAILING, not another way to stop or reopen a session."""
+		for state in SessionState:
+			if state is SessionState.FAILING:
+				continue
+			with self.subTest(state=state), patch.object(self.session, "_state", state):
+				with self.assertRaises(RuntimeError):
+					self.session.retryCleanup()
+				self.assertIs(self.session.state, state)
+				self.assertFalse(self.session._cleanupClaimed)
+				self.assertFalse(self.session._stopClaimed)
+				self.assertIs(self.session._conn, self.conn)
+		self.controller.terminate.assert_not_called()
+		self.conn.close.assert_not_called()
+
+	def test_retryRejectsExistingCleanupReservation(self):
+		"""An owner such as an unfinished launch retains exclusive cleanup rights."""
+		self.markFailing()
+		with self.session._stateChanged:
+			self.session._cleanupClaimed = True
+		with self.assertRaises(RuntimeError):
+			self.session.retryCleanup()
+		self.assertTrue(self.session._cleanupClaimed)
+		self.assertIs(self.session._conn, self.conn)
+		self.assertIs(self.session.failure, self.failure)
+		self.controller.terminate.assert_not_called()
+		self.conn.close.assert_not_called()
+
+	def test_retryRecoversFromCleanupWorkerStartFailure(self):
+		"""A failed worker launch releases ownership and leaves its resources for retry."""
+		with self.session._stateChanged:
+			self.session._setState(SessionState.STARTING)
+			self.session._setState(SessionState.READY)
+		with (
+			patch.object(threading.Thread, "start", side_effect=OSError("cleanup worker start failed")),
+			self.assertRaises(HostShutdownError) as raised,
+		):
+			self.session.stop()
+		failure = self.session.failure
+		self.assertIsInstance(failure, ShutdownOperationFailure)
+		self.assertIs(failure.operation, ShutdownOperation.START_CLEANUP_WORKER)
+		self.assertIs(raised.exception.failure, failure)
+		self.assertIs(self.session.state, SessionState.FAILING)
+		self.assertFalse(self.session._cleanupClaimed)
+		self.assertFalse(self.session._stopClaimed)
+		self.assertIs(self.session._conn, self.conn)
+		self.controller.terminate.assert_not_called()
+		self.assertTrue(self.session.retryCleanup())
+		self.assertIs(self.session.state, SessionState.FAILED)
+		self.assertIs(self.session.failure, failure)
+		self.assertIsNone(self.session._conn)
+		self.assertIsNone(self.session._hostRoot)
+		self.assertTrue(self.session._stopClaimed)
+		self.assertFalse(self.session._cleanupClaimed)
+		self.controller.terminate.assert_called_once_with()
+		self.conn.close.assert_called_once_with()
+
+	def test_unsuccessfulRetryAllowsAnotherAttempt(self):
+		"""Failure to terminate returns False and releases ownership for a later retry."""
+		self.markFailing()
+		self.controller.terminate.side_effect = [OSError("termination failed"), None]
+		self.controller.poll.side_effect = [None, 0]
+		self.assertFalse(self.session.retryCleanup())
+		self.assertIs(self.session.state, SessionState.FAILING)
+		self.assertFalse(self.session._cleanupClaimed)
+		self.assertIs(self.session.failure, self.failure)
+		self.assertTrue(self.session.retryCleanup())
+		self.assertIs(self.session.state, SessionState.FAILED)
+		self.assertFalse(self.session._cleanupClaimed)
+		self.assertIs(self.session.failure, self.failure)
+		self.assertEqual(self.controller.terminate.call_count, 2)
+		self.conn.close.assert_called_once_with()
+
+	def test_unexpectedCleanupExceptionReleasesRetryOwnership(self):
+		"""Unexpected exceptions propagate without leaving the retry permanently claimed."""
+		self.markFailing()
+		error = RuntimeError("unexpected cleanup failure")
+		with (
+			patch.object(self.session, "_doCleanup", side_effect=error),
+			self.assertRaises(RuntimeError) as raised,
+		):
+			self.session.retryCleanup()
+		self.assertIs(raised.exception, error)
+		self.assertFalse(self.session._cleanupClaimed)
+		self.assertIs(self.session.state, SessionState.FAILING)
+		self.assertIs(self.session.failure, self.failure)
+
+	def test_activeRetryExcludesOtherRetryAndOutstandingStop(self):
+		"""A retry owns both cleanup and the outstanding automatic stop path."""
+		self.markFailing()
+		self.session._shutdownTimeout = _SHORT_GRACE
+		self.controller.terminate.side_effect = self.blockedTerminate
+		worker = threading.Thread(target=self.retry, name="test cleanup retry", daemon=True)
+		self.threads.append(worker)
+		worker.start()
+		self.assertTrue(self.workerEntered.wait(_TIMEOUT), "Retry did not reach termination")
+		self.assertIsNone(self.session._conn)
+		self.assertIsNone(self.session._hostRoot)
+		with self.assertRaises(RuntimeError):
+			self.session.retryCleanup()
+		with patch.object(self.session, "_doShutdown") as shutdown:
+			# Simulate a stop caller resuming after retry took over from its failed worker launch.
+			self.session._finishStopping()
+			shutdown.assert_not_called()
+		self.assertTrue(self.session._cleanupClaimed)
+		self.releaseWorker.set()
+		assertThreadsStopped(self, worker)
+		self.assertEqual(self.results, [True])
+		self.assertIs(self.session.state, SessionState.FAILED)
+		self.assertIs(self.session.failure, self.failure)
+		self.controller.terminate.assert_called_once_with()
+		self.conn.close.assert_called_once_with()
+
+	def test_retryCannotOvertakeScheduledCleanupWorker(self):
+		"""Cleanup is reserved before the worker enters the actual shutdown implementation."""
+		with self.session._stateChanged:
+			self.session._setState(SessionState.STARTING)
+		self.realShutdown = self.session._doShutdown
+		with patch.object(self.session, "_doShutdown", side_effect=self.delayedShutdown):
+			self.session._fail(self.failure)
+			self.assertTrue(self.workerEntered.wait(_TIMEOUT), "Cleanup worker was not scheduled")
+			with self.assertRaises(RuntimeError):
+				self.session.retryCleanup()
+			self.controller.terminate.assert_not_called()
+			self.releaseWorker.set()
+			assertThreadsStopped(self, *self.threads)
+		self.assertIs(self.session.state, SessionState.FAILED)
+		self.assertFalse(self.session._cleanupClaimed)
+		self.assertIs(self.session.failure, self.failure)
+		self.controller.terminate.assert_called_once_with()
+		self.conn.close.assert_called_once_with()
+
+
 class TestLifecycleProcessConformance(unittest.TestCase):
 	"""Lifecycle facts checked against a real host process."""
 
