@@ -65,6 +65,12 @@ NVDA uses factory defaults instead, and warns that installing that version will 
 
 Please refer to [the developer guide](https://download.nvaccess.org/documentation/developerGuide.html#API) for information on NVDA's API deprecation and removal process.
 
+* Dependency updates: (#21302)
+  * prek to 0.6.3.
+  * Pyright to 1.1.414.
+  * Ruff to 0.17.7.
+  * ty to 1.4.0.
+  * uv to 0.13.15.
 * Optional Windows API bindings now expose `MAGNIFICATION_AVAILABLE`, `BLUETOOTH_AVAILABLE`, and `WINUSB_AVAILABLE`.
   Their function bindings remain callable and raise `OSError` when the corresponding API is unavailable. (#19537)
 * `audio.SOUND_SPLIT_AVAILABLE` indicates whether Sound Split dependencies loaded successfully.
