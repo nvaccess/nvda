@@ -8,8 +8,7 @@ This module contains the instructions that operate on strings.
 Including to create new strings, check if an object is a string, and concatenate strings.
 """
 
-from __future__ import annotations  # noqa: I001
-from typing import cast
+from typing import cast  # noqa: I001
 from dataclasses import dataclass
 import ctypes
 from .. import lowLevel
