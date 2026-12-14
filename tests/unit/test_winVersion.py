@@ -1,14 +1,21 @@
 # A part of NonVisual Desktop Access (NVDA)
-# This file is covered by the GNU General Public License.
-# See the file COPYING for more details.
-# Copyright (C) 2021-2024 NV Access Limited, Joseph Lee
+# Copyright (C) 2021-2026 NV Access Limited, Joseph Lee, Leonard de Ruijter
+# This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
+# For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 """Unit tests for the Windows version module."""
 
-import unittest  # noqa: I001
 import sys
-import os
+import unittest
+from unittest.mock import patch
+
 import winVersion
+
+
+def _isWow64Process2OnArm64(hProcess, pProcessMachine, pNativeMachine) -> int:
+	"""Fakes ``IsWow64Process2`` on an ARM64 host."""
+	pNativeMachine._obj.value = 0xAA64
+	return 1
 
 
 class TestWinVersion(unittest.TestCase):
@@ -86,11 +93,11 @@ class TestWinVersion(unittest.TestCase):
 		)
 		self.assertEqual(badWin81Info.releaseName, "Windows release unknown")
 
-	def test_winVerProcessorArchitecture(self):
-		# See if processor architecture matches what Windows says.
-		# Use os.environ to guard against platform.machine() giving odd results.
-		actualArchitecture = os.environ["PROCESSOR_ARCHITECTURE"]
-		self.assertEqual(winVersion.getWinVer().processorArchitecture, actualArchitecture)
+	def test_winVerProcessorArchitectureIsNativeMachine(self):
+		winVersion.getWinVer.cache_clear()
+		self.addCleanup(winVersion.getWinVer.cache_clear)
+		with patch("winBindings.kernel32.IsWow64Process2", side_effect=_isWow64Process2OnArm64):
+			self.assertEqual(winVersion.getWinVer().processorArchitecture, "ARM64")
 
 	def test_winVerUnknownWin11BuildToReleaseName(self):
 		# Despite system version being 10.0, build 22000 or later is Windows 11.

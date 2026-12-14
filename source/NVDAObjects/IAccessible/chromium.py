@@ -6,7 +6,7 @@
 """NVDAObjects for the Chromium browser project"""
 
 import typing  # noqa: I001
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 
 import config
 import controlTypes
@@ -96,7 +96,7 @@ class ChromeVBuf(GeckoVBuf):
 
 
 class Document(ia2Web.Document):
-	def _get_treeInterceptorClass(self) -> type["TreeInterceptor"]:
+	def _get_treeInterceptorClass(self) -> type[TreeInterceptor]:
 		shouldLoadVBufOnBusyFeatureFlag = bool(
 			config.conf["virtualBuffers"]["loadChromiumVBufOnBusyState"],
 		)

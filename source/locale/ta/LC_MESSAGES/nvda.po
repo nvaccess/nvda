@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: nvda\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-16 07:04+0000\n"
-"PO-Revision-Date: 2026-11-23 00:15\n"
+"POT-Creation-Date: 2026-12-11 07:26+0000\n"
+"PO-Revision-Date: 2026-12-14 00:17\n"
 "Last-Translator: \n"
 "Language-Team: Tamil\n"
 "Language: ta_IN\n"
@@ -27,7 +27,7 @@ msgstr "அறியப்படாதது"
 
 #. Translators: This is presented when errors are found in an appModule
 #. (example output: error in appModule explorer).
-#: appModuleHandler.py:313
+#: appModuleHandler.py:312
 #, python-format
 msgid "Error in appModule %s"
 msgstr "%s பயன்பாட்டு நிரற்கூறில் பிழை"
@@ -1145,7 +1145,7 @@ msgstr "தலைப்புகள் (&H)"
 
 #. Translators: The label of a radio button to select the type of element
 #. in the browse mode Elements List dialog.
-#: browseMode.py:1469 NVDAObjects\window\excel.py:768
+#: browseMode.py:1469 NVDAObjects\window\excel.py:767
 msgid "&Form fields"
 msgstr "படிவக் களங்கள் (&F)"
 
@@ -1574,21 +1574,21 @@ msgid "brown-yellow"
 msgstr "பழுப்பு-மஞ்சள்"
 
 #. Translators: Shown when one or more add-ons failed to update.
-#: core.py:85
+#: core.py:84
 msgid "The following add-on failed to update: {}."
 msgid_plural "The following add-ons failed to update: {}."
 msgstr[0] "இந்நீட்சிநிரல் இற்றாக்கத்தில் தோல்வியடைந்தது: {}."
 msgstr[1] "இந்நீட்சிநிரல்கள் இற்றாக்கத்தில் தோல்வியடைந்தன: {}."
 
 #. Translators: Shown when one or more add-ons failed to be uninstalled.
-#: core.py:94
+#: core.py:93
 msgid "The following add-on failed to uninstall: {}."
 msgid_plural "The following add-ons failed to uninstall: {}."
 msgstr[0] "இந்நீட்சிநிரல் நிறுவுநீக்கத்தில் தோல்வியடைந்தது: {}."
 msgstr[1] "இந்நீட்சிநிரல்கள் நிறுவுநீக்கத்தில் தோல்வியடைந்தன: {}"
 
 #. Translators: Shown when one or more add-ons failed to be installed.
-#: core.py:103
+#: core.py:102
 msgid "The following add-on failed to be installed: {}."
 msgid_plural "The following add-ons failed to be installed: {}."
 msgstr[0] "இந்நீட்சிநிரல் நிறுவுவதில் தோல்வியடைந்தது: {}."
@@ -1596,7 +1596,7 @@ msgstr[1] "இந்நீட்சிநிரல்கள் நிறுவ�
 
 #. Translators: Shown when one or more actions on add-ons failed.
 #. {failureMsg} will be replaced with the specific error message.
-#: core.py:117
+#: core.py:116
 #, python-brace-format
 msgid "Some operations on add-ons failed. See the log file for more details.\n"
 "{failureMsg}"
@@ -1630,8 +1630,8 @@ msgstr "நீட்சிநிரல்கள் மீதான சில ச
 #. Translators: A title of a message box displayed when the host field is empty and the user tries to generate a key.
 #. Translators: Title of error dialog
 #. Translators: Title of a dialog
-#: core.py:120 documentationUtils.py:74 updateCheck.py:434 updateCheck.py:749
-#: updateCheck.py:920 gui\__init__.py:252 gui\__init__.py:260
+#: core.py:119 documentationUtils.py:74 updateCheck.py:433 updateCheck.py:748
+#: updateCheck.py:919 gui\__init__.py:252 gui\__init__.py:260
 #: gui\__init__.py:277 gui\addonGui.py:137 gui\addonGui.py:257
 #: gui\configProfiles.py:221 gui\configProfiles.py:258
 #: gui\configProfiles.py:311 gui\configProfiles.py:323
@@ -1649,51 +1649,51 @@ msgid "Error"
 msgstr "பிழை"
 
 #. Translators: Shown when NVDA has been started with unknown command line parameters.
-#: core.py:148
+#: core.py:147
 #, python-brace-format
 msgid "The following command line parameters are unknown to NVDA: {params}"
 msgstr "பின்வரும் கட்டளைவரி அளவுருக்கள் என்விடிஏ அறியாதது: {params}"
 
 #. Translators: Title of the dialog letting user know
 #. that command line parameters they provided are unknown.
-#: core.py:153
+#: core.py:152
 msgid "Unknown command line parameters"
 msgstr "அறியப்படாத கட்டளைவரி அளவுருக்கள்"
 
 #. Translators: A message informing the user that there are errors in the configuration file.
-#: core.py:162
+#: core.py:161
 msgid "Your configuration file contains errors. Your configuration has been reset to factory defaults.\n"
 "More details about the errors can be found in the log file."
 msgstr "உங்கள் அமைவடிவக் கோப்பில் பிழைகள் உள்ளன. உங்கள் அமைவடிவம் தொழிற்சாலை இயல்பிற்கு மாற்றியமைக்கப்பட்டுள்ளது.\n"
 "கூடுதல் தகவல்களுக்கு, நிகழ்வேட்டினைக் காணவும்."
 
 #. Translators: The title of the dialog to tell users that there are errors in the configuration file.
-#: core.py:167
+#: core.py:166
 msgid "Configuration File Error"
 msgstr "அமைவடிவக் கோப்புப் பிழை"
 
-#: core.py:185
+#: core.py:184
 msgid "Your gesture map file contains errors.\n"
 "More details about the errors can be found in the log file."
 msgstr "விசைக் கட்டளைகளைக் கொண்ட உங்கள் gestures map கோப்பில் பிழைகள் உள்ளன.\n"
 "கூடுதல் தகவல்களுக்கு, நிகழ்வேட்டினைக் காணவும்."
 
-#: core.py:188
+#: core.py:187
 msgid "gesture map File Error"
 msgstr "gesture வரைப்பட கோப்புப் பிழை"
 
 #. Translators: This is spoken when NVDA is starting.
-#: core.py:813
+#: core.py:807
 msgid "Loading NVDA. Please wait..."
 msgstr "என்விடிஏ ஏற்றப்படுகிறது. அருள்கூர்ந்து காத்திருக்கவும்..."
 
 #. Translators: This is shown on a braille display (if one is connected) when NVDA starts with the screen curtain enabled.
-#: core.py:964
+#: core.py:958
 msgid "NVDA started with screen curtain enabled"
 msgstr "திரைச்சீலை இயக்கப்பட்ட நிலையில் என்விடிஏ துவங்கியது"
 
 #. Translators: This is shown on a braille display (if one is connected) when NVDA starts.
-#: core.py:967
+#: core.py:961
 msgid "NVDA started"
 msgstr "என்விடிஏ துவங்கிவிட்டது"
 
@@ -1759,8 +1759,8 @@ msgstr "தெரிவு ஏதுமில்லை"
 #. Translators: Abbreviation for points, a measurement of font size.
 #: displayModel.py:556 appModules\powerpnt.py:1223 appModules\soffice.py:95
 #: controlTypes\formatFields.py:52 NVDAObjects\JAB\__init__.py:206
-#: NVDAObjects\UIA\__init__.py:202 NVDAObjects\window\edit.py:347
-#: NVDAObjects\window\edit.py:709 NVDAObjects\window\excel.py:1368
+#: NVDAObjects\UIA\__init__.py:201 NVDAObjects\window\edit.py:347
+#: NVDAObjects\window\edit.py:709 NVDAObjects\window\excel.py:1367
 #: NVDAObjects\window\scintilla.py:154 NVDAObjects\window\winword.py:1280
 #: virtualBuffers\adobeAcrobat.py:83
 #, python-format
@@ -1836,12 +1836,12 @@ msgstr "நெடுவரிசையை தற்போதைய களத்�
 #. Translators: the description for the speak row command
 #: documentBase.py:562
 msgid "Reads the current row horizontally from left to right without moving the system caret."
-msgstr "இமைக்கும் சுட்டுக்குறியை நகர்த்தாமல் தற்போதைய கிடைவரிசையை இடமிருந்து வலமாகப் படிக்கிறது."
+msgstr "சிமிட்டும் சுட்டுக்குறியை நகர்த்தாமல் தற்போதைய கிடைவரிசையை இடமிருந்து வலமாகப் படிக்கிறது."
 
 #. Translators: the description for the speak column command
 #: documentBase.py:571
 msgid "Reads the current column vertically from top to bottom without moving the system caret."
-msgstr "இமைக்கும் சுட்டுக்குறியை நகர்த்தாமல் தற்போதைய நெடுவரிசையை மேலிருந்து கீழாகப் படிக்கிறது."
+msgstr "சிமிட்டும் சுட்டுக்குறியை நகர்த்தாமல் தற்போதைய நெடுவரிசையை மேலிருந்து கீழாகப் படிக்கிறது."
 
 #. Translators: The message announced when toggling the include layout tables browse mode setting.
 #: documentBase.py:581
@@ -1881,7 +1881,7 @@ msgstr "பொருள் வழிசெலுத்தல்"
 #. Translators: The name of a category of NVDA commands.
 #: globalCommands.py:91
 msgid "System caret"
-msgstr "இமைக்கும் சுட்டுக்குறி"
+msgstr "சிமிட்டும் சுட்டுக்குறி"
 
 #. Translators: The name of a category of NVDA commands.
 #. Translators: This is the label for the mouse settings panel.
@@ -2094,7 +2094,7 @@ msgstr "ஒரு முறை அழுத்தினால் ஆவணங்
 #. Translators: This is spoken to indicate what has just been selected.
 #. The text preceding 'selected' is intentional.
 #. For example 'hello world selected'
-#: globalCommands.py:445 speech\speech.py:1290
+#: globalCommands.py:445 speech\speech.py:1289
 #, python-format
 msgid "%s selected"
 msgstr "%s தெரிவாகியது"
@@ -2899,7 +2899,7 @@ msgstr "தற்போதைய வழிசெலுத்திப் பொ�
 #. current caret position falling back to the location of focused object if needed.
 #: globalCommands.py:1602
 msgid "Reports information about the location of the text at the caret, or location of the currently focused object if there is no caret."
-msgstr "இமைக்கும் சுட்டுக்குறியின் இடத்திலிருக்கும் உரையின் அமைவிடத் தகவலை அறிவித்திடும். இமைக்கும் சுட்டுக்குறி இல்லாதபோது, குவிமையத்திலிருக்கும் பொருளின் அமைவிடத்தை அறிவித்திடும்."
+msgstr "சிமிட்டும் சுட்டுக்குறியின் இடத்திலிருக்கும் உரையின் அமைவிடத் தகவலை அறிவித்திடும். சிமிட்டும் சுட்டுக்குறி இல்லாதபோது, குவிமையத்திலிருக்கும் பொருளின் அமைவிடத்தை அறிவித்திடும்."
 
 #. Translators: Description for a keyboard command which reports location of the
 #. currently focused object.
@@ -2917,12 +2917,12 @@ msgstr "சீராய்வுச் சுட்டுக்குறிய�
 #. or object with focus if there is no caret.
 #: globalCommands.py:1646
 msgid "Reports information about the location of the text or object at the position of system caret. Pressing twice may provide further detail."
-msgstr "இமைக்கும் சுட்டுக்குறியின் இடத்திலிருக்கும் உரை, அல்லது பொருளின் அமைவிடத் தகவலை அறிவித்திடும். இரு முறை அழுத்தினால், கூடுதல் தகவல்களை அறிவித்திடும்."
+msgstr "சிமிட்டும் சுட்டுக்குறியின் இடத்திலிருக்கும் உரை, அல்லது பொருளின் அமைவிடத் தகவலை அறிவித்திடும். இரு முறை அழுத்தினால், கூடுதல் தகவல்களை அறிவித்திடும்."
 
 #. Translators: Input help mode message for move navigator object to current focus command.
 #: globalCommands.py:1662
 msgid "Sets the navigator object to the current focus, and the review cursor to the position of the caret inside it, if possible."
-msgstr "வழிசெலுத்திப் பொருளை தற்போதைய குவிமையத்திற்குள் நகர்த்தி, இயன்றால், அதனுள் இருக்கும் இமைக்கும் சுட்டுக்குறியின் இடத்திற்கு சீராய்வுச் சுட்டுக்குறியை நகர்த்திடும்."
+msgstr "வழிசெலுத்திப் பொருளை தற்போதைய குவிமையத்திற்குள் நகர்த்தி, இயன்றால், அதனுள் இருக்கும் சிமிட்டும் சுட்டுக்குறியின் இடத்திற்கு சீராய்வுச் சுட்டுக்குறியை நகர்த்திடும்."
 
 #. Translators: Reported when attempting to move the navigator object to focus.
 #: globalCommands.py:1682
@@ -2932,7 +2932,7 @@ msgstr "குவிமையத்திற்கு நகர்க"
 #. Translators: Input help mode message for move focus to current navigator object command.
 #: globalCommands.py:1688
 msgid "Pressed once sets the keyboard focus to the navigator object, pressed twice sets the system caret to the position of the review cursor"
-msgstr "ஒருமுறை அழுத்தினால் விசைப்பலகையின் குவிமையத்தை வழிசெலுத்திப் பொருளுடன் பொருத்திடும், இருமுறை அழுத்தினால் இமைக்கும் சுட்டுக்குறியைச் சீராய்வுச் சுட்டுக்குறியுடன் பொருத்திடும்"
+msgstr "ஒருமுறை அழுத்தினால் விசைப்பலகையின் குவிமையத்தை வழிசெலுத்திப் பொருளுடன் பொருத்திடும், இருமுறை அழுத்தினால் சிமிட்டும் சுட்டுக்குறியைச் சீராய்வுச் சுட்டுக்குறியுடன் பொருத்திடும்"
 
 #. Translators: Reported when:
 #. 1. There is no focusable object e.g. cannot use tab and shift tab to move to controls.
@@ -2950,7 +2950,7 @@ msgstr "குவிமையத்தை நகர்த்துக"
 #. Translators: Reported when there is no caret.
 #: globalCommands.py:1726 globalCommands.py:2765
 msgid "No caret"
-msgstr "இமைக்கும் சுட்டுக்குறி இல்லை"
+msgstr "சிமிட்டும் சுட்டுக்குறி இல்லை"
 
 #. Translators: Input help mode message for move to parent object command.
 #: globalCommands.py:1734
@@ -3184,7 +3184,7 @@ msgstr "சீராய்வுச் சுட்டுக்குறிய�
 #. Translators: Input help mode message for say all with system caret command.
 #: globalCommands.py:2656
 msgid "Reads from the system caret up to the end of the text, moving the caret as it goes"
-msgstr "தற்போது இமைக்கும் சுட்டுக்குறி இருக்குமிடத்திலிருந்து உரையின் இறுதி வரைப் படித்திடும். அப்படிப் படித்திடும்போது, இமைக்கும் சுட்டுக்குறியும் நகர்த்தப்படும்"
+msgstr "தற்போது சிமிட்டும் சுட்டுக்குறி இருக்குமிடத்திலிருந்து உரையின் இறுதி வரைப் படித்திடும். அப்படிப் படித்திடும்போது, சிமிட்டும் சுட்டுக்குறியும் நகர்த்தப்படும்"
 
 #. Translators: Reported when trying to obtain formatting information (such as font name, indentation and so on) but there is no formatting information for the text under cursor.
 #: globalCommands.py:2717 globalCommands.py:2728 globalCommands.py:4295
@@ -3214,22 +3214,22 @@ msgstr "சீராய்வுச் சுட்டுக்குறிய�
 #. Translators: Input help mode message for report formatting at caret command.
 #: globalCommands.py:2803
 msgid "Reports formatting info for the text under the caret."
-msgstr "இமைக்கும் சுட்டுக்குறியின் கீழிருக்கும் உரையின் வடிவூட்டத்தை அறிவிக்கிறது."
+msgstr "சிமிட்டும் சுட்டுக்குறியின் கீழிருக்கும் உரையின் வடிவூட்டத்தை அறிவிக்கிறது."
 
 #. Translators: Input help mode message for show formatting at caret position command.
 #: globalCommands.py:2812
 msgid "Presents, in browse mode, formatting info for the text under the caret."
-msgstr "இமைக்கும் சுட்டுக்குறியின் கீழிருக்கும் உரையின் வடிவூ்ட்டத்தை உலாவும் நிலையில் அளிக்கிறது."
+msgstr "சிமிட்டும் சுட்டுக்குறியின் கீழிருக்கும் உரையின் வடிவூ்ட்டத்தை உலாவும் நிலையில் அளிக்கிறது."
 
 #. Translators: Input help mode message for report formatting at caret command.
 #: globalCommands.py:2821
 msgid "Reports formatting info for the text under the caret. If pressed twice, presents the information in browse mode"
-msgstr "இமைக்கும் சுட்டுக்குறியின் கீழிருக்கும் உரையின் வடிவூட்டத்தை அறிவிக்கிறது. இருமுறை அழுத்தினால், தகவலை உலாவும் நிலையில் அளிக்கிறது"
+msgstr "சிமிட்டும் சுட்டுக்குறியின் கீழிருக்கும் உரையின் வடிவூட்டத்தை அறிவிக்கிறது. இருமுறை அழுத்தினால், தகவலை உலாவும் நிலையில் அளிக்கிறது"
 
 #. Translators: the description for the reportDetailsSummary script.
 #: globalCommands.py:2886
 msgid "Report summary of any annotation details at the system caret."
-msgstr "இமைக்கும் சுட்டுக்குறியின் இடத்தில் இருக்கும் விளக்கவுரையின் சுருக்கத்தை அறிவித்திடுக."
+msgstr "சிமிட்டும் சுட்டுக்குறியின் இடத்தில் இருக்கும் விளக்கவுரையின் சுருக்கத்தை அறிவித்திடுக."
 
 #. Translators: message given when there is no annotation details for the reportDetailsSummary script.
 #: globalCommands.py:2904
@@ -3447,17 +3447,17 @@ msgstr "இயங்குநிலை உள்ளடக்க மாற்ற�
 #. Translators: Input help mode message for toggle caret moves review cursor command.
 #: globalCommands.py:3387
 msgid "Toggles on and off the movement of the review cursor due to the caret moving."
-msgstr "இமைக்கும் சுட்டுக்குறி நகர்வதால் சீராய்வுச் சுட்டுக்குறியும் நகர்வதை இயக்குகிறது, அல்லது முடக்குகிறது."
+msgstr "சிமிட்டும் சுட்டுக்குறி நகர்வதால் சீராய்வுச் சுட்டுக்குறியும் நகர்வதை இயக்குகிறது, அல்லது முடக்குகிறது."
 
 #. Translators: presented when toggled.
 #: globalCommands.py:3394
 msgid "caret moves review cursor off"
-msgstr "சீராய்வுச் சுட்டுக்குறியை இமைக்கும் சுட்டுக்குறி நகர்த்தாது"
+msgstr "சீராய்வுச் சுட்டுக்குறியை சிமிட்டும் சுட்டுக்குறி நகர்த்தாது"
 
 #. Translators: presented when toggled.
 #: globalCommands.py:3398
 msgid "caret moves review cursor on"
-msgstr "சீராய்வுச் சுட்டுக்குறியை இமைக்கும் சுட்டுக்குறி நகர்த்திடும்"
+msgstr "சீராய்வுச் சுட்டுக்குறியை சிமிட்டும் சுட்டுக்குறி நகர்த்திடும்"
 
 #. Translators: Input help mode message for toggle focus moves navigator object command.
 #: globalCommands.py:3404
@@ -3731,7 +3731,7 @@ msgstr "பிரெயில் முறை {brailleMode}"
 #. braille move system caret when routing review cursor command.
 #: globalCommands.py:3876
 msgid "Cycle through the braille move system caret when routing review cursor states"
-msgstr "சீராய்வுச் சுட்டுக்குறியை வழியமைத்திடும்போது பிரெயில் இமைக்கும் சுட்டுக்குறியை நகர்த்திடும் நிலைகளுக்கிடையே சுழல்கிறது"
+msgstr "சீராய்வுச் சுட்டுக்குறியை வழியமைத்திடும்போது பிரெயில் சிமிட்டும் சுட்டுக்குறியை நகர்த்திடும் நிலைகளுக்கிடையே சுழல்கிறது"
 
 #. Translators: Reported when action is unavailable because braille tether is to focus.
 #: globalCommands.py:3886
@@ -3743,13 +3743,13 @@ msgstr "செயல் கிடைப்பிலில்லை. குவி
 #: globalCommands.py:3902
 #, python-format
 msgid "Braille move system caret when routing review cursor default (%s)"
-msgstr "இயல்புச் சீராய்வுச் சுட்டுக்குறியை வழியமைத்திடும்போது பிரெயில் இமைக்கும் சுட்டுக்குறியை நகர்த்திடுக (%s)"
+msgstr "இயல்புச் சீராய்வுச் சுட்டுக்குறியை வழியமைத்திடும்போது பிரெயில் சிமிட்டும் சுட்டுக்குறியை நகர்த்திடுக (%s)"
 
 #. Translators: Used when reporting braille move system caret when routing review cursor state.
 #: globalCommands.py:3910
 #, python-format
 msgid "Braille move system caret when routing review cursor %s"
-msgstr "%s சீராய்வுச் சுட்டுக்குறியை வழியமைத்திடும்போது இமைக்கும் சுட்டுக்குறியை பிரெயில் நகர்த்திடுக"
+msgstr "%s சீராய்வுச் சுட்டுக்குறியை வழியமைத்திடும்போது சிமிட்டும் சுட்டுக்குறியை பிரெயில் நகர்த்திடுக"
 
 #. Translators: Input help mode message for toggle braille focus context presentation command.
 #: globalCommands.py:3918
@@ -4082,7 +4082,7 @@ msgstr "செருகுநிரல்கள் மீளேற்றப்�
 #. Translators: input help mode message for Report destination URL of a link command
 #: globalCommands.py:4543
 msgid "Report the destination URL of the link at the position of caret or focus. If pressed twice, shows the URL in a window for easier review."
-msgstr "இமைக்கும் சுட்டுக்குறி, அல்லது குவிமையத்தில் இருக்கும் தொடுப்பின் இணைய முகவரி இலக்கை அறிவித்திடும். இரு முறை அழுத்தினால், எளிதான சீராய்விற்கு, அவ்விணைய முகவரியை ஒரு சாளரத்தில் காட்டிடும்."
+msgstr "சிமிட்டும் சுட்டுக்குறி, அல்லது குவிமையத்தில் இருக்கும் தொடுப்பின் இணைய முகவரி இலக்கை அறிவித்திடும். இரு முறை அழுத்தினால், எளிதான சீராய்விற்கு, அவ்விணைய முகவரியை ஒரு சாளரத்தில் காட்டிடும்."
 
 #. Translators: Reported when using the command to report the destination of a link.
 #: globalCommands.py:4573
@@ -4115,7 +4115,7 @@ msgstr "தொடுப்பு அல்ல."
 #. Translators: input help mode message for Report URL of a link in a window command
 #: globalCommands.py:4605
 msgid "Displays the destination URL of the link at the position of caret or focus in a window, instead of just speaking it. May be preferred by braille users."
-msgstr "இமைக்கும் சுட்டுக்குறி, அல்லது குவிமையத்தில் இருக்கும் தொடுப்பின் இணைய முகவரி இலக்கை வெறுமனே பேசாமல், அதை ஒரு சாளரத்தில் காட்டிடும். பிரெயில் பயனர்களால் இது விரும்பப்படலாம்."
+msgstr "சிமிட்டும் சுட்டுக்குறி, அல்லது குவிமையத்தில் இருக்கும் தொடுப்பின் இணைய முகவரி இலக்கை வெறுமனே பேசாமல், அதை ஒரு சாளரத்தில் காட்டிடும். பிரெயில் பயனர்களால் இது விரும்பப்படலாம்."
 
 #. Translators: Input help mode message for a touchscreen gesture.
 #: globalCommands.py:4618
@@ -4566,47 +4566,47 @@ msgstr "இதரவை"
 #. if the default key causes problems for the normal locale keyboard layout.
 #. The key must be formatted as described in this article:
 #. http://msdn.microsoft.com/en-us/library/3zb1shc6%28v=vs.84%29.aspx
-#: installer.py:501
+#: installer.py:500
 msgid "CTRL+ALT+N"
 msgstr "கட்டுப்பாடு+நிலைமாற்றி+n"
 
 #. Translators: A label for a shortcut in start menu and a menu entry in NVDA menu (to go to NVDA website).
-#: installer.py:524
+#: installer.py:523
 msgid "NVDA web site"
 msgstr "என்விடிஏ வலைத்தளம் (&W)"
 
 #. Translators: A label for a shortcut item in start menu to uninstall NVDA from the computer.
-#: installer.py:533
+#: installer.py:532
 msgid "Uninstall NVDA"
 msgstr "என்விடிஏவை நிறுவு நீக்கம் செய்க"
 
 #. Translators: A label for a shortcut item in start menu to open current user's NVDA configuration directory.
-#: installer.py:543
+#: installer.py:542
 msgid "Explore NVDA user configuration directory"
 msgstr "என்விடிஏ பயனர் அமைவடிவ அடைவினை ஆய்வு செய்க"
 
 #. Translators: The label of the NVDA Documentation menu in the Start Menu.
-#: installer.py:554
+#: installer.py:553
 msgid "Documentation"
 msgstr "ஆவணமாக்கல்"
 
 #. Translators: The label of the Start Menu item to open the Commands Quick Reference document.
-#: installer.py:557
+#: installer.py:556
 msgid "Commands Quick Reference"
 msgstr "கட்டளைகளுக்கான விரைவுக் குறிப்பு"
 
 #. Translators: A label for a shortcut in start menu to open NVDA user guide.
-#: installer.py:566
+#: installer.py:565
 msgid "User Guide"
 msgstr "பயனர் வழிகாட்டி"
 
 #. Translators: A label for a shortcut in start menu to open NVDA what's new.
-#: installer.py:575
+#: installer.py:574
 msgid "What's new"
 msgstr "புதிதாக என்ன? (&N)"
 
 #. Translators: A file extension label for NVDA add-on package.
-#: installer.py:717
+#: installer.py:716
 msgid "NVDA add-on package"
 msgstr "என்விடிஏ நீட்சிநிரல் தொகுதி"
 
@@ -5003,25 +5003,25 @@ msgid "tab"
 msgstr "தத்தல்"
 
 #. Translators: One of the keyboard layouts for NVDA.
-#: keyboardHandler.py:500
+#: keyboardHandler.py:499
 msgid "desktop"
 msgstr "மேசைக்கணினி"
 
 #. Translators: One of the keyboard layouts for NVDA.
-#: keyboardHandler.py:502
+#: keyboardHandler.py:501
 msgid "laptop"
 msgstr "மடிக்கணினி"
 
 #. Translators: Reported for an unknown key press.
 #. %s will be replaced with the key code.
-#: keyboardHandler.py:601
+#: keyboardHandler.py:600
 #, python-format
 msgid "unknown %s"
 msgstr "அறியப்படாதது %s"
 
 #. Translators: a state that denotes a control is currently on
 #. E.g. a switch control.
-#: keyboardHandler.py:750 synthSettingsRing.py:117 controlTypes\state.py:201
+#: keyboardHandler.py:749 synthSettingsRing.py:117 controlTypes\state.py:201
 #: gui\speechDict.py:201
 msgid "on"
 msgstr "இடப்பட்டது"
@@ -5030,7 +5030,7 @@ msgstr "இடப்பட்டது"
 #. Translators: An option for progress bar output in the Object Presentation dialog
 #. which disables reporting of progress bars.
 #. See Progress bar output in the Object Presentation Settings section of the User Guide.
-#: keyboardHandler.py:750 synthSettingsRing.py:117 controlTypes\state.py:230
+#: keyboardHandler.py:749 synthSettingsRing.py:117 controlTypes\state.py:230
 #: gui\settingsDialogs.py:2455 gui\speechDict.py:201
 msgid "off"
 msgstr "நீக்கப்பட்டது"
@@ -5038,13 +5038,13 @@ msgstr "நீக்கப்பட்டது"
 #. Translators: Used when describing keys on the system keyboard with a particular layout.
 #. %s is replaced with the layout name.
 #. For example, in English, this might produce "laptop keyboard".
-#: keyboardHandler.py:893
+#: keyboardHandler.py:892
 #, python-format
 msgid "%s keyboard"
 msgstr "%s விசைப்பலகை"
 
 #. Translators: Used when describing keys on the system keyboard applying to all layouts.
-#: keyboardHandler.py:898
+#: keyboardHandler.py:897
 msgid "keyboard, all layouts"
 msgstr "விசைப்பலகை; எல்லாத் தளவமைப்புகளும்"
 
@@ -6761,7 +6761,7 @@ msgstr "படியெடுத்திடுக (&C)"
 #. Translators: Spoken instead of a lengthy text when copied to clipboard.
 #. Translators: This is spoken when the user has selected a large portion of text.
 #. Example output "1000 characters"
-#: ui.py:235 speech\speech.py:1333
+#: ui.py:235 speech\speech.py:1332
 #, python-format
 msgid "%d character"
 msgid_plural "%d characters"
@@ -6783,18 +6783,18 @@ msgid "Copied: {text}"
 msgstr "படியெடுக்கப்பட்டது: {text}"
 
 #. Translators: The title of the dialog displayed while manually checking for an NVDA update.
-#: updateCheck.py:402
+#: updateCheck.py:401
 msgid "Checking for Update"
 msgstr "இற்றாக்கத்திற்குத் துழாவப்படுகிறது"
 
 #. Translators: The progress message displayed while manually checking for an NVDA update.
-#: updateCheck.py:404
+#: updateCheck.py:403
 msgid "Checking for update"
 msgstr "இற்றாக்கத்திற்குத் துழாவப்படுகிறது"
 
 #. Translators: A suggestion of what to do when checking for NVDA updates fails and an update mirror is being used.
 #. {url} will be replaced with the mirror URL.
-#: updateCheck.py:413
+#: updateCheck.py:412
 #, python-brace-format
 msgctxt "updateCheck"
 msgid "Make sure you are connected to the internet, and the NVDA update mirror URL is valid.\n"
@@ -6803,14 +6803,14 @@ msgstr "இணையத்துடன் நீங்கள் இணைக்�
 "மாற்று இணைய முகவரி: {url}"
 
 #. Translators: Presented when fetching add-on data from the store fails and the default metadata URL is being used.
-#: updateCheck.py:420
+#: updateCheck.py:419
 msgctxt "updateCheck"
 msgid "Unable to establish a connection to the NV Access server."
 msgstr "என்வி அக்ஸஸ் வழங்கியுடன் இணைப்பை நிறுவ இயலவில்லை."
 
 #. Translators: A message indicating that an error occurred while checking for an update to NVDA.
 #. tip will be replaced with a context sensitive suggestion of next steps.
-#: updateCheck.py:426
+#: updateCheck.py:425
 #, python-brace-format
 msgctxt "updateCheck"
 msgid "Error checking for update.\n"
@@ -6820,106 +6820,106 @@ msgstr "இற்றாக்கத்தைத் துழாவுவதி�
 
 #. Translators: The title of the dialog informing the user about an NVDA update.
 #. Translators: The title of the dialog asking the user to apply an NVDA update.
-#: updateCheck.py:497 updateCheck.py:637
+#: updateCheck.py:496 updateCheck.py:636
 msgid "NVDA Update"
 msgstr "என்விடிஏ இற்றாக்கம்"
 
 #. Translators: A message indicating that no update to NVDA is available.
-#: updateCheck.py:513
+#: updateCheck.py:512
 msgid "No update available."
 msgstr "இற்றாக்கம் ஏதும் கிடைப்பிலில்லை."
 
 #. Translators: A message indicating that an update to NVDA has been downloaded and is ready to be
 #. applied.
-#: updateCheck.py:518
+#: updateCheck.py:517
 #, python-brace-format
 msgid "Update to NVDA version {version} has been downloaded and is ready to be applied."
 msgstr "என்விடிஏ {version} பதிப்புக்கான இற்றாக்கம் தரவிறக்கப்பட்டு நிறுவப்படுவதற்கு ஆயத்தமாக உள்ளது."
 
 #. Translators: The label of a button to review add-ons prior to NVDA update.
 #. Translators: The label of a button to launch the add-on compatibility review dialog.
-#: updateCheck.py:543 updateCheck.py:665 gui\installerGui.py:490
+#: updateCheck.py:542 updateCheck.py:664 gui\installerGui.py:490
 msgid "&Review add-ons..."
 msgstr "நீட்சிநிரல்களைச் சீராய்க... (&R)"
 
 #. Translators: The label of a button to apply a pending NVDA update.
 #. {version} will be replaced with the version; e.g. 2011.3.
-#: updateCheck.py:549
+#: updateCheck.py:548
 #, python-brace-format
 msgid "&Update to NVDA {version}"
 msgstr "என்விடிஏ {version} பதிப்புக்கு இற்றாக்குக (&U)"
 
 #. Translators: The label of a button to re-download a pending NVDA update.
-#: updateCheck.py:559
+#: updateCheck.py:558
 msgid "Re-&download update"
 msgstr "இற்றாக்கத்தை மீண்டும் தரவிறக்குக (&D)"
 
 #. Translators: A message indicating that an updated version of NVDA is available.
 #. {version} will be replaced with the version; e.g. 2011.3.
-#: updateCheck.py:564
+#: updateCheck.py:563
 #, python-brace-format
 msgid "NVDA version {version} is available."
 msgstr "என்விடிஏ பதிப்பு {version} கிடைப்பிலுள்ளது."
 
 #. Translators: The label of a button to download an NVDA update.
-#: updateCheck.py:568
+#: updateCheck.py:567
 msgid "&Download update"
 msgstr "இற்றாக்கத்தைத் தரவிறக்குக (&D)"
 
 #. Translators: The label of a button to remind the user later about performing some action.
-#: updateCheck.py:573 gui\startupDialogs.py:332
+#: updateCheck.py:572 gui\startupDialogs.py:332
 msgid "Remind me &later"
 msgstr "பிறகு நினைவூட்டுக (&L)"
 
 #. Translators: The label of a button to close a dialog.
 #. Translators: The close button on an NVDA dialog. This button will dismiss the dialog.
-#: updateCheck.py:582 gui\addonGui.py:360
+#: updateCheck.py:581 gui\addonGui.py:360
 msgid "&Close"
 msgstr "மூடுக (&C)"
 
 #. Translators: A message indicating that an update to NVDA is ready to be applied.
-#: updateCheck.py:641
+#: updateCheck.py:640
 #, python-brace-format
 msgid "Update to NVDA version {version} is ready to be applied.\n"
 msgstr "என்விடிஏ {version} பதிப்புக்கான இற்றாக்கம் நிறுவப்பட ஆயத்தமாக உள்ளது.\n"
 
 #. Translators: The label of a button to update NVDA.
-#: updateCheck.py:668
+#: updateCheck.py:667
 msgid "&Update now"
 msgstr "இப்போது இற்றாக்குக (&U)"
 
 #. Translators: The label of a button to postpone an NVDA update.
-#: updateCheck.py:681
+#: updateCheck.py:680
 msgid "&Postpone update"
 msgstr "இற்றாக்கத்தை ஒத்திவைக்கவும் (&P)"
 
 #. Translators: The message when a downloaded update file could not be preserved.
-#: updateCheck.py:747
+#: updateCheck.py:746
 msgid "Unable to postpone update."
 msgstr "இற்றாக்கத்தை ஒத்திவைக்க இயலவில்லை."
 
 #. Translators: The title of the dialog displayed while downloading an NVDA update.
-#: updateCheck.py:806
+#: updateCheck.py:805
 msgid "Downloading Update"
 msgstr "இற்றாக்கம்் தரவிறக்கப்படுகிறது"
 
 #. Translators: The progress message indicating that a connection is being established.
-#: updateCheck.py:808
+#: updateCheck.py:807
 msgid "Connecting"
 msgstr "இணைக்கப்படுகிறது"
 
 #. Translators: The progress message indicating that a download is in progress.
-#: updateCheck.py:900
+#: updateCheck.py:899
 msgid "Downloading"
 msgstr "தரவிறக்கப்படுகிறது"
 
 #. Translators: A message indicating that an error occurred while downloading an update to NVDA.
-#: updateCheck.py:919
+#: updateCheck.py:918
 msgid "Error downloading update."
 msgstr "இற்றாக்கத்தைத் தரவிறக்குவதில் பிழை."
 
 #. Translators: The message requesting donations from users.
-#: updateCheck.py:942
+#: updateCheck.py:941
 msgid "We need your help in order to continue to improve NVDA.\n"
 "This project relies primarily on donations and grants. By donating, you are helping to fund full time development.\n"
 "If even $10 is donated for every download, we will be able to cover all of the ongoing costs of the project.\n"
@@ -6932,38 +6932,38 @@ msgstr "என்விடிஏவைத் தொடர்ந்து மே�
 "உங்கள் ஆதரவிற்கு நன்றி."
 
 #. Translators: The title of the dialog requesting donations from users.
-#: updateCheck.py:951
+#: updateCheck.py:950
 msgid "Please Donate"
 msgstr "அருள்கூர்ந்து நன்கொடையளியுங்கள்"
 
 #. Translators: The label of the button to donate
 #. in the "Please Donate" dialog.
 #. Translators: The label for the menu item to open donate page.
-#: updateCheck.py:960 gui\__init__.py:737
+#: updateCheck.py:959 gui\__init__.py:737
 msgid "&Donate"
 msgstr "நன்கொடையளிக்கிறேன் (&D)"
 
 #. Translators: The label of the button to decline donation
 #. in the "Please Donate" dialog.
-#: updateCheck.py:965
+#: updateCheck.py:964
 msgid "&Not now"
 msgstr "இப்போது இல்லை (&N)"
 
 #. Translators: The label of a button to indicate that the user is finished donating
 #. in the "Please Donate" dialog.
-#: updateCheck.py:981
+#: updateCheck.py:980
 msgid "&Done"
 msgstr "நிறைவுற்றது (&D)"
 
 #. Translators: Message shown to users when attempting to update NVDA
 #. on a computer which is being remotely controlled via NVDA Remote Access
-#: updateCheck.py:1010 gui\installerGui.py:709
+#: updateCheck.py:1008 gui\installerGui.py:709
 msgid "Updating NVDA when connected to NVDA Remote Access as the controlled computer is not recommended. "
 msgstr "என்விடிஏவின் தொலைநிலைஅணுகலுடன் கட்டுப்படும் கணினியாக இணைக்கப்பட்டிருக்கும்போது என்விடிஏவை இற்றாக்குவது பரிந்துரைக்கப்படவில்லை "
 
 #. Translators: Message shown to users when attempting to update NVDA from an installed copy
 #. on a computer which is being remotely controlled via NVDA Remote Access.
-#: updateCheck.py:1015
+#: updateCheck.py:1013
 msgid "The currently active connection may not be continued during or after the update. Even if the connection is continued, you will be unable to respond to User Account Control (UAC) prompts from the controlling computer. You should only proceed if you have physical access to the controlled computer.\n\n"
 "Are you sure you want to continue?"
 msgstr "தற்போதைய இணைப்பு தொடர்ந்து இணைக்கப்பட்ட நிலையிலேயே இருந்தாலும், இற்றாக்கத்தின்போது, அல்லது அதற்குப் பிறகு அது தொடராமல் போகலாம். பயனர் கணக்கு கட்டுப்பாடு தூண்டுதல்களுக்கு கட்டுப்படுத்தும் கணினியிலிருந்து நீங்கள் மறுமொழியிட இயலாது. கட்டுப்படுத்தப்படும் கணினியை நீங்கள் நேரில் அணுக இயன்றால்ல் மட்டுமே தொடர வேண்டும்.\n\n"
@@ -6976,7 +6976,7 @@ msgstr "தற்போதைய இணைப்பு தொடர்ந்த�
 #. Translators: Title of the warning dialog shown when enabling a risky logging level.
 #. Translators: The title of a dialog.
 #. Translators: Title of warning dialog
-#: updateCheck.py:1021 gui\_SetURLDialog.py:113 gui\configProfiles.py:539
+#: updateCheck.py:1019 gui\_SetURLDialog.py:113 gui\configProfiles.py:539
 #: gui\installerGui.py:568 gui\installerGui.py:726 gui\settingsDialogs.py:2013
 #: gui\settingsDialogs.py:6456 screenCurtain\_screenCurtain.py:70
 #: _remoteClient\dialogs.py:291
@@ -7065,7 +7065,7 @@ msgstr "இணக்கமற்ற நீட்சிநிரல்களு�
 
 #. Translators: The message displayed when an error occurs when opening an add-on package for adding.
 #. The %s will be replaced with the path to the add-on that could not be opened.
-#: addonStore\install.py:44
+#: addonStore\install.py:43
 #, python-brace-format
 msgctxt "addonStore"
 msgid "Failed to open add-on package file at {filePath} - missing file or invalid file format"
@@ -7073,7 +7073,7 @@ msgstr "{filePath} தடத்திலிருக்கும் நீட்
 
 #. Translators: The message displayed when an add-on is not supported by this version of NVDA.
 #. The %s will be replaced with the path to the add-on that is not supported.
-#: addonStore\install.py:56
+#: addonStore\install.py:55
 #, python-format
 msgctxt "addonStore"
 msgid "Add-on not supported %s"
@@ -7081,7 +7081,7 @@ msgstr "நீட்சிநிரல்க்கு ஆதரவில்ல�
 
 #. Translators: The message displayed when an error occurs when installing an add-on package.
 #. The %s will be replaced with the path to the add-on that could not be installed.
-#: addonStore\install.py:95
+#: addonStore\install.py:94
 #, python-format
 msgctxt "addonStore"
 msgid "Failed to install add-on from %s"
@@ -7431,58 +7431,58 @@ msgid "Can't find the documentation window."
 msgstr "ஆவணமாக்கல் சாளரத்தைக் கண்டறிய இயலவில்லை."
 
 #. Translators: Reported when no track is playing in Foobar 2000.
-#: appModules\foobar2000.py:147
+#: appModules\foobar2000.py:142
 msgid "No track playing"
 msgstr "எத்தடமும் ஓடவில்லை"
 
 #. Translators: The description of an NVDA command for reading the remaining time of the currently playing
 #. track in Foobar 2000.
-#: appModules\foobar2000.py:153
+#: appModules\foobar2000.py:148
 msgid "Reports the remaining time of the currently playing track, if any"
 msgstr "ஓடிக் கொண்டிருக்கும் தடத்தின் நேரத்தில் மீதமிருந்தால், அதை அறிவித்திடும்"
 
 #. Translators: Reported remaining time in Foobar2000
-#: appModules\foobar2000.py:170
+#: appModules\foobar2000.py:165
 #, python-brace-format
 msgid "{remainingTimeFormatted} remaining"
 msgstr "எஞ்சியுள்ள நேரம்: {remainingTimeFormatted}"
 
 #. Translators: Reported if the remaining time can not be calculated in Foobar2000
-#: appModules\foobar2000.py:174
+#: appModules\foobar2000.py:169
 msgid "Remaining time not available"
 msgstr "எஞ்சியுள்ள நேரம் கிடைப்பிலில்லை"
 
 #. Translators: The description of an NVDA command for reading the elapsed time of the currently playing
 #. track in Foobar 2000.
-#: appModules\foobar2000.py:179
+#: appModules\foobar2000.py:174
 msgid "Reports the elapsed time of the currently playing track, if any"
 msgstr "ஓடிக் கொண்டிருக்கும் தடத்தின் கடந்துள்ள நேரத்தை அறிவித்திடும்"
 
 #. Translators: Reported elapsed time in Foobar2000
-#: appModules\foobar2000.py:189
+#: appModules\foobar2000.py:184
 #, python-brace-format
 msgid "{elapsedTime} elapsed"
 msgstr "கடந்துள்ள நேரம்: {elapsedTime}"
 
 #. Translators: Reported if the elapsed time is not available in Foobar2000
-#: appModules\foobar2000.py:192
+#: appModules\foobar2000.py:187
 msgid "Elapsed time not available"
 msgstr "கடந்துள்ள நேரம் கிடைப்பிலில்லை"
 
 #. Translators: The description of an NVDA command for reading the length of the currently playing track in
 #. Foobar 2000.
-#: appModules\foobar2000.py:197
+#: appModules\foobar2000.py:192
 msgid "Reports the length of the currently playing track, if any"
 msgstr "ஓடிக் கொண்டிருக்கும் தடத்தின் நீளத்தை அறிவித்திடும்"
 
 #. Translators: Reported remaining time in Foobar2000
-#: appModules\foobar2000.py:207
+#: appModules\foobar2000.py:202
 #, python-brace-format
 msgid "{totalTime} total"
 msgstr "மொத்த நேரம்: {totalTime}"
 
 #. Translators: Reported if the total time is not available in Foobar2000
-#: appModules\foobar2000.py:210
+#: appModules\foobar2000.py:205
 msgid "Total time not available"
 msgstr "மொத்த நேரம் கிடைப்பிலில்லை"
 
@@ -8432,84 +8432,84 @@ msgstr "ஊடலை"
 
 #. Translators: Brailled at the start of bold text.
 #. This is the English letter "b" in braille.
-#: braille\formatting.py:54
+#: braille\formatting.py:52
 msgctxt "braille formatting symbol"
 msgid "⠃"
 msgstr "⠃"
 
 #. Translators: Brailled at the end of bold text.
 #. This is the English letter "b" plus dot 7 in braille.
-#: braille\formatting.py:57
+#: braille\formatting.py:55
 msgctxt "braille formatting symbol"
 msgid "⡃"
 msgstr "⡃"
 
 #. Translators: Brailled at the start of italic text.
 #. This is the English letter "i" in braille.
-#: braille\formatting.py:62
+#: braille\formatting.py:60
 msgctxt "braille formatting symbol"
 msgid "⠊"
 msgstr "⠊"
 
 #. Translators: Brailled at the end of italic text.
 #. This is the English letter "i" plus dot 7 in braille.
-#: braille\formatting.py:65
+#: braille\formatting.py:63
 msgctxt "braille formatting symbol"
 msgid "⡊"
 msgstr "⡊"
 
 #. Translators: Brailled at the start of underlined text.
 #. This is the English letter "u" in braille.
-#: braille\formatting.py:70
+#: braille\formatting.py:68
 msgctxt "braille formatting symbol"
 msgid "⠥"
 msgstr "⠥"
 
 #. Translators: Brailled at the end of underlined text.
 #. This is the English letter "u" plus dot 7 in braille.
-#: braille\formatting.py:73
+#: braille\formatting.py:71
 msgctxt "braille formatting symbol"
 msgid "⡥"
 msgstr "⡥"
 
 #. Translators: Brailled at the start of strikethrough text.
 #. This is the English letter "s" in braille.
-#: braille\formatting.py:78
+#: braille\formatting.py:76
 msgctxt "braille formatting symbol"
 msgid "⠎"
 msgstr "⠎"
 
 #. Translators: Brailled at the end of strikethrough text.
 #. This is the English letter "s" plus dot 7 in braille.
-#: braille\formatting.py:81
+#: braille\formatting.py:79
 msgctxt "braille formatting symbol"
 msgid "⡎"
 msgstr "⡎"
 
 #. Translators: Brailled at the start of invalid spelling text.
 #. This is the English letter "e" in braille.
-#: braille\formatting.py:86
+#: braille\formatting.py:84
 msgctxt "braille formatting symbol"
 msgid "⠑"
 msgstr "⠑"
 
 #. Translators: Brailled at the end of invalid spelling text.
 #. This is the English letter "e" plus dot 7 in braille.
-#: braille\formatting.py:89
+#: braille\formatting.py:87
 msgctxt "braille formatting symbol"
 msgid "⡑"
 msgstr "⡑"
 
 #. Translators: Brailled at the start of invalid grammar text.
 #. This is the English letter "g" in braille.
-#: braille\formatting.py:94
+#: braille\formatting.py:92
 msgctxt "braille formatting symbol"
 msgid "⠛"
 msgstr "⠛"
 
 #. Translators: Brailled at the end of invalid grammar text.
 #. This is the English letter "g" plus dot 7 in braille.
-#: braille\formatting.py:97
+#: braille\formatting.py:95
 msgctxt "braille formatting symbol"
 msgid "⡛"
 msgstr "⡛"
@@ -8522,485 +8522,485 @@ msgstr "⡛"
 #. consider overwriting this (e.g. for Ge'ez ፨).
 #. You can also use Unicode Braille such as ⠘⠏.
 #. Ensure this is consistent with other strings with the context "paragraphMarker".
-#: braille\formatting.py:115
+#: braille\formatting.py:113
 msgctxt "paragraphMarker"
 msgid "¶"
 msgstr "¶"
 
 #. Translators: Displayed in braille for an object which is a
 #. window.
-#: braille\labels.py:14
+#: braille\labels.py:12
 msgid "wnd"
 msgstr "wnd"
 
 #. Translators: Displayed in braille for an object which is a
 #. dialog.
-#: braille\labels.py:17
+#: braille\labels.py:15
 msgid "dlg"
 msgstr "dlg"
 
 #. Translators: Displayed in braille for an object which is a
 #. check box.
-#: braille\labels.py:20
+#: braille\labels.py:18
 msgid "chk"
 msgstr "chk"
 
 #. Translators: Displayed in braille for an object which is a
 #. radio button.
-#: braille\labels.py:23
+#: braille\labels.py:21
 msgid "rbtn"
 msgstr "rbtn"
 
 #. Translators: Displayed in braille for an object which is an
 #. editable text field.
-#: braille\labels.py:26
+#: braille\labels.py:24
 msgid "edt"
 msgstr "edt"
 
 #. Translators: Displayed in braille for an object which is a
 #. button.
-#: braille\labels.py:29
+#: braille\labels.py:27
 msgid "btn"
 msgstr "btn"
 
 #. Translators: Displayed in braille for an object which is a
 #. menu bar.
-#: braille\labels.py:32
+#: braille\labels.py:30
 msgid "mnubar"
 msgstr "mnubar"
 
 #. Translators: Displayed in braille for an object which is a
 #. menu item.
-#: braille\labels.py:35
+#: braille\labels.py:33
 msgid "mnuitem"
 msgstr "mnuitem"
 
 #. Translators: Displayed in braille for an object which is a
 #. menu.
-#: braille\labels.py:38 braille\labels.py:137
+#: braille\labels.py:36 braille\labels.py:135
 msgid "mnu"
 msgstr "mnu"
 
 #. Translators: Displayed in braille for an object which is a
 #. combo box.
-#: braille\labels.py:41
+#: braille\labels.py:39
 msgid "cbo"
 msgstr "cbo"
 
 #. Translators: Displayed in braille for an object which is a
 #. list.
-#: braille\labels.py:44
+#: braille\labels.py:42
 msgid "lst"
 msgstr "lst"
 
 #. Translators: Displayed in braille for an object which is a
 #. graphic.
-#: braille\labels.py:47
+#: braille\labels.py:45
 msgid "gra"
 msgstr "gra"
 
 #. Translators: Displayed in braille for toast notifications and for an object which is a
 #. help balloon.
-#: braille\labels.py:50
+#: braille\labels.py:48
 msgid "hlp"
 msgstr "hlp"
 
 #. Translators: Displayed in braille for an object which is a
 #. tool tip.
-#: braille\labels.py:53
+#: braille\labels.py:51
 msgid "tltip"
 msgstr "tltip"
 
 #. Translators: Displayed in braille for an object which is a
 #. link.
-#: braille\labels.py:56
+#: braille\labels.py:54
 msgid "lnk"
 msgstr "lnk"
 
 #. Translators: Displayed in braille for an object which is a
 #. tree view.
-#: braille\labels.py:59
+#: braille\labels.py:57
 msgid "tv"
 msgstr "tv"
 
 #. Translators: Displayed in braille for an object which is a
 #. tree view item.
-#: braille\labels.py:62
+#: braille\labels.py:60
 msgid "tvitem"
 msgstr "tvitem"
 
 #. Translators: Displayed in braille for an object which is a
 #. tab control.
-#: braille\labels.py:65
+#: braille\labels.py:63
 msgid "tabctl"
 msgstr "tabctl"
 
 #. Translators: Displayed in braille for an object which is a
 #. progress bar.
-#: braille\labels.py:68
+#: braille\labels.py:66
 msgid "prgbar"
 msgstr "prgbar"
 
 #. Translators: Displayed in braille for an object which is an
 #. indeterminate progress bar, aka busy indicator.
-#: braille\labels.py:71
+#: braille\labels.py:69
 msgid "bsyind"
 msgstr "bsyind"
 
 #. Translators: Displayed in braille for an object which is a
 #. scroll bar.
-#: braille\labels.py:74
+#: braille\labels.py:72
 msgid "scrlbar"
 msgstr "scrlbar"
 
 #. Translators: Displayed in braille for an object which is a
 #. status bar.
-#: braille\labels.py:77
+#: braille\labels.py:75
 msgid "stbar"
 msgstr "stbar"
 
 #. Translators: Displayed in braille for an object which is a
 #. table.
-#: braille\labels.py:80
+#: braille\labels.py:78
 msgid "tbl"
 msgstr "tbl"
 
 #. Translators: Displayed in braille for an object which is a
 #. tool bar.
-#: braille\labels.py:83
+#: braille\labels.py:81
 msgid "tlbar"
 msgstr "tlbar"
 
 #. Translators: Displayed in braille for an object which is a
 #. drop down button.
-#: braille\labels.py:86
+#: braille\labels.py:84
 msgid "drbtn"
 msgstr "drbtn"
 
 #. Translators: Displayed in braille for an object which is a
 #. block quote.
-#: braille\labels.py:92
+#: braille\labels.py:90
 msgid "bqt"
 msgstr "bqt"
 
 #. Translators: Displayed in braille for an object which is a
 #. document.
-#: braille\labels.py:95
+#: braille\labels.py:93
 msgid "doc"
 msgstr "doc"
 
 #. Translators: Displayed in braille for an object which is a
 #. application.
-#: braille\labels.py:98
+#: braille\labels.py:96
 msgid "app"
 msgstr "app"
 
 #. Translators: Displayed in braille for an object which is a
 #. grouping.
-#: braille\labels.py:101
+#: braille\labels.py:99
 msgid "grp"
 msgstr "grp"
 
 #. Translators: Displayed in braille for an object which is a
 #. caption.
-#: braille\labels.py:104
+#: braille\labels.py:102
 msgid "cap"
 msgstr "cap"
 
 #. Translators: Displayed in braille for an object which is a
 #. embedded object.
-#: braille\labels.py:107
+#: braille\labels.py:105
 msgid "embedded"
 msgstr "emb"
 
 #. Translators: Displayed in braille for an object which is a
 #. end note.
-#: braille\labels.py:110
+#: braille\labels.py:108
 msgid "enote"
 msgstr "enote"
 
 #. Translators: Displayed in braille for an object which is a
 #. foot note.
-#: braille\labels.py:113
+#: braille\labels.py:111
 msgid "fnote"
 msgstr "fnote"
 
 #. Translators: Displayed in braille for an object which is a
 #. terminal.
-#: braille\labels.py:116
+#: braille\labels.py:114
 msgid "term"
 msgstr "term"
 
 #. Translators: Displayed in braille for an object which is a
 #. section.
-#: braille\labels.py:119
+#: braille\labels.py:117
 msgid "sect"
 msgstr "sect"
 
 #. Translators: Displayed in braille for an object which is a
 #. toggle button.
-#: braille\labels.py:122
+#: braille\labels.py:120
 msgid "tgbtn"
 msgstr "tgbtn"
 
 #. Translators: Displayed in braille for an object which is a
 #. split button.
-#: braille\labels.py:125
+#: braille\labels.py:123
 msgid "splbtn"
 msgstr "splbtn"
 
 #. Translators: Displayed in braille for an object which is a
 #. menu button.
-#: braille\labels.py:128
+#: braille\labels.py:126
 msgid "mnubtn"
 msgstr "mnubtn"
 
 #. Translators: Displayed in braille for an object which is a
 #. spin button.
-#: braille\labels.py:131
+#: braille\labels.py:129
 msgid "spnbtn"
 msgstr "spnbtn"
 
 #. Translators: Displayed in braille for an object which is a
 #. tree view button.
-#: braille\labels.py:134
+#: braille\labels.py:132
 msgid "tvbtn"
 msgstr "tvbtn"
 
 #. Translators: Displayed in braille for an object which is a
 #. panel.
-#: braille\labels.py:140
+#: braille\labels.py:138
 msgid "pnl"
 msgstr "pnl"
 
 #. Translators: Displayed in braille for an object which is a
 #. password edit.
-#: braille\labels.py:143
+#: braille\labels.py:141
 msgid "pwdedt"
 msgstr "pwdedt"
 
 #. Translators: Displayed in braille for an object which is deleted.
-#: braille\labels.py:145
+#: braille\labels.py:143
 msgid "del"
 msgstr "del"
 
 #. Translators: Displayed in braille for an object which is inserted.
-#: braille\labels.py:147
+#: braille\labels.py:145
 msgid "ins"
 msgstr "ins"
 
 #. Translators: Displayed in braille for a landmark.
-#: braille\labels.py:149
+#: braille\labels.py:147
 msgid "lmk"
 msgstr "lmk"
 
 #. Translators: Displayed in braille for an object which is an article.
-#: braille\labels.py:151
+#: braille\labels.py:149
 msgid "art"
 msgstr "art"
 
 #. Translators: Displayed in braille for an object which is a region.
-#: braille\labels.py:153
+#: braille\labels.py:151
 msgid "rgn"
 msgstr "rgn"
 
 #. Translators: Displayed in braille for an object which is a figure.
-#: braille\labels.py:155
+#: braille\labels.py:153
 msgid "fig"
 msgstr "fig"
 
 #. Translators: Displayed in braille for an object which represents marked (highlighted) content
-#: braille\labels.py:157
+#: braille\labels.py:155
 msgid "hlght"
 msgstr "hlght"
 
 #. Translators: Displayed in braille when an object is a comment.
 #. Translators: Displayed in braille when there is a comment for a spreadsheet cell or piece of text in a document.
 #. Translators: Brailled when text contains a generic comment.
-#: braille\labels.py:159 braille\labels.py:208
-#: braille\regions\properties.py:494
+#: braille\labels.py:157 braille\labels.py:206
+#: braille\regions\properties.py:493
 msgid "cmnt"
 msgstr "cmnt"
 
 #. Translators: Displayed in braille when an object is a suggestion.
-#: braille\labels.py:161
+#: braille\labels.py:159
 msgid "sggstn"
 msgstr "sggstn"
 
 #. Translators: Displayed in braille when an object is a definition.
 #. Translators: Identifies a definition.
-#: braille\labels.py:163 controlTypes\role.py:531
+#: braille\labels.py:161 controlTypes\role.py:531
 msgid "definition"
 msgstr "விளக்கம்"
 
 #. Translators: Displayed in braille when an object is a switch control
-#: braille\labels.py:165
+#: braille\labels.py:163
 msgid "swtch"
 msgstr "swtch"
 
 #. Translators: Displayed in braille when an object is selected.
-#: braille\labels.py:170
+#: braille\labels.py:168
 msgid "sel"
 msgstr "sel"
 
 #. Translators: Displayed in braille when an object (e.g. an editable text field) is read-only.
-#: braille\labels.py:180
+#: braille\labels.py:178
 msgid "ro"
 msgstr "ro"
 
 #. Translators: Displayed in braille when an object (e.g. a tree view item) is expanded.
-#: braille\labels.py:182
+#: braille\labels.py:180
 msgid "-"
 msgstr "-"
 
 #. Translators: Displayed in braille when an object (e.g. a tree view item) is collapsed.
-#: braille\labels.py:184
+#: braille\labels.py:182
 msgid "+"
 msgstr "+"
 
 #. Translators: Displayed in braille when an object has a popup (usually a sub-menu).
-#: braille\labels.py:186
+#: braille\labels.py:184
 msgid "submnu"
 msgstr "submnu"
 
 #. Translators: Displayed in braille when a protected control or a document is encountered.
-#: braille\labels.py:188
+#: braille\labels.py:186
 msgid "***"
 msgstr "***"
 
 #. Translators: Displayed in braille when a required form field is encountered.
-#: braille\labels.py:190
+#: braille\labels.py:188
 msgid "req"
 msgstr "req"
 
 #. Translators: Displayed in braille when an invalid entry has been made.
-#: braille\labels.py:192
+#: braille\labels.py:190
 msgid "invalid"
 msgstr "செல்லாதது"
 
 #. Translators: Displayed in braille when an object supports autocompletion.
-#: braille\labels.py:194
+#: braille\labels.py:192
 msgid "..."
 msgstr "..."
 
 #. Translators: Displayed in braille when an edit field allows typing multiple lines of text such as comment fields on websites.
-#: braille\labels.py:196
+#: braille\labels.py:194
 msgid "mln"
 msgstr "mln"
 
 #. Translators: Displayed in braille when an object is clickable.
-#: braille\labels.py:198
+#: braille\labels.py:196
 msgid "clk"
 msgstr "clk"
 
 #. Translators: Displayed in braille when an object is sorted ascending.
-#: braille\labels.py:200
+#: braille\labels.py:198
 msgid "sorted asc"
 msgstr "sorted asc"
 
 #. Translators: Displayed in braille when an object is sorted descending.
-#: braille\labels.py:202
+#: braille\labels.py:200
 msgid "sorted desc"
 msgstr "sorted desc"
 
 #. Translators: Displayed in braille when an object (usually a graphic) has a long description.
-#: braille\labels.py:204
+#: braille\labels.py:202
 msgid "ldesc"
 msgstr "ldesc"
 
 #. Translators: Displayed in braille when there is a formula on a spreadsheet cell.
-#: braille\labels.py:206
+#: braille\labels.py:204
 msgid "frml"
 msgstr "frml"
 
 #. Translators: Displayed in braille when a link destination points to the same page
-#: braille\labels.py:212
+#: braille\labels.py:210
 msgid "smp"
 msgstr "smp"
 
 #. Translators: Displayed in braille when an object supports multiple selected items.
-#: braille\labels.py:214
+#: braille\labels.py:212
 msgid "msel"
 msgstr "msel"
 
 #. Translators: Displayed in braille when an object is not selected.
-#: braille\labels.py:218
+#: braille\labels.py:216
 msgid "nsel"
 msgstr "nsel"
 
 #. Translators: Displayed in braille for the banner landmark, normally found on web pages.
-#: braille\labels.py:229
+#: braille\labels.py:227
 msgctxt "braille landmark abbreviation"
 msgid "bnnr"
 msgstr "bnnr"
 
 #. Translators: Displayed in braille for the complementary landmark, normally found on web pages.
-#: braille\labels.py:231
+#: braille\labels.py:229
 msgctxt "braille landmark abbreviation"
 msgid "cmpl"
 msgstr "cmpl"
 
 #. Translators: Displayed in braille for the contentinfo landmark, normally found on web pages.
-#: braille\labels.py:233
+#: braille\labels.py:231
 msgctxt "braille landmark abbreviation"
 msgid "cinf"
 msgstr "cinf"
 
 #. Translators: Displayed in braille for the main landmark, normally found on web pages.
-#: braille\labels.py:235
+#: braille\labels.py:233
 msgctxt "braille landmark abbreviation"
 msgid "main"
 msgstr "main"
 
 #. Translators: Displayed in braille for the navigation landmark, normally found on web pages.
-#: braille\labels.py:237
+#: braille\labels.py:235
 msgctxt "braille landmark abbreviation"
 msgid "navi"
 msgstr "navi"
 
 #. Translators: Displayed in braille for the search landmark, normally found on web pages.
-#: braille\labels.py:239
+#: braille\labels.py:237
 msgctxt "braille landmark abbreviation"
 msgid "srch"
 msgstr "srch"
 
 #. Translators: Displayed in braille for the form landmark, normally found on web pages.
-#: braille\labels.py:241
+#: braille\labels.py:239
 msgctxt "braille landmark abbreviation"
 msgid "form"
 msgstr "form"
 
 #. Translators: Name of a Bluetooth serial communications port.
-#: braille\display\__init__.py:89
+#: braille\display\__init__.py:83
 #, python-brace-format
 msgid "Bluetooth Serial: {port} ({deviceName})"
 msgstr "ஊடலைத் தொடர் நுழைவாயில்: {port} ({deviceName})"
 
 #. Translators: Name of a serial communications port.
 #. Translators: Name of a serial communications port
-#: braille\display\__init__.py:98 brailleDisplayDrivers\ecoBraille.py:400
+#: braille\display\__init__.py:92 brailleDisplayDrivers\ecoBraille.py:400
 #: brailleDisplayDrivers\papenmeier_serial.py:82
 #, python-brace-format
 msgid "Serial: {portName}"
 msgstr "தொடர் நுழைவாயில்: {portName}"
 
 #. Translators: Label for a setting in braille settings dialog.
-#: braille\display\driver.py:363
+#: braille\display\driver.py:362
 msgid "Dot firm&ness"
 msgstr "புள்ளியின் திண்மை (&N)"
 
 #. Translators: Label for a setting in braille settings dialog.
-#: braille\display\driver.py:376
+#: braille\display\driver.py:375
 msgid "Braille inp&ut"
 msgstr "பிரெயில் உள்ளீடு (&U)"
 
 #. Translators: Label for a setting in braille settings dialog.
-#: braille\display\driver.py:386
+#: braille\display\driver.py:385
 msgid "&HID keyboard input simulation"
 msgstr "எச்.ஐ.டி. விசைப் பலகை உள்ளீட்டு உருவகமாக்கம் (&H)"
 
 #. Translators: Displayed when the source driver of a braille display gesture is unknown.
-#: braille\display\gesture.py:234
+#: braille\display\gesture.py:233
 msgid "Unknown braille display"
 msgstr "அறியப்படாத பிரெயில் திரை"
 
@@ -9044,7 +9044,7 @@ msgid "{modifier} released"
 msgstr "{modifier} விடுவிக்கப்பட்டது"
 
 #. Translators: Braille when there are further details/annotations that can be fetched manually.
-#: braille\regions\properties.py:38 speech\speech.py:2164
+#: braille\regions\properties.py:37 speech\speech.py:2163
 msgid "details"
 msgstr "விவரங்கள்"
 
@@ -9052,25 +9052,25 @@ msgstr "விவரங்கள்"
 #. %s specifies the type of details (e.g. "has comment suggestion")
 #. Translators: Speaks when there are further details/annotations that can be fetched manually.
 #. %s specifies the type of details (e.g. "comment, suggestion, details")
-#: braille\regions\properties.py:48 speech\speech.py:2169
+#: braille\regions\properties.py:47 speech\speech.py:2168
 #, python-format
 msgid "has %s"
 msgstr "%s கொண்டுள்ளது"
 
 #. Translators: Displayed in braille for a heading with a level.
 #. %s is replaced with the level.
-#: braille\regions\properties.py:87 braille\regions\properties.py:472
+#: braille\regions\properties.py:86 braille\regions\properties.py:471
 #, python-format
 msgid "h%s"
 msgstr "த%s"
 
 #. Translators: Displayed in braille for a link which has been visited.
-#: braille\regions\properties.py:93
+#: braille\regions\properties.py:92
 msgid "vlnk"
 msgstr "வரு"
 
 #. Translators: Displayed in braille for a multi select list.
-#: braille\regions\properties.py:106
+#: braille\regions\properties.py:105
 msgid "mslst"
 msgstr "mslst"
 
@@ -9080,65 +9080,65 @@ msgstr "mslst"
 #. Translators: Spoken to indicate the position of an item in a group of items (such as a list).
 #. {number} is replaced with the number of the item in the group.
 #. {total} is replaced with the total number of items in the group.
-#: braille\regions\properties.py:159 speech\speech.py:2186
+#: braille\regions\properties.py:158 speech\speech.py:2185
 #, python-brace-format
 msgid "{number} of {total}"
 msgstr "{total}ல் {number}"
 
 #. Translators: Displayed in braille when an object (e.g. a tree view item) has a hierarchical level.
 #. %s is replaced with the level.
-#: braille\regions\properties.py:164
+#: braille\regions\properties.py:163
 #, python-format
 msgid "lv %s"
 msgstr "மட் %s"
 
 #. Translators: Displayed in braille for the table cell row numbers when a cell spans multiple rows.
 #. Occurences of %s are replaced with the corresponding row numbers.
-#: braille\regions\properties.py:171
+#: braille\regions\properties.py:170
 #, python-brace-format
 msgid "r{rowNumber}-{rowSpan}"
 msgstr "r{rowNumber}-{rowSpan}"
 
 #. Translators: Displayed in braille for a table cell row number.
 #. %s is replaced with the row number.
-#: braille\regions\properties.py:178
+#: braille\regions\properties.py:177
 #, python-brace-format
 msgid "r{rowNumber}"
 msgstr "r{rowNumber}"
 
 #. Translators: Displayed in braille for the table cell column numbers when a cell spans multiple columns.
 #. Occurences of %s are replaced with the corresponding column numbers.
-#: braille\regions\properties.py:188
+#: braille\regions\properties.py:187
 #, python-brace-format
 msgid "c{columnNumber}-{columnSpan}"
 msgstr "c{columnNumber}-{columnSpan}"
 
 #. Translators: Displayed in braille for a table cell column number.
 #. %s is replaced with the column number.
-#: braille\regions\properties.py:195
+#: braille\regions\properties.py:194
 #, python-brace-format
 msgid "c{columnNumber}"
 msgstr "c{columnNumber}"
 
 #. Translators: Displayed in braille at the end of a control field such as a list or table.
 #. %s is replaced with the control's role.
-#: braille\regions\properties.py:436
+#: braille\regions\properties.py:435
 #, python-format
 msgid "%s end"
 msgstr "%s முடிவு"
 
 #. Translators: Brailled when text contains a draft comment.
-#: braille\regions\properties.py:488
+#: braille\regions\properties.py:487
 msgid "drft cmnt"
 msgstr "drft cmnt"
 
 #. Translators: Brailled when text contains a resolved comment.
-#: braille\regions\properties.py:491
+#: braille\regions\properties.py:490
 msgid "rslvd cmnt"
 msgstr "rslvd cmnt"
 
 #. Translators: brailled when text contains a bookmark
-#: braille\regions\properties.py:502
+#: braille\regions\properties.py:501
 msgid "bkmk"
 msgstr "bkmk"
 
@@ -9968,682 +9968,694 @@ msgstr "காஷ்மீரம் படிநிலை 1"
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
 #: brailleTables\__tables.py:423
+msgid "Kyrgyz braille"
+msgstr "கிர்கிஸ் பிரெயில்"
+
+#. Translators: The name of a braille table displayed in the
+#. braille settings dialog.
+#: brailleTables\__tables.py:426
 msgid "Lao Grade 1"
 msgstr "லாவ் படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:426
+#: brailleTables\__tables.py:429
 msgid "Luganda literary braille"
 msgstr "லுகாண்டா இலக்கிய பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:429
+#: brailleTables\__tables.py:432
 msgid "Lithuanian 8 dot"
 msgstr "லித்துவேனியம் 8 புள்ளி"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:432
+#: brailleTables\__tables.py:435
 msgid "Lithuanian 6 dot"
 msgstr "லித்துவேனியம் 6 புள்ளி"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:435
+#: brailleTables\__tables.py:438
 msgid "Latvian grade 1"
 msgstr "லாத்விய படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:438
+#: brailleTables\__tables.py:441
 msgid "Māori Braille"
 msgstr "மவோரி பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:441
+#: brailleTables\__tables.py:444
 msgid "Macedonian grade 1"
 msgstr "மாசிடோனியன் படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:446
+#: brailleTables\__tables.py:449
 msgid "Malayalam grade 1"
 msgstr "மலையாளம் படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:455
+#: brailleTables\__tables.py:458
 msgid "Manipuri grade 1"
 msgstr "மணிப்புரி படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:462
+#: brailleTables\__tables.py:465
 msgid "Malay grade 2"
 msgstr "மலாய் படிநிலை 2"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:465
+#: brailleTables\__tables.py:468
 msgid "Mongolian grade 1"
 msgstr "மங்கோலியம் படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:468
+#: brailleTables\__tables.py:471
 msgid "Mongolian grade 2"
 msgstr "மங்கோலியம் படிநிலை 2"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:473
+#: brailleTables\__tables.py:476
 msgid "Marathi grade 1"
 msgstr "மராத்தி படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:480
+#: brailleTables\__tables.py:483
 msgid "Burmese grade 1"
 msgstr "பர்மிய படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:483
+#: brailleTables\__tables.py:486
 msgid "Burmese grade 2"
 msgstr "பர்மிய படிநிலை 2"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:486
+#: brailleTables\__tables.py:489
 msgid "Dutch 6 dot"
 msgstr "டச் 6 புள்ளி"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:489
+#: brailleTables\__tables.py:492
 msgid "Dutch 8 dot"
 msgstr "டச் 8 புள்ளி"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:492
+#: brailleTables\__tables.py:495
 msgid "Norwegian 8 dot computer braille"
 msgstr "நார்வே 8 புள்ளி கணினி பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:495
+#: brailleTables\__tables.py:498
 msgid "Norwegian grade 0"
 msgstr "நார்வே படிநிலை 0"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:498
+#: brailleTables\__tables.py:501
 msgid "Norwegian grade 1"
 msgstr "நார்வே படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:501
+#: brailleTables\__tables.py:504
 msgid "Norwegian grade 2"
 msgstr "நார்வே படிநிலை 2"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:504
+#: brailleTables\__tables.py:507
 msgid "Norwegian grade 3"
 msgstr "நார்வே படிநிலை 3"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:509
+#: brailleTables\__tables.py:512
 msgid "Nepali grade 1"
 msgstr "நேபாளம் படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:518
+#: brailleTables\__tables.py:521
 msgid "Sepedi grade 1"
 msgstr "செபடி படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:521
+#: brailleTables\__tables.py:524
 msgid "Sepedi grade 2"
 msgstr "செபடி படிநிலை 2"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:524
+#: brailleTables\__tables.py:527
 msgid "Chichewa (Malawi) literary braille"
 msgstr "சிச்சுவ (மலாவி) இலக்கிய பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:529
+#: brailleTables\__tables.py:532
 msgid "Oriya grade 1"
 msgstr "ஒரியா படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:536
+#: brailleTables\__tables.py:539
 msgid "Elfdalian 6 dot"
 msgstr "எஃப்டேலியன் 6 புள்ளி"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:539
+#: brailleTables\__tables.py:542
 msgid "Elfdalian 8 dot"
 msgstr "எஃப்டேலியன் 8 புள்ளி"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:544
+#: brailleTables\__tables.py:547
 msgid "Polish 8 dot computer braille"
 msgstr "போலிஷ் 8 புள்ளி கணினி பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:550
+#: brailleTables\__tables.py:553
 msgid "Polish literary braille"
 msgstr "போலிஷ் இலக்கிய பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:553
+#: brailleTables\__tables.py:556
 msgid "Portuguese 6 dot computer braille"
 msgstr "போர்ச்சுகீசிய 6 புள்ளி கணினி பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:556
+#: brailleTables\__tables.py:559
 msgid "Portuguese 8 dot computer braille"
 msgstr "போர்ச்சுகீசிய 8 புள்ளி கணினி பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:559
+#: brailleTables\__tables.py:562
 msgid "Portuguese grade 1"
 msgstr "போர்ச்சுகீசிய படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:562
+#: brailleTables\__tables.py:565
 msgid "Portuguese grade 2"
 msgstr "போர்ச்சுகீசிய படிநிலை 2"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:567
+#: brailleTables\__tables.py:570
 msgid "Punjabi grade 1"
 msgstr "பஞ்சாபி படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:574
+#: brailleTables\__tables.py:577
 msgid "Romanian 6 dot"
 msgstr "ரோமானியம் 6 புள்ளி"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:577
+#: brailleTables\__tables.py:580
 msgid "Romanian"
 msgstr "ரோமானியம்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:580
+#: brailleTables\__tables.py:583
 msgid "Russian 6 dot computer braille"
 msgstr "ரஷ்ய 6 புள்ளி கணினி பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:583
+#: brailleTables\__tables.py:586
 msgid "Russian 8 dot computer braille"
 msgstr "ரஷ்ய 8 புள்ளி கணினி பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:586
+#: brailleTables\__tables.py:589
 msgid "Russian literary braille"
 msgstr "ருஷ்ய இலக்கிய பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:589
+#: brailleTables\__tables.py:592
 msgid "Russian literary braille (detailed)"
 msgstr "ருஷ்ய இலக்கிய பிரெயில் (விளக்கமானது)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:592
+#: brailleTables\__tables.py:595
 msgid "Russian contracted braille"
 msgstr "ருஷ்ய குறுக்கப்பட்ட பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:595
+#: brailleTables\__tables.py:598
 msgid "Kinyarwanda literary braille"
 msgstr "கிண்யருவாண்டா இலக்கிய பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:600
+#: brailleTables\__tables.py:603
 msgid "Sanskrit grade 1"
 msgstr "சம்ஸ்கிருதம் படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:607
+#: brailleTables\__tables.py:610
 msgid "Yakut grade 1"
 msgstr "யாகட் படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:610
+#: brailleTables\__tables.py:613
 msgid "Swedish 8 dot computer braille"
 msgstr "ஸ்வீடிஷ் 8 புள்ளி கணினி பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:613
+#: brailleTables\__tables.py:616
 msgid "Slovak grade 1"
 msgstr "ஸ்லோவாக்கிய  படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:616
+#: brailleTables\__tables.py:619
 msgid "Slovenian 8 dot computer braille"
 msgstr "ஸ்லோவீனிய 8 புள்ளி கணினி பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:619
+#: brailleTables\__tables.py:622
 msgid "Slovenian grade 1"
 msgstr "ஸ்லோவீனியம் படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:622
+#: brailleTables\__tables.py:625
 msgid "Sami 6 dot"
 msgstr "சாமி 6 புள்ளி"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:625
+#: brailleTables\__tables.py:628
 msgid "Sami 8 dot"
 msgstr "சாமி 8 புள்ளி"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:628
+#: brailleTables\__tables.py:631
 msgid "Sesotho grade 1"
 msgstr "செசாத்தோ படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:631
+#: brailleTables\__tables.py:634
 msgid "Sesotho grade 2"
 msgstr "செசாத்தோ படிநிலை 2"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:634
+#: brailleTables\__tables.py:637
 msgid "Serbian grade 1"
 msgstr "செர்பிய படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:637
+#: brailleTables\__tables.py:640
 msgid "Serbian Cyrillic grade 1"
 msgstr "செர்பிய சிரிலிக் படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:641
+#: brailleTables\__tables.py:644
 msgid "Swedish uncontracted braille"
 msgstr "சுவீடிஷ் குறுக்கப்படாத பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:646
+#: brailleTables\__tables.py:649
 msgid "Swedish uncontracted braille (detailed)"
 msgstr "ஸ்வீடிஷ் குறுக்கப்படாத பிரெயில் (விரிவானது)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:652
+#: brailleTables\__tables.py:655
 msgid "Swedish uncontracted braille (phonetics)"
 msgstr "ஸ்வீடிஷ் குறுக்கப்படாத பிரெயில் (ஒலியியல்)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:656
+#: brailleTables\__tables.py:659
 msgid "Swedish partially contracted braille"
 msgstr "சுவீடிஷ் பகுதி குறுக்கப்பட்ட பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:661
+#: brailleTables\__tables.py:664
 msgid "Swedish partially contracted braille (detailed)"
 msgstr "ஸ்வீடிஷ் பகுதி குறுக்கப்பட்ட பிரெயில் (விரிவானது)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:666
+#: brailleTables\__tables.py:669
 msgid "Swedish contracted braille"
 msgstr "சுவீடிஷ் குறுக்கப்பட்ட பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:671
+#: brailleTables\__tables.py:674
 msgid "Swedish contracted braille (detailed)"
 msgstr "ஸ்வீடிஷ் குறுக்கப்பட்ட பிரெயில் (விரிவானது)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:676
+#: brailleTables\__tables.py:679
 msgid "Swedish 8 dot uncontracted braille"
 msgstr "ஸ்வீடிஷ் 8 புள்ளி குறுக்கப்படாத பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:681
+#: brailleTables\__tables.py:684
 msgid "Swedish 8 dot uncontracted braille (detailed)"
 msgstr "ஸ்வீடிஷ் 8 புள்ளி குறுக்கப்படாத பிரெயில் (விரிவானது)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:687
+#: brailleTables\__tables.py:690
 msgid "Swedish 8 dot partially contracted braille"
 msgstr "ஸ்வீடிஷ் 8 புள்ளி பகுதி குறுக்கப்பட்ட பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:694
+#: brailleTables\__tables.py:697
 msgid "Swedish 8 dot partially contracted braille (detailed)"
 msgstr "ஸ்வீடிஷ் 8 புள்ளி பகுதி குறுக்கப்பட்ட பிரெயில் (விரிவானது)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:701
+#: brailleTables\__tables.py:704
 msgid "Swedish 8 dot contracted braille"
 msgstr "ஸ்வீடிஷ் 8 புள்ளி குறுக்கப்பட்ட பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:708
+#: brailleTables\__tables.py:711
 msgid "Swedish 8 dot contracted braille (detailed)"
 msgstr "ஸ்வீடிஷ் 8 புள்ளி குறுக்கப்பட்ட பிரெயில் (விரிவானது)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:714
+#: brailleTables\__tables.py:717
 msgid "Swahili (Kenya) grade 1"
 msgstr "ஸ்வாஹிலி (கெண்யா) படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:717
+#: brailleTables\__tables.py:720
 msgid "Swahili (Kenya) grade 1.2"
 msgstr "ஸ்வாஹிலி (கெண்யா) படிநிலை 1.2"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:720
+#: brailleTables\__tables.py:723
 msgid "Swahili (Kenya) grade 1.3"
 msgstr "ஸ்வாஹிலி (கெண்யா) படிநிலை 1.3"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:723
+#: brailleTables\__tables.py:726
 msgid "Swahili (Kenya) grade 1.4"
 msgstr "ஸ்வாஹிலி (கெண்யா) படிநிலை 1.4"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:726
+#: brailleTables\__tables.py:729
 msgid "Swahili (Kenya) grade 1.5"
 msgstr "ஸ்வாஹிலி (கெண்யா) படிநிலை 1.5"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:729
+#: brailleTables\__tables.py:732
 msgid "Swahili (Kenya) Grade 2"
 msgstr "ஸ்வாஹிலி (கெண்யா) படிநிலை 2"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:732
+#: brailleTables\__tables.py:735
 msgid "Syriac grade 1"
 msgstr "சிரியாக் படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:736
+#: brailleTables\__tables.py:739
 msgid "Tamil grade 1"
 msgstr "தமிழ் படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:739
+#: brailleTables\__tables.py:742
 msgid "Tatar grade 1"
 msgstr "டாட்டர் படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:744
+#: brailleTables\__tables.py:747
 msgid "Telugu grade 1"
 msgstr "தெலுங்கு படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:751
+#: brailleTables\__tables.py:754
 msgid "Thai 8 dot computer braille"
 msgstr "தாய் 8 புள்ளி கணினி பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:754
+#: brailleTables\__tables.py:757
 msgid "Thai grade 0"
 msgstr "தாய் படிநிலை 0"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:757
+#: brailleTables\__tables.py:760
 msgid "Thai grade 1"
 msgstr "தாய் படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:760
+#: brailleTables\__tables.py:763
 msgid "Thai grade 2"
 msgstr "தாய் படிநிலை 2"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:763
+#: brailleTables\__tables.py:766
 msgid "Turkish 8 dot computer braille"
 msgstr "துருக்கிய 8 புள்ளி கணினி பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:766
+#: brailleTables\__tables.py:769
 msgid "Turkish grade 1"
 msgstr "துருக்கிய படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:769
+#: brailleTables\__tables.py:772
 msgid "Turkish grade 2"
 msgstr "துருக்கிய படிநிலை 2"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:772
+#: brailleTables\__tables.py:775
 msgid "Setswana grade 1"
 msgstr "செட்ஸ்வானா படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:775
+#: brailleTables\__tables.py:778
 msgid "Setswana grade 2"
 msgstr "செட்ஸ்வானா படிநிலை 2"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:778
+#: brailleTables\__tables.py:781
 msgid "Ugaritic grade 1"
 msgstr "யுகாரிட்டிக் படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:781
+#: brailleTables\__tables.py:784
 msgid "Ukrainian grade 1"
 msgstr "உக்ரேனிய படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:784
+#: brailleTables\__tables.py:787
 msgid "Ukrainian literary braille (detailed)"
 msgstr "உக்ரேனிய இலக்கிய பிரெயில் (விளக்கமானது)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:787
+#: brailleTables\__tables.py:790
+msgid "Ukrainian braille with European letters"
+msgstr "உக்ரேனிய பிரெயில் (ஐரோப்பிய எழுத்துகளுடன் கூடிய)"
+
+#. Translators: The name of a braille table displayed in the
+#. braille settings dialog.
+#: brailleTables\__tables.py:793
 msgid "Ukrainian computer braille"
 msgstr "உக்ரேனிய கணினி பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:790
+#: brailleTables\__tables.py:796
 msgid "Urdu grade 1"
 msgstr "உருது படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:793
+#: brailleTables\__tables.py:799
 msgid "Urdu grade 2"
 msgstr "உருது படிநிலை 2"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:796
+#: brailleTables\__tables.py:802
 msgid "Uzbek grade 1"
 msgstr "ஊஸ்பெக் படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:799
+#: brailleTables\__tables.py:805
 msgid "Unicode braille"
 msgstr "ஒருங்குறி பிரெயில்"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:802
+#: brailleTables\__tables.py:808
 msgid "Vietnamese grade 0"
 msgstr "வியட்நாமிய படிநிலை 0"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:805
+#: brailleTables\__tables.py:811
 msgid "Tshivenda grade 1"
 msgstr "ஷிவெந்த படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:808
+#: brailleTables\__tables.py:814
 msgid "Tshivenda grade 2"
 msgstr "ஷிவெந்த படிநிலை 2"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:811
+#: brailleTables\__tables.py:817
 msgid "Vietnamese grade 1"
 msgstr "வியட்நாமிய படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:814
+#: brailleTables\__tables.py:820
 msgid "Vietnamese grade 2"
 msgstr "வியட்நாமிய படிநிலை 2"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:817
+#: brailleTables\__tables.py:823
 msgid "Southern Vietnamese grade 1"
 msgstr "தென் வியட்நாமிய படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:820
+#: brailleTables\__tables.py:826
 msgid "Xhosa grade 1"
 msgstr "கோசா படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:823
+#: brailleTables\__tables.py:829
 msgid "Xhosa grade 2"
 msgstr "கோசா படிநிலை 2"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:826
+#: brailleTables\__tables.py:832
 msgid "Yiddish grade 1"
 msgstr "இட்டிஷ் படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
 #. This should be translated to '中文中国汉语通用盲文' in Mandarin.
-#: brailleTables\__tables.py:832
+#: brailleTables\__tables.py:838
 msgid "Chinese common braille (simplified Chinese characters)"
 msgstr "சீன பொது பிரெயில் (எளிமையாக்கப்பட்ட சீன வரியுருக்கள்)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
 #. This should be translated to '中文中国汉语现行盲文（无声调）' in Mandarin.
-#: brailleTables\__tables.py:839
+#: brailleTables\__tables.py:845
 msgid "Chinese (China, Mandarin) Current Braille System (no tones)"
 msgstr "சீனம் (சீனா, மாண்டரீன்) தற்போதைய பிரெயில் கட்டமைப்பு (தொனிகளற்றது)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
 #. This should be translated to '中文中国汉语现行盲文' in Mandarin.
-#: brailleTables\__tables.py:846
+#: brailleTables\__tables.py:852
 msgid "Chinese (China, Mandarin) Current Braille System"
 msgstr "சீனம் (சீனா, மாண்டரீன்) தற்போதைய பிரெயில் கட்டமைப்பு"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
 #. This should be translated to '中文中国汉语双拼盲文' in Mandarin.
-#: brailleTables\__tables.py:853
+#: brailleTables\__tables.py:859
 msgid "Chinese (China, Mandarin) Double-phonic Braille System"
 msgstr "சீனம் (சீனா, மாண்டரீன்) இரட்டை ஒலிப்பு பிரெயில் கட்டமைப்பு"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:856
+#: brailleTables\__tables.py:862
 msgid "Chinese (Hong Kong, Cantonese)"
 msgstr "சீனம் (ஹாங்காங், காண்டோனீஸ்)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:859
+#: brailleTables\__tables.py:865
 msgid "Chinese (Taiwan, Mandarin)"
 msgstr "சீனம் (தைவான், மாண்டரீன்)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:863
+#: brailleTables\__tables.py:869
 msgid "Zulu grade 1"
 msgstr "ஜூலு படிநிலை 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
-#: brailleTables\__tables.py:866
+#: brailleTables\__tables.py:872
 msgid "Zulu grade 2"
 msgstr "ஜூலு படிநிலை 2"
 
@@ -11421,7 +11433,7 @@ msgid "tool tip"
 msgstr "கருவிக் குறிப்பு"
 
 #. Translators: Identifies a link in webpage documents.
-#: controlTypes\role.py:249 speech\speech.py:3038
+#: controlTypes\role.py:249 speech\speech.py:3037
 msgid "link"
 msgstr "தொடுப்பு"
 
@@ -11804,7 +11816,7 @@ msgstr "எல்லை"
 #. Translators: Identifies a caret object.
 #: controlTypes\role.py:408
 msgid "caret"
-msgstr "இமைக்கும் சுட்டுக்குறி"
+msgstr "சிமிட்டும் சுட்டுக்குறி"
 
 #. Translators: Identifies a character field (should not be confused with edit fields).
 #: controlTypes\role.py:410 textInfos\__init__.py:331
@@ -11960,12 +11972,12 @@ msgstr "எழுத்துரு அளவு"
 
 #. Translators: Describes text formatting.
 #. Translators: Reported when text is bolded.
-#: controlTypes\role.py:477 speech\speech.py:2915
+#: controlTypes\role.py:477 speech\speech.py:2914
 msgid "bold"
 msgstr "அடர்த்தி"
 
 #. Translators: Describes text formatting.
-#: controlTypes\role.py:479 speech\speech.py:2926
+#: controlTypes\role.py:479 speech\speech.py:2925
 msgid "italic"
 msgstr "சாய்வு"
 
@@ -12043,13 +12055,13 @@ msgstr "விளக்கப்படக் கூறு"
 
 #. Translators: Identifies deleted content.
 #. Translators: Reported when text is marked as having been deleted
-#: controlTypes\role.py:511 speech\speech.py:2842
+#: controlTypes\role.py:511 speech\speech.py:2841
 msgid "deleted"
 msgstr "அழிக்கப்பட்டது"
 
 #. Translators: Identifies inserted content.
 #. Translators: Reported when text is marked as having been inserted
-#: controlTypes\role.py:513 speech\speech.py:2831
+#: controlTypes\role.py:513 speech\speech.py:2830
 msgid "inserted"
 msgstr "செருகப்பட்டது"
 
@@ -12295,7 +12307,7 @@ msgstr "சூத்திரம் கொண்டது"
 
 #. Translators: a state that denotes the existance of a comment.
 #. Translators: Reported when text contains a generic comment.
-#: controlTypes\state.py:186 speech\speech.py:3053
+#: controlTypes\state.py:186 speech\speech.py:3052
 msgid "has comment"
 msgstr "கருத்துரை கொண்டது"
 
@@ -12383,8 +12395,8 @@ msgstr "இழுக்கப்படுவது முடிந்தது"
 #. Translators: This is spoken when the line is considered blank.
 #. Translators: This is spoken when NVDA moves to an empty line.
 #. Translators: This is spoken when the line is considered blank.
-#: documentNavigation\paragraphHelper.py:124 speech\speech.py:254
-#: speech\speech.py:481 speech\speech.py:1939
+#: documentNavigation\paragraphHelper.py:124 speech\speech.py:253
+#: speech\speech.py:480 speech\speech.py:1938
 msgid "blank"
 msgstr "வெற்றிடம்"
 
@@ -14186,7 +14198,7 @@ msgstr "கணினிக் குவிமையத்தைப் பின�
 #. review cursor settings panel.
 #: gui\settingsDialogs.py:2319
 msgid "Follow System &Caret"
-msgstr "இமைக்கும் சுட்டுக்குறியைப் பின்தொடர்க (&C)"
+msgstr "சிமிட்டும் சுட்டுக்குறியைப் பின்தொடர்க (&C)"
 
 #. Translators: This is the label for a checkbox in the
 #. review cursor settings panel.
@@ -14383,7 +14395,7 @@ msgstr "குவிமைய மாற்றங்களுக்கான த�
 #. browse mode settings panel.
 #: gui\settingsDialogs.py:2679
 msgid "Automatic focus mode for caret movement"
-msgstr "இமைக்கும் சுட்டுக்குறிக்கான தன்னியக்க குவிமைய நிலை"
+msgstr "சிமிட்டும் சுட்டுக்குறிக்கான தன்னியக்க குவிமைய நிலை"
 
 #. Translators: This is the label for a checkbox in the
 #. browse mode settings panel.
@@ -15381,7 +15393,7 @@ msgstr "தொகுக்கப்படக்்கூடிய உரை"
 #. Advanced settings panel.
 #: gui\settingsDialogs.py:4722
 msgid "Caret movement timeout (in ms)"
-msgstr "இமைக்கும் சுட்டுக்குறியின் நகர்வு காட்சியளிக்கும் நேரம் (நுண்வினாடிகளில்)"
+msgstr "சிமிட்டும் சுட்டுக்குறியின் நகர்வு காட்சியளிக்கும் நேரம் (நுண்வினாடிகளில்)"
 
 #. Translators: This is the label for a checkbox control in the
 #. Advanced settings panel.
@@ -15547,7 +15559,7 @@ msgstr "பிரெயிலைக் கட்டுக (&R)"
 #. Translators: This is a label for a combo-box in the Braille settings panel.
 #: gui\settingsDialogs.py:5522
 msgid "Move system caret when ro&uting review cursor"
-msgstr "சீராய்வுச் சுட்டுக்குறியை வழியமைத்திடும்போது இமைக்கும் சுட்டுக்குறியை நகர்த்திடுக (&U)"
+msgstr "சீராய்வுச் சுட்டுக்குறியை வழியமைத்திடும்போது சிமிட்டும் சுட்டுக்குறியை நகர்த்திடுக (&U)"
 
 #. Translators: The label for a setting in braille settings to read by paragraph (if it is checked, the commands to move the display by lines moves the display by paragraphs instead).
 #: gui\settingsDialogs.py:5538
@@ -17367,82 +17379,82 @@ msgid "All"
 msgstr "அனைத்து வரியுருக்களும்"
 
 #. Translators: A mode  that allows typing in the actual 'native' characters for an east-Asian input method language currently selected, rather than alpha numeric (Roman/English) characters.
-#: NVDAHelper\__init__.py:516
+#: NVDAHelper\__init__.py:515
 msgid "Native input"
 msgstr "இயல்மொழி உள்ளீடு"
 
 #. Translators: a mode that lets you type in alpha numeric (roman/english) characters, rather than 'native' characters for the east-Asian input method  language currently selected.
-#: NVDAHelper\__init__.py:518
+#: NVDAHelper\__init__.py:517
 msgid "Alpha numeric input"
 msgstr "எண்ணெழுத்து உள்ளீடு"
 
 #. Translators: for East-Asian input methods, a mode that allows typing in full-shaped (full double-byte) characters, rather than the smaller half-shaped ones.
-#: NVDAHelper\__init__.py:522
+#: NVDAHelper\__init__.py:521
 msgid "Full shaped mode"
 msgstr "முழுவடிவ நிலை"
 
 #. Translators: for East-Asian input methods, a mode that allows typing in half-shaped (single-byte) characters, rather than the larger full-shaped (double-byte) ones.
-#: NVDAHelper\__init__.py:524
+#: NVDAHelper\__init__.py:523
 msgid "Half shaped mode"
 msgstr "அரைவடிவ நிலை"
 
 #. Translators: For Japanese character input: half-shaped (single-byte) alpha numeric (roman/english) mode.
-#: NVDAHelper\__init__.py:530 NVDAHelper\__init__.py:540
+#: NVDAHelper\__init__.py:529 NVDAHelper\__init__.py:539
 msgid "half alphanumeric"
 msgstr "அரை எண்ணெழுத்து"
 
 #. Translators: For Japanese character input: half-shaped (single-byte) Katacana input mode.
-#: NVDAHelper\__init__.py:532
+#: NVDAHelper\__init__.py:531
 msgid "half katakana"
 msgstr "அரை காட்டகானா"
 
 #. Translators: For Japanese character input: alpha numeric (roman/english) mode.
-#: NVDAHelper\__init__.py:534 NVDAHelper\__init__.py:544
+#: NVDAHelper\__init__.py:533 NVDAHelper\__init__.py:543
 msgid "alphanumeric"
 msgstr "எண்ணெழுத்து"
 
 #. Translators: For Japanese character input: Hiragana input mode.
-#: NVDAHelper\__init__.py:536
+#: NVDAHelper\__init__.py:535
 msgid "hiragana"
 msgstr "ஹிரகானா"
 
 #. Translators: For Japanese character input: Katacana input mode.
-#: NVDAHelper\__init__.py:538
+#: NVDAHelper\__init__.py:537
 msgid "katakana"
 msgstr "காட்டகானா"
 
 #. Translators: For Japanese character input: half katakana roman input mode.
-#: NVDAHelper\__init__.py:542
+#: NVDAHelper\__init__.py:541
 msgid "half katakana roman"
 msgstr "ரோமிய அரை காட்டகானா"
 
 #. Translators: For Japanese character input: Hiragana Roman input mode.
-#: NVDAHelper\__init__.py:546
+#: NVDAHelper\__init__.py:545
 msgid "hiragana roman"
 msgstr "ரோமிய ஹிரகானா"
 
 #. Translators: For Japanese character input: Katacana Roman input mode.
-#: NVDAHelper\__init__.py:548
+#: NVDAHelper\__init__.py:547
 msgid "katakana roman"
 msgstr "ரோமிய காட்டகானா"
 
 #. Translators: a message when the IME open status changes to opened
-#: NVDAHelper\__init__.py:590
+#: NVDAHelper\__init__.py:589
 msgid "IME opened"
 msgstr "ஐஎம்ஈ திறக்கப்பட்டது"
 
 #. Translators: a message when the IME open status changes to closed
-#: NVDAHelper\__init__.py:593
+#: NVDAHelper\__init__.py:592
 msgid "IME closed"
 msgstr "ஐஎம்ஈ மூடப்பட்டது"
 
 #. Translators: the label for an unknown language when switching input methods.
-#: NVDAHelper\__init__.py:630
+#: NVDAHelper\__init__.py:629
 msgid "unknown language"
 msgstr "அறியப்படாத மொழி"
 
 #. Translators: The label for an unknown input method when switching input methods.
-#: NVDAHelper\__init__.py:656
+#: NVDAHelper\__init__.py:655
 msgid "unknown input method"
 msgstr "அறியப்படாத உள்ளீட்டு முறை"
 
@@ -17451,13 +17463,13 @@ msgstr "அறியப்படாத உள்ளீட்டு முறை"
 #. 10 per cent from top edge of screen,
 #. width is 40 per cent of screen,
 #. height is 50 per cent of screen.
-#: NVDAObjects\__init__.py:668
+#: NVDAObjects\__init__.py:665
 #, python-brace-format
 msgid "Object edges positioned {left:.1f} percent from left edge of screen, {top:.1f} percent from top edge of screen, width is {width:.1f} percent of screen, height is {height:.1f} percent of screen"
 msgstr "பொருளின் விளிம்பு நிலை: திரையின் இடது விளிம்பிலிருந்து {left:.1f} விழுக்காடு, திரையின் மேல் விளிம்பிலிருந்து {top:.1f} விழுக்காடு, அகலம், திரையின் அகலத்தில் {width:.1f} விழுக்காடு, உயரம், திரையின் உயரத்தில் {height:.1f} விழுக்காடு"
 
 #. Translators: This is presented to inform the user of a progress bar percentage.
-#: NVDAObjects\behaviors.py:84 winAPI\_powerTracking.py:213
+#: NVDAObjects\behaviors.py:84 winAPI\_powerTracking.py:212
 #, python-format
 msgid "%d percent"
 msgid_plural "%d percent"
@@ -17606,7 +17618,7 @@ msgstr "கிடைவரிசைத் தலைப்புரைகளி�
 #. Translators: a description for a script
 #: NVDAObjects\IAccessible\winword.py:346
 msgid "Reports the text of the comment where the system caret is located.If pressed twice, presents the information in browse mode."
-msgstr "இமைக்கும் சுட்டுக்குறியின் இடத்திலிருக்கும் கருத்துரையின் உரையை அறிவித்திடும். இருமுறை அழுத்தினால், தகவலை உலாவு நிலையில் காட்டிடும்."
+msgstr "சிமிட்டும் சுட்டுக்குறியின் இடத்திலிருக்கும் கருத்துரையின் உரையை அறிவித்திடும். இருமுறை அழுத்தினால், தகவலை உலாவு நிலையில் காட்டிடும்."
 
 #. Translators: a message when there is no comment to report in Microsoft Word
 #: NVDAObjects\IAccessible\winword.py:379 NVDAObjects\UIA\wordDocument.py:1180
@@ -17621,25 +17633,25 @@ msgid "Not in table"
 msgstr "அட்டவணையில் இல்லை"
 
 #. Translators: a measurement in inches
-#: NVDAObjects\UIA\__init__.py:463
+#: NVDAObjects\UIA\__init__.py:462
 #, python-brace-format
 msgid "{val:.2f} in"
 msgstr "{val:.2f} அங்குலம்"
 
 #. Translators: a measurement in centimetres
-#: NVDAObjects\UIA\__init__.py:468
+#: NVDAObjects\UIA\__init__.py:467
 #, python-brace-format
 msgid "{val:.2f} cm"
 msgstr "{val:.2f} செ.மீ"
 
-#: NVDAObjects\UIA\__init__.py:2409
+#: NVDAObjects\UIA\__init__.py:2408
 msgid "invoke"
 msgstr "அழை"
 
 #. Translators: message noting the number of suggestions that are available,
 #. for example in the Windows 11 Start Menu.
 #. {num} will be replaced with the number of suggestions
-#: NVDAObjects\UIA\__init__.py:2908
+#: NVDAObjects\UIA\__init__.py:2907
 #, python-brace-format
 msgid "{num} suggestion"
 msgid_plural "{num} suggestions"
@@ -17886,7 +17898,7 @@ msgstr "கருத்துரை: {comment}, படைப்பாளர்: 
 #. Translators: a description for a script that reports the comment at the caret.
 #: NVDAObjects\UIA\wordDocument.py:1148
 msgid "Reports the text of the comment where the system caret is located. If pressed twice, presents the information in a browsable message"
-msgstr "இமைக்கும் சுட்டுக்குறியின் இடத்திலிருக்கும் கருத்துரையின் உரையை அறிவித்திடும். இருமுறை அழுத்தினால், தகவலை உலாவு நிலையில் காட்டிடும்"
+msgstr "சிமிட்டும் சுட்டுக்குறியின் இடத்திலிருக்கும் கருத்துரையின் உரையை அறிவித்திடும். இருமுறை அழுத்தினால், தகவலை உலாவு நிலையில் காட்டிடும்"
 
 #. Translators: The message reported in Microsoft Word for document types not supporting setting custom
 #. headers.
@@ -18728,316 +18740,316 @@ msgstr "அறியப்படாத நிறம்"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. Excel controls the pattern.
-#: NVDAObjects\window\excel.py:246
+#: NVDAObjects\window\excel.py:245
 msgid "automatic"
 msgstr "தன்னியக்கம்"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. Checkerboard
-#: NVDAObjects\window\excel.py:249
+#: NVDAObjects\window\excel.py:248
 msgid "diagonal crosshatch"
 msgstr "சாய்வுக் குறுக்குக்கோடு"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. Criss-cross lines
-#: NVDAObjects\window\excel.py:252
+#: NVDAObjects\window\excel.py:251
 msgid "thin diagonal crosshatch"
 msgstr "மெல்லிய சாய்வுக் குறுக்குக்கோடு"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. Dark diagonal lines running from the upper left to the lower right
-#: NVDAObjects\window\excel.py:255
+#: NVDAObjects\window\excel.py:254
 msgid "reverse diagonal stripe"
 msgstr "திரும்பிய சாய்வுப் பட்டைக்கோடு"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. 12.5% gray
-#: NVDAObjects\window\excel.py:259
+#: NVDAObjects\window\excel.py:258
 #, no-python-format
 msgid "12.5% gray"
 msgstr "12.5 விழுக்காடு சாம்பல்"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. 25% gray
-#: NVDAObjects\window\excel.py:263
+#: NVDAObjects\window\excel.py:262
 #, no-python-format
 msgid "25% gray"
 msgstr "25 விழுக்காடு சாம்பல்"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. 50% gray
-#: NVDAObjects\window\excel.py:267
+#: NVDAObjects\window\excel.py:266
 #, no-python-format
 msgid "50% gray"
 msgstr "50 விழுக்காடு சாம்பல்"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. 75% gray
-#: NVDAObjects\window\excel.py:271
+#: NVDAObjects\window\excel.py:270
 #, no-python-format
 msgid "75% gray"
 msgstr "75 விழுக்காடு சாம்பல்"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. 6.25% gray
-#: NVDAObjects\window\excel.py:275
+#: NVDAObjects\window\excel.py:274
 #, no-python-format
 msgid "6.25% gray"
 msgstr "6.25 விழுக்காடு சாம்பல்"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. Grid
-#: NVDAObjects\window\excel.py:278
+#: NVDAObjects\window\excel.py:277
 msgid "thin horizontal crosshatch"
 msgstr "மெல்லிய கிடைக் குறுக்குக்கோடு"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. Dark horizontal lines
-#: NVDAObjects\window\excel.py:281
+#: NVDAObjects\window\excel.py:280
 msgid "horizontal stripe"
 msgstr "கிடைப் பட்டைக்கோடு"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. Light diagonal lines running from the upper left to the lower right
-#: NVDAObjects\window\excel.py:284
+#: NVDAObjects\window\excel.py:283
 msgid "thin reverse diagonal stripe"
 msgstr "மெல்லிய திரும்பிய சாய்வுப் பட்டைக்கோடு"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. Light horizontal lines
-#: NVDAObjects\window\excel.py:287
+#: NVDAObjects\window\excel.py:286
 msgid "thin horizontal stripe"
 msgstr "மெல்லிய கிடைப் பட்டைக் கோடு"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. Light diagonal lines running from the lower left to the upper right
-#: NVDAObjects\window\excel.py:290
+#: NVDAObjects\window\excel.py:289
 msgid "thin diagonal stripe"
 msgstr "மெல்லிய சாய்வுப் பட்டைக்கோடு"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. Light vertical bars
-#: NVDAObjects\window\excel.py:293
+#: NVDAObjects\window\excel.py:292
 msgid "thin vertical stripe"
 msgstr "மெல்லிய செங்குத்துப் பட்டைக்கோடு"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. No pattern
-#: NVDAObjects\window\excel.py:296 speech\speech.py:2814
+#: NVDAObjects\window\excel.py:295 speech\speech.py:2813
 msgid "none"
 msgstr "ஏதுமில்லை"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. 75% dark moire
-#: NVDAObjects\window\excel.py:299
+#: NVDAObjects\window\excel.py:298
 msgid "thick diagonal crosshatch"
 msgstr "அடர் சாய்வுக் குறுக்குக்கோடு"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. Solid color
-#: NVDAObjects\window\excel.py:302
+#: NVDAObjects\window\excel.py:301
 msgid "solid"
 msgstr "திண்மம்"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. Dark diagonal lines running from the lower left to the upper right
-#: NVDAObjects\window\excel.py:305
+#: NVDAObjects\window\excel.py:304
 msgid "diagonal stripe"
 msgstr "சாய்வுப் பட்டைக்கோடு"
 
 #. Translators: A type of background pattern in Microsoft Excel.
 #. Dark vertical bars
-#: NVDAObjects\window\excel.py:308
+#: NVDAObjects\window\excel.py:307
 msgid "vertical stripe"
 msgstr "செங்குத்துப் பட்டைக் கோடு"
 
 #. Translators: A type of background pattern in Microsoft Excel.
-#: NVDAObjects\window\excel.py:310
+#: NVDAObjects\window\excel.py:309
 msgid "linear gradient"
 msgstr "நேர்கோட்டுச் சரிவு"
 
 #. Translators: A type of background pattern in Microsoft Excel.
-#: NVDAObjects\window\excel.py:312
+#: NVDAObjects\window\excel.py:311
 msgid "rectangular gradient"
 msgstr "செவ்வகச் சரிவு"
 
 #. Translators: the description for the elements list command in Microsoft Excel.
-#: NVDAObjects\window\excel.py:749
+#: NVDAObjects\window\excel.py:748
 msgid "Lists various types of elements in this spreadsheet"
 msgstr "இவ்விரிதாளில் இருக்கும் பல்வகைக் கூறுகளைப் பட்டியலிடுகிறது"
 
 #. Translators: The label of a radio button to select the type of element
 #. in the browse mode Elements List dialog.
-#: NVDAObjects\window\excel.py:759 NVDAObjects\window\winword.py:2232
+#: NVDAObjects\window\excel.py:758 NVDAObjects\window\winword.py:2232
 msgid "&Charts"
 msgstr "விளக்கப்படங்கள் (&C)"
 
 #. Translators: The label of a radio button to select the type of element
 #. in the browse mode Elements List dialog.
-#: NVDAObjects\window\excel.py:762
+#: NVDAObjects\window\excel.py:761
 msgid "N&otes"
 msgstr "குறிப்புகள் (&O)"
 
 #. Translators: The label of a radio button to select the type of element
 #. in the browse mode Elements List dialog.
-#: NVDAObjects\window\excel.py:765
+#: NVDAObjects\window\excel.py:764
 msgid "Fo&rmulas"
 msgstr "சூத்திரங்கள் (&R)"
 
 #. Translators: The label of a radio button to select the type of element
 #. in the browse mode Elements List dialog.
-#: NVDAObjects\window\excel.py:771
+#: NVDAObjects\window\excel.py:770
 msgid "&Sheets"
 msgstr "தாள்கள் (&S)"
 
 #. Translators: Used to express an address range in excel.
-#: NVDAObjects\window\excel.py:803 NVDAObjects\window\excel.py:1799
+#: NVDAObjects\window\excel.py:802 NVDAObjects\window\excel.py:1798
 #, python-brace-format
 msgid "{start} through {end}"
 msgstr "{start} முதல் {end} வரை"
 
 #. Translators: a message when toggling formatting in Microsoft Excel
 #. Translators: a message when toggling formatting in Microsoft word
-#: NVDAObjects\window\excel.py:1292 NVDAObjects\window\winword.py:1773
+#: NVDAObjects\window\excel.py:1291 NVDAObjects\window\winword.py:1773
 msgid "Bold off"
 msgstr "அடர்த்தி நீக்கப்பட்டது"
 
 #. Translators: a message when toggling formatting in Microsoft Excel
 #. Translators: a message when toggling formatting in Microsoft word
-#: NVDAObjects\window\excel.py:1294 NVDAObjects\window\winword.py:1770
+#: NVDAObjects\window\excel.py:1293 NVDAObjects\window\winword.py:1770
 msgid "Bold on"
 msgstr "அடர்த்தியிடப்பட்டது"
 
 #. Translators: a message when toggling formatting in Microsoft Excel
 #. Translators: a message when toggling formatting in Microsoft word
-#: NVDAObjects\window\excel.py:1306 NVDAObjects\window\winword.py:1791
+#: NVDAObjects\window\excel.py:1305 NVDAObjects\window\winword.py:1791
 msgid "Italic off"
 msgstr "சாய்வு நீக்கப்பட்டது"
 
 #. Translators: a message when toggling formatting in Microsoft Excel
 #. Translators: a message when toggling formatting in Microsoft word
-#: NVDAObjects\window\excel.py:1308 NVDAObjects\window\winword.py:1788
+#: NVDAObjects\window\excel.py:1307 NVDAObjects\window\winword.py:1788
 msgid "Italic on"
 msgstr "சாய்விடப்பட்டது"
 
 #. Translators: a message when toggling formatting in Microsoft Excel
 #. Translators: a message when toggling formatting in Microsoft word
-#: NVDAObjects\window\excel.py:1320 NVDAObjects\window\winword.py:1820
+#: NVDAObjects\window\excel.py:1319 NVDAObjects\window\winword.py:1820
 msgid "Underline off"
 msgstr "அடிக்கோடு நீக்கப்பட்டது"
 
 #. Translators: a message when toggling formatting in Microsoft Excel
-#: NVDAObjects\window\excel.py:1322
+#: NVDAObjects\window\excel.py:1321
 msgid "Underline on"
 msgstr "அடிக்கோடிடப்பட்டது"
 
 #. Translators: a message when toggling formatting in Microsoft Excel
-#: NVDAObjects\window\excel.py:1334
+#: NVDAObjects\window\excel.py:1333
 msgid "Strikethrough off"
 msgstr "ஊடாகக் கோடிடப்படாதது"
 
 #. Translators: a message when toggling formatting in Microsoft Excel
-#: NVDAObjects\window\excel.py:1336
+#: NVDAObjects\window\excel.py:1335
 msgid "Strikethrough on"
 msgstr "ஊடாகக் கோடிடப்பட்டது"
 
 #. Translators: the description for a script for Excel
-#: NVDAObjects\window\excel.py:1670
+#: NVDAObjects\window\excel.py:1669
 msgid "Sets the current cell as start of column header. Pressing once will set this cell as the first column header for any cell lower and to the right of it within this region. Pressing twice will forget the current column header for this cell."
 msgstr "தற்போதைய களத்தை நெடுவரிசைத் தலைப்புரையின் துவக்கமாக அமைக்கிறது. ஒரு முறை அழுத்தினால், தற்போதைய களத்தின் கீழாகவும், வலமாகவும் நடப்புப் பகுதியில் அமைந்திருக்கும் களங்களுக்கு தற்போதைய களத்தை முதல் நெடுவரிசைத் தலைப்புரையாக அமைக்கிறது. இரு முறை அழுத்தினால், தற்போதைய களத்தில் அமைக்கப்பட்டிருக்கும் நெடுவரிசைத் தலைப்புரையை நீக்கிடும்."
 
 #. Translators: a message reported in the SetColumnHeader script for Excel.
-#: NVDAObjects\window\excel.py:1682
+#: NVDAObjects\window\excel.py:1681
 #, python-brace-format
 msgid "Set {address} as start of column headers"
 msgstr "நெடுவரிசைத் தலைப்புரையின் துவக்கமாக {address}-ஐ அமைத்திடுக"
 
 #. Translators: a message reported in the SetColumnHeader script for Excel.
-#: NVDAObjects\window\excel.py:1686
+#: NVDAObjects\window\excel.py:1685
 #, python-brace-format
 msgid "Already set {address} as start of column headers"
 msgstr "{address} ஏற்கெனவே நெடுவரிசைத் தலைப்புரையின் துவக்கமாக அமைக்கப்பட்டுள்ளது"
 
 #. Translators: a message reported in the SetColumnHeader script for Excel.
-#: NVDAObjects\window\excel.py:1691
+#: NVDAObjects\window\excel.py:1690
 #, python-brace-format
 msgid "Removed {address} from column headers"
 msgstr "நெடுவரிசைத் தலைப்புரைகளிலிருந்து {address} நீக்கப்பட்டது"
 
 #. Translators: a message reported in the SetColumnHeader script for Excel.
-#: NVDAObjects\window\excel.py:1695
+#: NVDAObjects\window\excel.py:1694
 #, python-brace-format
 msgid "Cannot find {address} in column headers"
 msgstr "நெடுவரிசைத் தலைப்புரைகளில் {address} கண்டறிய இயலவில்லை"
 
 #. Translators: the description for a script for Excel
-#: NVDAObjects\window\excel.py:1701
+#: NVDAObjects\window\excel.py:1700
 msgid "Sets the current cell as start of row headers. Pressing once will set this cell as the first row header for any cell lower and to the right of it within this region. Pressing twice will forget the current row header for this cell."
 msgstr "தற்போதைய களத்தை கிடைவரிசைத் தலைப்புரையின் துவக்கமாக அமைக்கிறது. ஒரு முறை அழுத்தினால், தற்போதைய களத்தின் கீழாகவும், வலமாகவும் நடப்புப் பகுதியில் அமைந்திருக்கும் களங்களுக்கு தற்போதைய களத்தை முதல் கிடைவரிசைத் தலைப்புரையாக அமைக்கிறது. இரு முறை அழுத்தினால், தற்போதைய களத்தில் அமைக்கப்பட்டிருக்கும் கிடைவரிசைத் தலைப்புரையை நீக்கிடும்."
 
 #. Translators: a message reported in the SetRowHeader script for Excel.
-#: NVDAObjects\window\excel.py:1713
+#: NVDAObjects\window\excel.py:1712
 #, python-brace-format
 msgid "Set {address} as start of row headers"
 msgstr "கிடைவரிசைத் தலைப்புரையின் துவக்கமாக {address}-ஐ அமைத்திடுக"
 
 #. Translators: a message reported in the SetRowHeader script for Excel.
-#: NVDAObjects\window\excel.py:1717
+#: NVDAObjects\window\excel.py:1716
 #, python-brace-format
 msgid "Already set {address} as start of row headers"
 msgstr "{address} ஏற்கெனவே கிடைவரிசைத் தலைப்புரையின் துவக்கமாக அமைக்கப்பட்டுள்ளது"
 
 #. Translators: a message reported in the SetRowHeader script for Excel.
-#: NVDAObjects\window\excel.py:1722
+#: NVDAObjects\window\excel.py:1721
 #, python-brace-format
 msgid "Removed {address}    from row headers"
 msgstr "கிடைவரிசைத் தலைப்புரையிலிருந்து {address} நீக்கப்பட்டது"
 
 #. Translators: a message reported in the SetRowHeader script for Excel.
-#: NVDAObjects\window\excel.py:1725
+#: NVDAObjects\window\excel.py:1724
 #, python-brace-format
 msgid "Cannot find {address}    in row headers"
 msgstr "கிடைவரிசைத் தலைப்புரையில் {address} காணப்படவில்லை"
 
 #. Translators: a message reported in the get location text script for Excel. {0} is replaced with the name of the excel worksheet, and {1} is replaced with the row and column identifier EG "G4"
-#: NVDAObjects\window\excel.py:1827
+#: NVDAObjects\window\excel.py:1826
 #, python-brace-format
 msgid "Sheet {0}, {1}"
 msgstr "தாள் {0}, {1}"
 
-#: NVDAObjects\window\excel.py:1907
+#: NVDAObjects\window\excel.py:1906
 #, python-brace-format
 msgid "Input Message is {title}: {message}"
 msgstr "உள்ளீட்டுத் தகவல்: {title}: {message}"
 
-#: NVDAObjects\window\excel.py:1909
+#: NVDAObjects\window\excel.py:1908
 #, python-brace-format
 msgid "Input Message is {message}"
 msgstr "உள்ளீட்டுத் தகவல்: {message}"
 
 #. Translators: the description for a script for Excel
-#: NVDAObjects\window\excel.py:1924
+#: NVDAObjects\window\excel.py:1923
 msgid "Reports the note on the current cell. If pressed twice, presents the information in browse mode"
 msgstr "தற்போதைய களத்தின் குறிப்புரையை அறிவித்திடும். இருமுறை அழுத்தினால், தகவலை உலாவு நிலையில் காட்டிடும்"
 
 #. Translators: title for note on the current Excel cell dialog.
 #. Translators: Title for the note editing  dialog
-#: NVDAObjects\window\excel.py:1941 NVDAObjects\window\excel.py:1960
+#: NVDAObjects\window\excel.py:1940 NVDAObjects\window\excel.py:1959
 msgid "Note"
 msgstr "குறிப்பு"
 
 #. Translators: A message in Excel when there is no note
-#: NVDAObjects\window\excel.py:1945
+#: NVDAObjects\window\excel.py:1944
 msgid "Not on a note"
 msgstr "ஒரு கருத்துரையின் மீது இஇல்லை"
 
 #. Translators: the description  for a script for Excel
-#: NVDAObjects\window\excel.py:1949
+#: NVDAObjects\window\excel.py:1948
 msgid "Opens the note editing dialog"
 msgstr "குறிப்புகளைத் தொகுக்கும் உரையாடலைத் திறக்கிறது"
 
 #. Translators: Dialog text for the note editing dialog
-#: NVDAObjects\window\excel.py:1958
+#: NVDAObjects\window\excel.py:1957
 #, python-brace-format
 msgid "Editing note for cell {address}"
 msgstr "{address} களத்திற்கான குறிப்பு தொகுக்கப்படுகிறது"
@@ -19045,7 +19057,7 @@ msgstr "{address} களத்திற்கான குறிப்பு த
 #. Translators: This is presented in Excel to show the current selection, for example 'a1 c3 through a10 c10'
 #. Beware to keep two spaces between the address and the content. Otherwise some synthesizer
 #. may mix the address and the content when the cell contains a 3-digit number.
-#: NVDAObjects\window\excel.py:2034
+#: NVDAObjects\window\excel.py:2033
 #, python-brace-format
 msgid "{firstAddress}  {firstContent} through {lastAddress}  {lastContent}"
 msgstr "{firstAddress} {firstContent} முதல் {lastAddress} {lastContent} வரை"
@@ -19485,7 +19497,7 @@ msgstr "{revisionType} {description}: {text}, படைப்பாளர் {au
 
 #. Translators: The label shown for a spelling error in the NVDA Elements List dialog in Microsoft Word.
 #. {text} will be replaced with the text of the spelling error.
-#: NVDAObjects\window\winword.py:633 UIAHandler\browseMode.py:117
+#: NVDAObjects\window\winword.py:633 UIAHandler\browseMode.py:119
 #, python-brace-format
 msgid "spelling: {text}"
 msgstr "எழுத்தாக்கம்: {text}"
@@ -19778,110 +19790,110 @@ msgid "{lang} (not supported)"
 msgstr "{lang} (ஆதரிக்கப்படவில்லை)"
 
 #. Translators: Name of the speech mode which disables speech output.
-#: speech\speech.py:101
+#: speech\speech.py:100
 msgctxt "speechModes"
 msgid "off"
 msgstr "அமைதி"
 
 #. Translators: Name of the speech mode which will cause NVDA to beep instead of speaking.
-#: speech\speech.py:103
+#: speech\speech.py:102
 msgctxt "speechModes"
 msgid "beeps"
 msgstr "சிற்றொலிகள்"
 
 #. Translators: Name of the speech mode which causes NVDA to speak normally.
-#: speech\speech.py:105
+#: speech\speech.py:104
 msgctxt "speechModes"
 msgid "talk"
 msgstr "பேசுக"
 
 #. Translators: Name of the on-demand speech mode,
 #. in which NVDA only speaks in response to commands that report content.
-#: speech\speech.py:108
+#: speech\speech.py:107
 msgctxt "speechModes"
 msgid "on-demand"
 msgstr "தேவையின் பேரில்"
 
 #. Translators: cap will be spoken before the given letter when it is capitalized.
-#: speech\speech.py:408
+#: speech\speech.py:407
 #, python-format
 msgid "cap %s"
 msgstr "cap %s"
 
 #. Translators: 'Normalized' will be spoken after the given letter when it is normalized.
-#: speech\speech.py:415
+#: speech\speech.py:414
 #, python-format
 msgid "%s normalized"
 msgstr "%s இயல்பாக்கப்பட்டது"
 
 #. Translators: This is spoken when the given line has no indentation.
-#: speech\speech.py:1088
+#: speech\speech.py:1087
 msgid "no indent"
 msgstr "உள்தள்ளல் இல்லை"
 
 #. Translators: This is spoken to indicate that some text is already selected.
 #. 'selected' preceding text is intentional.
 #. For example 'selected hello world'
-#: speech\speech.py:1271
+#: speech\speech.py:1270
 #, python-format
 msgid "selected %s"
 msgstr "%s தெரிவாகியது"
 
 #. Translators: This is spoken to indicate what has been unselected. for example 'hello unselected'
-#: speech\speech.py:1407
+#: speech\speech.py:1406
 #, python-format
 msgid "%s unselected"
 msgstr "%s தெரிவு நீக்கப்பட்டது"
 
 #. Translators: This is spoken to indicate when the previous selection was removed and a new selection was made. for example 'hello world selected instead'
-#: speech\speech.py:1414
+#: speech\speech.py:1413
 #, python-format
 msgid "%s selected instead"
 msgstr "%s மாற்றாகத் தெரிவாகியது"
 
 #. Translators: Reported when selection is removed.
-#: speech\speech.py:1417
+#: speech\speech.py:1416
 msgid "selection removed"
 msgstr "தெரிவு நீக்கப்பட்டது"
 
 #. Translators: Speaks current row number (example output: row 3).
-#: speech\speech.py:2107 speech\speech.py:3169
+#: speech\speech.py:2106 speech\speech.py:3168
 #, python-format
 msgid "row %s"
 msgstr "கிடைவரிசை %s"
 
 #. Translators: Speaks the row span added to the current row number (example output: through 5).
-#: speech\speech.py:2111
+#: speech\speech.py:2110
 #, python-brace-format
 msgid "through {endRow}"
 msgstr "சேர்க்கப்பட்டுள்ள கிடைவரிசை {endRow}"
 
 #. Translators: Speaks current column number (example output: column 3).
-#: speech\speech.py:2127 speech\speech.py:3165
+#: speech\speech.py:2126 speech\speech.py:3164
 #, python-format
 msgid "column %s"
 msgstr "நெடுவரிசை %s"
 
 #. Translators: Speaks the column span added to the current column number (example output: through 5).
-#: speech\speech.py:2131
+#: speech\speech.py:2130
 #, python-brace-format
 msgid "through {endCol}"
 msgstr "சேர்க்கப்பட்டுள்ள நெடுவரிசை {endCol}"
 
 #. Translators: Speaks the row and column span added to the current row and column numbers
 #. (example output: through row 5 column 3).
-#: speech\speech.py:2140
+#: speech\speech.py:2139
 #, python-brace-format
 msgid "through row {row} column {column}"
 msgstr "கிடைவரிசை {row} முதல் நெடுவரிசை {column} வரை"
 
 #. Translators: Speaks when there are further details/annotations that can be fetched manually.
-#: speech\speech.py:2174
+#: speech\speech.py:2173
 msgid "has details"
 msgstr "விவரங்களைக் கொண்டுள்ளது"
 
 #. Translators: Speaks the item level in treeviews (example output: level 2).
-#: speech\speech.py:2196
+#: speech\speech.py:2195
 #, python-format
 msgid "level %s"
 msgstr "மட்டம் %s"
@@ -19889,13 +19901,13 @@ msgstr "மட்டம் %s"
 #. Translators: Main part of the compound string to speak number of columns and rows in a table
 #. Example: If the reported compound string is "with 3 rows and 2 columns", {rowCountTranslation} will be
 #. replaced by "3 rows" and {colCountTranslation} by "2 columns"
-#: speech\speech.py:2220
+#: speech\speech.py:2219
 #, python-brace-format
 msgid "with {rowCountTranslation} and {colCountTranslation}"
 msgstr "{rowCountTranslation} கிடைவரிசைகளையும் {colCountTranslation} நெடுவரிசைகளையும் கொண்டுள்ளது"
 
 #. Translators: Speaks number of columns (example output: with 4 columns).
-#: speech\speech.py:2226
+#: speech\speech.py:2225
 #, python-format
 msgid "with %s column"
 msgid_plural "with %s columns"
@@ -19903,7 +19915,7 @@ msgstr[0] "%s நெடுவரிசையைக் கொண்டுள்�
 msgstr[1] "%s நெடுவரிசைகளை கொண்டுள்ளது"
 
 #. Translators: Speaks number of rows (example output: with 2 rows).
-#: speech\speech.py:2229
+#: speech\speech.py:2228
 #, python-format
 msgid "with %s row"
 msgid_plural "with %s rows"
@@ -19912,7 +19924,7 @@ msgstr[1] "%s கிடைவரிசைகளைக் கொண்டுள�
 
 #. Translators: Sub-part of the compound string to speak number of rows and columns in a table.
 #. Example: If the full compound string is "table with 3 rwos and 2 columns", this substring is "3 rows".
-#: speech\speech.py:2237
+#: speech\speech.py:2236
 #, python-brace-format
 msgid "{rowCount} row"
 msgid_plural "{rowCount} rows"
@@ -19921,7 +19933,7 @@ msgstr[1] "{rowCount} கிடைவரிசைகள்"
 
 #. Translators: Sub-part of the compound string to speak number of rows and columns in a table.
 #. Example: If the full compound string is "table with 3 rwos and 2 columns", this substring is "2 columns".
-#: speech\speech.py:2247
+#: speech\speech.py:2246
 #, python-brace-format
 msgid "{columnCount} column"
 msgid_plural "{columnCount} columns"
@@ -19929,7 +19941,7 @@ msgstr[0] "{columnCount} நெடுவரிசை"
 msgstr[1] "{columnCount} நெடுவரிசைகள்"
 
 #. Translators: Number of items in a list (example output: list with 5 items).
-#: speech\speech.py:2436
+#: speech\speech.py:2435
 #, python-format
 msgid "with %s item"
 msgid_plural "with %s items"
@@ -19937,21 +19949,21 @@ msgstr[0] "%s உருப்படியைக் கொண்டது"
 msgstr[1] "%s உருப்படிகளைக் கொண்டது"
 
 #. Translators: Indicates end of something (example output: at the end of a list, speaks out of list).
-#: speech\speech.py:2580 speech\speech.py:3038
+#: speech\speech.py:2579 speech\speech.py:3037
 #, python-format
 msgid "out of %s"
 msgstr "%s வெளியே"
 
 #. Translators: Indicates the page number in a document.
 #. %s will be replaced with the page number.
-#: speech\speech.py:2648
+#: speech\speech.py:2647
 #, python-format
 msgid "page %s"
 msgstr "பக்கம் %s"
 
 #. Translators: Indicates the section number in a document.
 #. %s will be replaced with the section number.
-#: speech\speech.py:2655
+#: speech\speech.py:2654
 #, python-format
 msgid "section %s"
 msgstr "பிரிவு %s"
@@ -19959,14 +19971,14 @@ msgstr "பிரிவு %s"
 #. Translators: Indicates the text column number in a document.
 #. {0} will be replaced with the text column number.
 #. {1} will be replaced with the number of text columns.
-#: speech\speech.py:2675
+#: speech\speech.py:2674
 #, python-brace-format
 msgid "column {0} of {1}"
 msgstr "நெடுவரிசை {1}ல் {0}"
 
 #. Translators: Indicates the text column number in a document.
 #. %s will be replaced with the number of text columns.
-#: speech\speech.py:2680
+#: speech\speech.py:2679
 #, python-format
 msgid "%s column"
 msgid_plural "%s columns"
@@ -19974,37 +19986,37 @@ msgstr[0] "%s நெடுவரிசை"
 msgstr[1] "%s நெடுவரிசைகள்"
 
 #. Translators: Indicates the text column number in a document.
-#: speech\speech.py:2684
+#: speech\speech.py:2683
 #, python-brace-format
 msgid "column {columnNumber}"
 msgstr "நெடுவரிசை {columnNumber}"
 
-#: speech\speech.py:2690
+#: speech\speech.py:2689
 msgid "continuous section break"
 msgstr "தொடர் பிரிவு முறிவு"
 
-#: speech\speech.py:2692
+#: speech\speech.py:2691
 msgid "new column section break"
 msgstr "புது நெடுவரிசைப் பிரிவு முறிவு"
 
-#: speech\speech.py:2694
+#: speech\speech.py:2693
 msgid "new page section break"
 msgstr "புதுப் பக்கப் பிரிவு முறிவு"
 
-#: speech\speech.py:2696
+#: speech\speech.py:2695
 msgid "even pages section break"
 msgstr "இரட்டைப் படை பக்கங்களின் பிரிவு முறிவு"
 
-#: speech\speech.py:2698
+#: speech\speech.py:2697
 msgid "odd pages section break"
 msgstr "ஒற்றைப் படை பக்கங்களின் உட்பிரிவு முறிவு"
 
-#: speech\speech.py:2704
+#: speech\speech.py:2703
 msgid "column break"
 msgstr "நெடுவரிசை முறிவு"
 
 #. Translators: Speaks the heading level (example output: heading level 2).
-#: speech\speech.py:2719
+#: speech\speech.py:2718
 #, python-format
 msgid "heading level %d"
 msgstr "%dம் மட்டத் தலைப்பு"
@@ -20012,19 +20024,19 @@ msgstr "%dம் மட்டத் தலைப்பு"
 #. Translators: Indicates the style of text.
 #. A style is a collection of formatting settings and depends on the application.
 #. %s will be replaced with the name of the style.
-#: speech\speech.py:2742
+#: speech\speech.py:2741
 #, python-format
 msgid "style %s"
 msgstr "பாங்கு %s"
 
 #. Translators: Indicates that text has reverted to the default style.
 #. A style is a collection of formatting settings and depends on the application.
-#: speech\speech.py:2746
+#: speech\speech.py:2745
 msgid "default style"
 msgstr "இயல்புப் பாங்கு"
 
 #. Translators: Indicates that cell does not have border lines.
-#: speech\speech.py:2756
+#: speech\speech.py:2755
 msgid "no border lines"
 msgstr "எல்லைக் கோடுகள் ஏதுமில்லை"
 
@@ -20032,7 +20044,7 @@ msgstr "எல்லைக் கோடுகள் ஏதுமில்லை"
 #. This occurs when, for example, a gradient pattern is applied to a spreadsheet cell.
 #. {color1} will be replaced with the first background color.
 #. {color2} will be replaced with the second background color.
-#: speech\speech.py:2787
+#: speech\speech.py:2786
 #, python-brace-format
 msgid "{color1} to {color2}"
 msgstr "{color1} முதல் {color2} வரை"
@@ -20040,248 +20052,248 @@ msgstr "{color1} முதல் {color2} வரை"
 #. Translators: Reported when both the text and background colors change.
 #. {color} will be replaced with the text color.
 #. {backgroundColor} will be replaced with the background color.
-#: speech\speech.py:2793
+#: speech\speech.py:2792
 #, python-brace-format
 msgid "{color} on {backgroundColor}"
 msgstr "{backgroundColor} மீது {color}"
 
 #. Translators: Reported when the text color changes (but not the background color).
 #. {color} will be replaced with the text color.
-#: speech\speech.py:2801
+#: speech\speech.py:2800
 #, python-brace-format
 msgid "{color}"
 msgstr "{color}"
 
 #. Translators: Reported when the background color changes (but not the text color).
 #. {backgroundColor} will be replaced with the background color.
-#: speech\speech.py:2805
+#: speech\speech.py:2804
 #, python-brace-format
 msgid "{backgroundColor} background"
 msgstr "{backgroundColor} பின்புலம்"
 
-#: speech\speech.py:2815
+#: speech\speech.py:2814
 #, python-brace-format
 msgid "background pattern {pattern}"
 msgstr "பின்புல வடிவவிதம் {pattern}"
 
 #. Translators: Indicates the line number of the text.
 #. %s will be replaced with the line number.
-#: speech\speech.py:2822
+#: speech\speech.py:2821
 #, python-format
 msgid "line %s"
 msgstr "வரி %s"
 
 #. Translators: Reported when text is no longer marked as having been inserted.
-#: speech\speech.py:2834
+#: speech\speech.py:2833
 msgid "not inserted"
 msgstr "செருகப்படாதது"
 
 #. Translators: Reported when text is no longer marked as having been  deleted.
-#: speech\speech.py:2845
+#: speech\speech.py:2844
 msgid "not deleted"
 msgstr "அழிக்கப்படாதது"
 
 #. Translators: Reported when text is revised.
-#: speech\speech.py:2853
+#: speech\speech.py:2852
 #, python-format
 msgid "revised %s"
 msgstr "திருத்தப்பட்டது %s"
 
 #. Translators: Reported when text is not revised.
-#: speech\speech.py:2856
+#: speech\speech.py:2855
 #, python-format
 msgid "no revised %s"
 msgstr "திருத்தப்படாதது %s"
 
 #. Translators: Reported when text is marked
-#: speech\speech.py:2865
+#: speech\speech.py:2864
 msgid "marked"
 msgstr "குறிக்கப்பட்டது"
 
 #. Translators: Reported when text is no longer marked
-#: speech\speech.py:2868
+#: speech\speech.py:2867
 msgid "not marked"
 msgstr "குறிக்கப்படாதது"
 
 #. Translators: Reported when text is color-highlighted
-#: speech\speech.py:2878
+#: speech\speech.py:2877
 #, python-brace-format
 msgid "highlighted in {color}"
 msgstr "{color} நிறத்தில் துலக்கமாக்கப்பட்டுள்ளது"
 
 #. Translators: Reported when text is no longer marked
-#: speech\speech.py:2881
+#: speech\speech.py:2880
 msgid "not highlighted"
 msgstr "துலக்கமாக்கப்படவில்லை"
 
 #. Translators: Reported when text is marked as strong (e.g. bold)
-#: speech\speech.py:2891
+#: speech\speech.py:2890
 msgid "strong"
 msgstr "வலுவூட்டப்பட்டது"
 
 #. Translators: Reported when text is no longer marked as strong (e.g. bold)
-#: speech\speech.py:2894
+#: speech\speech.py:2893
 msgid "not strong"
 msgstr "வலுவூட்டப்படாதது"
 
 #. Translators: Reported when text is marked as emphasised
-#: speech\speech.py:2903
+#: speech\speech.py:2902
 msgid "emphasised"
 msgstr "வலியுறுத்தப்பட்டது"
 
 #. Translators: Reported when text is no longer marked as emphasised
-#: speech\speech.py:2906
+#: speech\speech.py:2905
 msgid "not emphasised"
 msgstr "வலியுறுத்தப்படாதது"
 
 #. Translators: Reported when text is not bolded.
-#: speech\speech.py:2918
+#: speech\speech.py:2917
 msgid "no bold"
 msgstr "அடர்த்தியில்லை"
 
 #. Translators: Reported when text is not italicized.
-#: speech\speech.py:2929
+#: speech\speech.py:2928
 msgid "no italic"
 msgstr "சாய்வில்லை"
 
 #. Translators: Reported when text is formatted with double strikethrough.
 #. See http://en.wikipedia.org/wiki/Strikethrough
-#: speech\speech.py:2939
+#: speech\speech.py:2938
 msgid "double strikethrough"
 msgstr "ஊடாக இரட்டைக் கோடிடப்பட்டது"
 
 #. Translators: Reported when text is formatted with strikethrough.
 #. See http://en.wikipedia.org/wiki/Strikethrough
-#: speech\speech.py:2943
+#: speech\speech.py:2942
 msgid "strikethrough"
 msgstr "ஊடாகக் கோடிடப்பட்டது"
 
 #. Translators: Reported when text is formatted without strikethrough.
 #. See http://en.wikipedia.org/wiki/Strikethrough
-#: speech\speech.py:2948
+#: speech\speech.py:2947
 msgid "no strikethrough"
 msgstr "ஊடாகக் கோடிடப்படவில்லை"
 
 #. Translators: Reported when text is underlined.
-#: speech\speech.py:2955
+#: speech\speech.py:2954
 msgid "underlined"
 msgstr "அடிக்கோடிடப்பட்டது"
 
 #. Translators: Reported when text is not underlined.
-#: speech\speech.py:2958
+#: speech\speech.py:2957
 msgid "not underlined"
 msgstr "அடிக்கோடிடப்படாதது"
 
 #. Translators: Reported when text is hidden.
-#: speech\speech.py:2966
+#: speech\speech.py:2965
 msgid "hidden"
 msgstr "மறைக்கப்பட்டது"
 
 #. Translators: Reported when text is not hidden.
-#: speech\speech.py:2969
+#: speech\speech.py:2968
 msgid "not hidden"
 msgstr "மறைக்கப்படாதது"
 
 #. Translators: the label for paragraph format left indent
-#: speech\speech.py:2997
+#: speech\speech.py:2996
 msgid "left indent"
 msgstr "இடது உள்தள்ளல்"
 
 #. Translators: the message when there is no paragraph format left indent
-#: speech\speech.py:2999
+#: speech\speech.py:2998
 msgid "no left indent"
 msgstr "இடது உள்தள்ளல்இல்லை"
 
 #. Translators: the label for paragraph format right indent
-#: speech\speech.py:3003
+#: speech\speech.py:3002
 msgid "right indent"
 msgstr "வலது உள்தள்ளல்"
 
 #. Translators: the message when there is no paragraph format right indent
-#: speech\speech.py:3005
+#: speech\speech.py:3004
 msgid "no right indent"
 msgstr "வலது உள்தள்ளல் இல்லை"
 
 #. Translators: the label for paragraph format hanging indent
-#: speech\speech.py:3009
+#: speech\speech.py:3008
 msgid "hanging indent"
 msgstr "தொங்கு உள்தள்ளல்"
 
 #. Translators: the message when there is no paragraph format hanging indent
-#: speech\speech.py:3011
+#: speech\speech.py:3010
 msgid "no hanging indent"
 msgstr "தொங்கு உள்தள்ளல் இல்லை"
 
 #. Translators: the label for paragraph format first line indent
-#: speech\speech.py:3015
+#: speech\speech.py:3014
 msgid "first line indent"
 msgstr "முதல் வரி உள்தள்ளல்"
 
 #. Translators: the message when there is no paragraph format first line indent
-#: speech\speech.py:3017
+#: speech\speech.py:3016
 msgid "no first line indent"
 msgstr "முதல் வரி உள்தள்ளல் இல்லை"
 
 #. Translators: a type of line spacing (E.g. single line spacing)
-#: speech\speech.py:3033
+#: speech\speech.py:3032
 #, python-format
 msgid "line spacing %s"
 msgstr "%s வரி இடைவெளி"
 
 #. Translators: Reported when text contains a draft comment.
-#: speech\speech.py:3047
+#: speech\speech.py:3046
 msgid "has draft comment"
 msgstr "வரைவுக் கருத்துரைக் கொண்டது"
 
 #. Translators: Reported when text contains a resolved comment.
-#: speech\speech.py:3050
+#: speech\speech.py:3049
 msgid "has resolved comment"
 msgstr "தீர்வுக்காணப்பட்டக் கருத்துரைக் கொண்டது"
 
 #. Translators: Reported when text no longer contains a comment.
-#: speech\speech.py:3057
+#: speech\speech.py:3056
 msgid "out of comment"
 msgstr "கருத்துரைக்கு வெளியே"
 
 #. Translators: Reported when text contains a bookmark
-#: speech\speech.py:3065
+#: speech\speech.py:3064
 msgid "bookmark"
 msgstr "நூற்குறி"
 
 #. Translators: Reported when text no longer contains a bookmark
-#: speech\speech.py:3069
+#: speech\speech.py:3068
 msgid "out of bookmark"
 msgstr "நூற்குறிக்கு வெளியே"
 
 #. Translators: Reported when text contains a spelling error.
-#: speech\speech.py:3081
+#: speech\speech.py:3080
 msgid "spelling error"
 msgstr "எழுத்துப் பிழை"
 
 #. Translators: Reported when moving out of text containing a spelling error.
-#: speech\speech.py:3084
+#: speech\speech.py:3083
 msgid "out of spelling error"
 msgstr "எழுத்துப் பிழைக்கு வெளியே"
 
 #. Translators: Reported when text contains a grammar error.
-#: speech\speech.py:3095
+#: speech\speech.py:3094
 msgid "grammar error"
 msgstr "இலக்கணப் பிழை"
 
 #. Translators: Reported when moving out of text containing a grammar error.
-#: speech\speech.py:3098
+#: speech\speech.py:3097
 msgid "out of grammar error"
 msgstr "இலக்கணப் பிழைக்கு வெளியே"
 
 #. Translators: Indicates end of a table.
-#: speech\speech.py:3142
+#: speech\speech.py:3141
 msgid "out of table"
 msgstr "அட்டவணைக்கு வெளியே"
 
 #. Translators: Main part of the compound string to report a table
 #. Example: If the reported compound string is "table with 2 columns and 3 rows", {colCountTranslation}
 #. will be replaced by "2 columns" and {rowCountTranslation} by "3 rows"
-#: speech\speech.py:3157
+#: speech\speech.py:3156
 #, python-brace-format
 msgid "table with {columnCountText} and {rowCountText}"
 msgstr "{columnCountText} நெடுவரிசைகளையும் {rowCountText} கிடைவரிசைகளையும் கொண்டுள்ள அட்டவணை"
@@ -20413,14 +20425,14 @@ msgstr "தற்போதைய திரையின் நிலை {x},{y} �
 
 #. Translators: The label shown for a spelling and grammar error in the NVDA Elements List dialog in Microsoft Word.
 #. {text} will be replaced with the text of the spelling error.
-#: UIAHandler\browseMode.py:113
+#: UIAHandler\browseMode.py:115
 #, python-brace-format
 msgid "spelling and grammar: {text}"
 msgstr "எழுத்தாக்கமும் இலக்கணமும்: {text}"
 
 #. Translators: The label shown for a grammar error in the NVDA Elements List dialog in Microsoft Word.
 #. {text} will be replaced with the text of the spelling error.
-#: UIAHandler\browseMode.py:121
+#: UIAHandler\browseMode.py:123
 #, python-brace-format
 msgid "grammar: {text}"
 msgstr "இலக்கணம்: {text}"
@@ -20577,34 +20589,34 @@ msgid "Portrait"
 msgstr "நீளவாக்கு"
 
 #. Translators: This is presented when there is an error retrieving the battery status.
-#: winAPI\_powerTracking.py:169
+#: winAPI\_powerTracking.py:168
 msgid "Unknown power status"
 msgstr "அறியப்படாத மின்னூட்ட நிலை"
 
 #. Translators: This is presented when there is no battery such as desktop computers
 #. and laptops with battery pack removed.
-#: winAPI\_powerTracking.py:174
+#: winAPI\_powerTracking.py:173
 msgid "No system battery"
 msgstr "கணினி மின்கலம் இல்லை"
 
 #. Translators: Reported when the battery is plugged in, and now is charging.
-#: winAPI\_powerTracking.py:203
+#: winAPI\_powerTracking.py:202
 msgid "Plugged in"
 msgstr "மின்னூட்டப்படுகிறது"
 
 #. Translators: Reported when the battery is no longer plugged in, and now is not charging.
-#: winAPI\_powerTracking.py:206
+#: winAPI\_powerTracking.py:205
 msgid "Unplugged"
 msgstr "மின்னூட்டமில்லை"
 
 #. Translators: Reported when battery time is less than 1 minute.
-#: winAPI\_powerTracking.py:227
+#: winAPI\_powerTracking.py:226
 msgid "Less than 1 minute remaining"
 msgstr "ஒரு நிமிடத்திற்கும் குறைவான நேரம் எஞ்சியுள்ளது"
 
 #. Translators: This is the hour string part of the estimated remaining runtime of the laptop battery.
 #. E.g. if the full string is "1 hour and 34 minutes remaining", this string is "1 hour".
-#: winAPI\_powerTracking.py:238
+#: winAPI\_powerTracking.py:237
 #, python-brace-format
 msgid "{hours:d} hour"
 msgid_plural "{hours:d} hours"
@@ -20613,7 +20625,7 @@ msgstr[1] "{hours:d} மணி நேரம்"
 
 #. Translators: This is the minute string part of the estimated remaining runtime of the laptop battery.
 #. E.g. if the full string is "1 hour and 34 minutes remaining", this string is "34 minutes".
-#: winAPI\_powerTracking.py:248
+#: winAPI\_powerTracking.py:247
 #, python-brace-format
 msgid "{minutes:d} minute"
 msgid_plural "{minutes:d} minutes"
@@ -20622,21 +20634,21 @@ msgstr[1] "{minutes:d} நிமிடங்கள்"
 
 #. Translators: This is the main string for the estimated remaining runtime of the laptop battery.
 #. E.g. hourText is replaced by "1 hour" and minuteText by "34 minutes".
-#: winAPI\_powerTracking.py:258
+#: winAPI\_powerTracking.py:257
 #, python-brace-format
 msgid "{hourText} and {minuteText} remaining"
 msgstr "{hourText} {minuteText} எஞ்சியுள்ளன"
 
 #. Translators: Reported when only hours remaining for battery life.
 #. E.g. "2 hours remaining"
-#: winAPI\_powerTracking.py:264
+#: winAPI\_powerTracking.py:263
 #, python-brace-format
 msgid "{hourText} remaining"
 msgstr "{hourText} எஞ்சியுள்ளது"
 
 #. Translators: Reported when only minutes remaining for battery life.
 #. E.g. "30 minutes remaining"
-#: winAPI\_powerTracking.py:270
+#: winAPI\_powerTracking.py:269
 #, python-brace-format
 msgid "{minuteText} remaining"
 msgstr "{minuteText} எஞ்சியுள்ளது"
@@ -20691,78 +20703,78 @@ msgid "Magnifier enabled"
 msgstr "உருப்பெருக்கி இயக்கப்பட்டது"
 
 #. Translators: Message announced when changing the color filter with {filter} being the new color filter.
-#: _magnifier\commands.py:194
+#: _magnifier\commands.py:191
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Color filter {filter}"
 msgstr "நிற வடிகட்டி {filter}"
 
 #. Translators: Message announced when changing the magnifier view with {view} being the new magnifier view.
-#: _magnifier\commands.py:218
+#: _magnifier\commands.py:215
 #, python-brace-format
 msgctxt "magnifier"
 msgid "{view} view"
 msgstr "{view} காட்சி"
 
 #. Translators: Message announced when toggling a follow setting with {setting} being the name of the setting and {state} being either "enabled" or "disabled".
-#: _magnifier\commands.py:241
+#: _magnifier\commands.py:238
 #, python-brace-format
 msgctxt "magnifier"
 msgid "{setting} {state}"
 msgstr "{setting} {state}"
 
 #. Translators: State of the follow setting being toggled enabled.
-#: _magnifier\commands.py:247
+#: _magnifier\commands.py:244
 msgctxt "magnifier"
 msgid "enabled"
 msgstr "இயக்கப்பட்டது"
 
 #. Translators: State of the follow setting being toggled disabled.
-#: _magnifier\commands.py:253
+#: _magnifier\commands.py:250
 msgctxt "magnifier"
 msgid "disabled"
 msgstr "முடக்கப்பட்டது"
 
 #. Translators: State of all follow settings being toggled disabled.
-#: _magnifier\commands.py:271
+#: _magnifier\commands.py:268
 msgctxt "magnifier"
 msgid "All tracking settings disabled"
 msgstr "அனைத்து பின்தொடர் அமைப்புகளும் முடக்கப்பட்டுள்ளன"
 
 #. Translators: State of all follow settings being restored.
-#: _magnifier\commands.py:277
+#: _magnifier\commands.py:274
 msgctxt "magnifier"
 msgid "Tracking settings restored"
 msgstr "பின்தொடர் அமைப்புகள் மீட்டமைக்கப்பட்டன"
 
 #. Translators: Message announced when changing the tracking mode with {mode} being the new tracking mode.
-#: _magnifier\commands.py:305
+#: _magnifier\commands.py:302
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Tracking mode {mode}"
 msgstr "பின்தொடர் முறை {mode}"
 
 #. Translators: Message announced when trying to show temporary overview of the screen while it's already active.
-#: _magnifier\commands.py:331
+#: _magnifier\commands.py:328
 msgctxt "magnifier"
 msgid "The screen overview is already active"
 msgstr "திரை மேலோட்டம் ஏற்கனவே இயக்கத்திலுள்ளது"
 
 #. Translators: Message announced when overview of the entire screen is being showed.
-#: _magnifier\commands.py:342
+#: _magnifier\commands.py:339
 msgctxt "magnifier"
 msgid "Showing entire screen"
 msgstr "முழுத் திரையையும் காட்டுகிறது"
 
 #. Translators: Message announced when the magnifier is not active.
-#: _magnifier\commands.py:366
+#: _magnifier\commands.py:363
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Cannot {action} when Magnifier is not active."
 msgstr "உருப்பெருக்கி இயக்கத்தில் இல்லாதபோது, {action} இயலாது."
 
 #. Translators: Message announced when the magnifier is not full-screen.
-#: _magnifier\commands.py:391
+#: _magnifier\commands.py:388
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Cannot {action} when Magnifier is not full-screen."
@@ -20782,7 +20794,7 @@ msgid "Cannot start magnifier. Another magnifier application may already be runn
 msgstr "உருப்பெருக்கியைத் தொடங்க இயலவில்லை. மற்றொரு உருப்பெருக்கி பயன்பாடு ஏற்கனவே இயங்கிக் கொண்டிருக்கலாம்."
 
 #. Translators: Message announced when the magnifier stops due to an unrecoverable error.
-#: _magnifier\fullscreenMagnifier.py:245
+#: _magnifier\fullscreenMagnifier.py:249
 msgctxt "magnifier"
 msgid "Magnifier stopped due to an error. Please restart it."
 msgstr "பிழை காரணமாக உருப்பெருக்கி நிறுத்தப்பட்டது. அருள்கூர்ந்து அதை மீள்தொடங்கவும்."

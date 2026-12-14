@@ -4,7 +4,6 @@
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 import ctypes
-import json
 import os
 import pathlib
 import shutil
@@ -159,13 +158,13 @@ def _comparePreviousCopy(previousCopyPath: str | None) -> ComparisonState:
 	oldSlavePath = os.path.join(previousCopyPath, "nvda_slave.exe")
 	try:
 		oldVersion = fileUtils.getFileVersionInfo(oldSlavePath, "FileVersion")
-	except (OSError, RuntimeError):
+	except OSError, RuntimeError:
 		log.debug("Unable to get file version of nvda_slave.exe in previous copy.")
 		return ComparisonState.UNKNOWN
 
 	try:
 		newVersion = fileUtils.getFileVersionInfo("nvda_slave.exe", "FileVersion")
-	except (OSError, RuntimeError):
+	except OSError, RuntimeError:
 		# This should never happen.
 		log.exception("Unable to get file version of nvda_slave.exe in current process.")
 		return ComparisonState.UNKNOWN
@@ -173,7 +172,7 @@ def _comparePreviousCopy(previousCopyPath: str | None) -> ComparisonState:
 	try:
 		oldVersion = [int(x) for x in oldVersion["FileVersion"].split(".")]
 		newVersion = [int(x) for x in newVersion["FileVersion"].split(".")]
-	except (KeyError, AttributeError, ValueError, TypeError):
+	except KeyError, AttributeError, ValueError, TypeError:
 		log.exception("Error parsing version information.")
 		return ComparisonState.UNKNOWN
 
@@ -252,11 +251,11 @@ def copyUserConfig(destPath: str):
 			tryCopyFile(sourceFilePath, destFilePath)
 
 
-def removeOldLibFiles(destPath: str, rebootOK: bool = False):
+def removeOldLibFiles(destPath: str, rebootOK: bool = False) -> None:
 	"""
 	Removes library files from previous versions of NVDA.
 	:param destPath: The path where NVDA is installed.
-	:param rebootOK: If true then files can be removed on next reboot if trying to do so now fails.
+	:param rebootOK: If true then files and directories can be removed on next reboot if trying to do so now fails.
 	"""
 	for topDir in ("lib", "lib64", "libArm64"):
 		currentLibPath = os.path.join(destPath, topDir, buildVersion.version)
@@ -274,11 +273,30 @@ def removeOldLibFiles(destPath: str, rebootOK: bool = False):
 					try:
 						os.rmdir(path)
 					except OSError:
-						log.warning(
-							"Failed to remove a directory no longer needed. "
-							"This can be manually removed after a reboot or the  installer will try"
-							f" removing it again next time. Directory: {path!r}",
-						)
+						if rebootOK:
+							log.debugWarning(
+								f"Failed to remove old lib directory {path!r}, marking for delete on reboot",
+							)
+							try:
+								pathQualifier = "\\\\?\\"
+								winKernel.moveFileEx(
+									pathQualifier + path,
+									None,
+									winKernel.MOVEFILE_DELAY_UNTIL_REBOOT,
+								)
+							except OSError:
+								log.warning(
+									"Failed to remove a directory no longer needed and could not mark it"
+									" for delete on reboot. "
+									"This can be manually removed after a reboot or the installer will try"
+									f" removing it again next time. Directory: {path!r}",
+								)
+						else:
+							log.warning(
+								"Failed to remove a directory no longer needed. "
+								"This can be manually removed after a reboot or the installer will try"
+								f" removing it again next time. Directory: {path!r}",
+							)
 			for f in files:
 				path = os.path.join(parent, f)
 				log.debug("Removing old lib file: %r" % path)  # noqa: UP031
@@ -617,7 +635,7 @@ def _unregisterEaseOfAccessApp():
 		log.debug("Ease of Access app key not found. Nothing to unregister.")
 	try:
 		easeOfAccess.setAutoStart(easeOfAccess.AutoStartContext.ON_LOGON_SCREEN, False)
-	except (OSError, TypeError):
+	except OSError, TypeError:
 		log.debug("Could not disable auto start on logon screen.")
 
 
@@ -1166,7 +1184,6 @@ def install(
 		if os.path.isdir(oldSystemConfigPath):
 			config._setSystemConfig(oldSystemConfigPath, prefix=installDir, isMigration=True)
 		tryRemoveFile(installDirX86, rebootOK=True)
-	_migratePickledAddonsStateToJson(os.path.join(installDir, "systemConfig"))
 	COMRegistrationFixes.fixCOMRegistrations()
 
 
@@ -1184,38 +1201,6 @@ def removeOldLoggedFiles(installPath: str):
 		filePath = line.rstrip("\n")
 		if os.path.exists(filePath):
 			tryRemoveFile(filePath, rebootOK=True)
-
-
-def _migratePickledAddonsStateToJson(configPath: str) -> None:
-	pickledPath = os.path.join(configPath, addonHandler._OLD_STATE_FILENAME)
-	if not os.path.isfile(pickledPath):
-		log.debug("Pickled add-ons state does not exist. No migration necessary.")
-		return
-	try:
-		# Only import if absolutely necessary.
-		from addonHandler._pickleToJsonMigration import _getAddonsStateDictFromPickle
-
-		jsonState = _getAddonsStateDictFromPickle(pickledPath)
-	except Exception:
-		log.error("Failed to load pickled add-ons state.", exc_info=True)  # noqa: G201
-	else:
-		jsonPath = os.path.join(configPath, addonHandler.STATE_FILENAME)
-		try:
-			if os.path.exists(jsonPath):
-				tryRemoveFile(jsonPath)
-		except Exception:
-			log.error(f"Failed to remove existing {jsonPath}.", exc_info=True)  # noqa: G201
-		else:
-			try:
-				with open(jsonPath, "wt", encoding="utf-8") as file:
-					json.dump(jsonState, file)
-			except Exception:
-				log.error("Failed to dump JSON add-ons state.", exc_info=True)  # noqa: G201
-	finally:
-		try:
-			os.replace(pickledPath, pickledPath + ".bak")
-		except Exception:
-			log.error("Failed to back up pickled add-ons state.", exc_info=True)  # noqa: G201
 
 
 def createPortableCopy(destPath: str, shouldCopyUserConfig: bool = True):

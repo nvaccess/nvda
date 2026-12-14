@@ -16,7 +16,7 @@ import screenCurtain
 import ui
 import winUser
 import wx
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 from logHandler import log
 from NVDAState import _TrackNVDAInitialization
 from winAPI import _displayTracking
@@ -218,7 +218,7 @@ class Magnifier:
 		_displayTracking.displayChanged.register(self._onDisplayChanged)
 		try:
 			self.currentCoordinates = self._focusManager.getCurrentFocusCoordinates()
-		except (COMError, LookupError, OSError, RuntimeError):
+		except COMError, LookupError, OSError, RuntimeError:
 			# Tracking reads UIA and COM; its failure must not prevent the magnifier from starting.
 			log.warning(
 				"Magnifier could not determine what to track; starting at the screen centre",
@@ -247,7 +247,7 @@ class Magnifier:
 			self._doUpdate()
 			self._consecutiveErrors = 0
 			self._recoveryAttempts = 0
-		except (OSError, COMError):
+		except OSError, COMError:
 			self._consecutiveErrors += 1
 			if self._consecutiveErrors >= self._MAX_CONSECUTIVE_ERRORS:
 				log.error(  # noqa: G201
