@@ -5,8 +5,6 @@
 
 """The root service core exposes to the host over the control connection."""
 
-from __future__ import annotations
-
 from typing import Literal
 
 import rpyc

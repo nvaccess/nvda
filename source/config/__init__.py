@@ -1,6 +1,6 @@
 # A part of NonVisual Desktop Access (NVDA)
 # Copyright (C) 2006-2026 NV Access Limited, Aleksey Sadovoy, Peter Vágner, Rui Batista, Zahari Yurukov,
-# Joseph Lee, Babbage B.V., Łukasz Golonka, Julien Cochuyt, Cyrille Bougot, Cary-rowen
+# Joseph Lee, Babbage B.V., Łukasz Golonka, Julien Cochuyt, Cyrille Bougot, Cary-rowen, Andrew Johnson
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
@@ -162,7 +162,7 @@ def isInstalledCopy() -> bool:
 	k.Close()
 	try:
 		return os.stat(instDir) == os.stat(globalVars.appDir)
-	except (OSError, FileNotFoundError):
+	except OSError, FileNotFoundError:
 		log.error(  # noqa: G201
 			"Failed to access the installed NVDA directory,"
 			"or, a portable copy failed to access the current NVDA app directory",
@@ -345,7 +345,7 @@ def _setSystemConfig(
 			The system config will be in a ``systemConfig`` subdirectory of this directory.
 	:param addonsToCopy: List of add-on IDs to include in the system configuration, defaults to `()`.
 	:param isMigration: Whether this is a migration from one system config location to another, defaults to ``False``.
-		When this is ``True``, the ``addons/`` directory and ``addonsState.pickle``/``addonsState.json`` in ``fromPath`` will be copied as-is, if they exist.
+		When this is ``True``, the ``addons/`` directory and ``addonsState.json`` in ``fromPath`` will be copied as-is, if they exist.
 	"""
 	import installer  # noqa: I001
 	import addonHandler
@@ -397,7 +397,7 @@ def _prepareToCopyAddons(fromPath: str, toPath: str, addonDirs: list[str], addon
 	.. Note::
 		While this function returns ``None``, it has two major side-effects:
 		1. The ``addonDirs`` list is mutated to contain only the add-ons that should be copied.
-		2. A new `addonsState.pickle` is created in ``toPath``.
+		2. A new `addonsState.json` is created in ``toPath``.
 
 	:param fromPath: Root of the source configuration directory.
 	:param toPath: Root of the destination configuration directory
@@ -568,23 +568,30 @@ class ConfigManager:
 				profile = self._loadConfig(fn)  # a blank config returned if fn does not exist
 				self.baseConfigError = False
 			except:  # noqa: E722
-				backupFileName = fn + ".corrupted.bak"
-				log.error(  # noqa: G201
-					"Error loading base configuration; the base configuration file will be reinitialized."
-					f" A copy of your previous configuration file will be saved at {backupFileName}",
-					exc_info=True,
-				)
-				try:
-					if os.path.exists(backupFileName):
-						os.unlink(backupFileName)
-					os.rename(fn, backupFileName)
-				except Exception:
-					log.error(  # noqa: G201
-						f"Unable to save a copy of the corrupted configuration to {backupFileName}",
-						exc_info=True,
-					)
 				self.baseConfigError = True
-				return self._initBaseConf(factoryDefaults=True)
+				# Load factory defaults before logging, as handling a logged error reads the configuration,
+				# which is empty while it is being reset.
+				self._initBaseConf(factoryDefaults=True)
+				if NVDAState.shouldWriteToDisk():
+					backupFileName = fn + ".corrupted.bak"
+					log.exception(
+						"Error loading base configuration; the base configuration file will be reinitialized."
+						f" A copy of your previous configuration file will be saved at {backupFileName}",
+					)
+					try:
+						if os.path.exists(backupFileName):
+							os.unlink(backupFileName)
+						os.rename(fn, backupFileName)
+					except Exception:
+						log.exception(
+							f"Unable to save a copy of the corrupted configuration to {backupFileName}",
+						)
+				else:
+					log.exception(
+						"Error loading base configuration; using factory defaults."
+						" The configuration file has not been changed.",
+					)
+				return
 
 		for key in self.BASE_ONLY_SECTIONS:
 			# These sections are returned directly from the base config, so validate them here.
@@ -1193,7 +1200,7 @@ class AggregatedSection:
 		spec: ConfigObj,
 		profiles: list[ConfigObj],
 		*,
-		_rootSection: "AggregatedSection | None" = None,
+		_rootSection: AggregatedSection | None = None,
 	):
 		self.manager = manager
 		self.path = path
@@ -1236,7 +1243,7 @@ class AggregatedSection:
 		for profile in reversed(self.profiles):
 			try:
 				val = profile[key]
-			except (KeyError, TypeError):
+			except KeyError, TypeError:
 				# Indicate that this key doesn't exist in this profile.
 				subProfiles.append(None)
 				continue
@@ -1589,7 +1596,7 @@ class AllowUiaInChromium(Enum):
 	NO = 3
 
 	@staticmethod
-	def getConfig() -> "AllowUiaInChromium":
+	def getConfig() -> AllowUiaInChromium:
 		allow = AllowUiaInChromium(conf["UIA"]["allowInChromium"])
 		if allow == AllowUiaInChromium._DEFAULT:
 			return AllowUiaInChromium.WHEN_NECESSARY
@@ -1603,7 +1610,7 @@ class AllowUiaInMSWord(Enum):
 	ALWAYS = 3
 
 	@staticmethod
-	def getConfig() -> "AllowUiaInMSWord":
+	def getConfig() -> AllowUiaInMSWord:
 		allow = AllowUiaInMSWord(conf["UIA"]["allowInMSWord"])
 		if allow == AllowUiaInMSWord._DEFAULT:
 			return AllowUiaInMSWord.WHERE_SUITABLE

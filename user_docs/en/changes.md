@@ -18,10 +18,16 @@ Currently this setting is only supported in Microsoft Word. (#20922, @burrm)
 * While installing or updating NVDA, the progress dialog now reports the actual progress, the current step and the estimated remaining time, following the progress bar output settings. (#2313, @LeonarddeR)
 * The "Maximum number of characters on one line" browse mode setting can now be set from 0 to 1000 characters, instead of 10 to 250. (#20478, @think-tank0)
   * Setting it to 0 means lines are no longer split by length.
+* When finding next or previous text in browse mode (`NVDA+f3` or `NVDA+shift+f3`), NVDA now announces that the text was not found via speech and braille rather than displaying an error dialog.
+The dialog is still shown when using the Find dialog (`NVDA+control+f`). (#7422, @CyrilleB79)
 
 ### Bug Fixes
 
+* When upgrading NVDA, old library directories whose contents were locked are now also queued for deletion on reboot, keeping the `lib` folder clean after restart. (#19778, @kefaslungu)
+* NVDA can now start in Windows PE when optional Windows APIs are unavailable.
+  Depending on the image contents, affected features can include the Magnifier, Screen Curtain, Bluetooth device identification, and the HIMS WinUSB fallback. (#19537, @akash07k)
 * In browsable message dialogs, navigating lines in plain text messages, paragraphs, and table cells in HTML messages now correctly scrolls content into view. (#21181, @daarshnicsanjeev)
+* OneCore speech resumes when an audio device becomes available after NVDA started without one, for example in a Remote Desktop session. (#21212, @helmsaccess)
 * NVDA can now start in Windows PE when optional components are unavailable.
   Depending on the image contents, affected features can include Remote Access, MathCAT, Sound Split, and audio device enumeration.
   The Remote Access enable control is disabled with an explanation when its optional client cannot be loaded.
@@ -29,8 +35,14 @@ Currently this setting is only supported in Microsoft Word. (#20922, @burrm)
   Users must still add compatible audio components to their Windows PE image for NVDA audio output. (#19537, @akash07k)
 * NVDA can now start when an architecture-specific remote helper loader fails or WTS session information is unavailable.
   If lock-state queries fail, NVDA treats the session as unlocked, so lock-screen restrictions cannot be applied. (#19537, @akash07k)
+* NVDA is less likely to treat `control`, `shift`, `alt` or the `Windows` key as held down after they have been released, for example after becoming unresponsive. (#21083)
+* Fixed an issue where updates were blocked when launching the speech viewer without moving the mouse. (#21265, @hwf1324)
+* When running NVDA from the launcher, a configuration that can't be loaded, such as one saved by a newer version of NVDA, is no longer reset.
+NVDA uses factory defaults instead, and warns that installing that version will reset the configuration. (#18905, @akj)
 
 #### Braille
+
+* HID braille displays connected via USB are now detected more reliably when they are plugged in. (#21294, @bramd)
 
 #### Web browsers
 
@@ -48,6 +60,8 @@ Currently this setting is only supported in Microsoft Word. (#20922, @burrm)
 
 Please refer to [the developer guide](https://download.nvaccess.org/documentation/developerGuide.html#API) for information on NVDA's API deprecation and removal process.
 
+* Optional Windows API bindings now expose `MAGNIFICATION_AVAILABLE`, `BLUETOOTH_AVAILABLE`, and `WINUSB_AVAILABLE`.
+  Their function bindings remain callable and raise `OSError` when the corresponding API is unavailable. (#19537)
 * `audio.SOUND_SPLIT_AVAILABLE` indicates whether Sound Split dependencies loaded successfully.
   Use `audio.initialize()` and `audio.terminate()` rather than calling through `audio.soundSplit`,
   which can be `None`.
@@ -74,6 +88,8 @@ The NVDA interface is now translated to Turkmen and Azerbaijani.
 ### Changes
 
 * Update CLDR to version 49.0. (#21093, @OzancanKaratas)
+* Updated Liblouis Braille translator to [3.40.0](https://github.com/liblouis/liblouis/releases/tag/v3.40.0). (#21243, @LeonarddeR)
+  * Added new tables for Kyrgyz and for Ukrainian with European letters.
 * The NVDA interface is now translated to Turkmen and Azerbaijani. (#21171, #21193)
 * The magnifier now follows what is being read when navigating in math expressions. (#20321, @CyrilleB79)
 * Windows OneCore voices now support spelling functionality. (#8237, #13596, #15301)
@@ -97,6 +113,7 @@ Skype for Business remains supported. (#19781, @josephsl)
 * When creating a portable copy, a destination with a drive letter but no backslash after it, such as `D:`, now shows an error that explains the backslash is needed, and the example drive in the error message is now `C:\`. (#20159, @Shimmy0530)
 * Ensure the Input Gestures dialog is still accessible even if a new Input Gesture is not added. (#21058, @theshippeys)
 * Switching configuration profiles no longer overwrites synthesizer, braille display or vision enhancement settings in the new profile, including when profiles use different audio output devices. (#21162, #20292, @cary-rowen)
+* On ARM64 Windows, NVDA started automatically at sign-in no longer fails to read content in Mozilla Firefox, and no longer reads only the first letter of controls in Chromium-based apps. (#20767, @LeonarddeR)
 
 #### Performance
 
@@ -142,6 +159,8 @@ Please refer to [the developer guide](https://download.nvaccess.org/documentatio
 Add-ons will need to be re-tested and have their manifest updated.
 * Updated components:
   * wxPython to 4.3.2, which is based on wxWidgets 3.3.4. (#20882, #20983, @LeonarddeR, @cary-rowen)
+  * comtypes to 1.5.0. (#21239)
+  * py2exe to 0.14.3.0. (#21239)
 * The `appx` SCons build alias and packaging targets have been removed. (#18799, #20681, @makhlwf)
 * Overlapped writes in `hwIo.base.IoBase` now wait for completion on a dedicated event rather than on the device handle.
 A read completing on the same handle no longer ends the wait while the write is still pending. (#20569, @LeonarddeR)
@@ -164,6 +183,8 @@ It is not called for speech-only profile switches. (#21162, @cary-rowen)
 These are breaking API changes.
 Please open a GitHub issue if your add-on has an issue with updating to the new API.
 
+* Python has been updated to 3.15.2. (#21239)
+  * `winBindings.advapi32.RegDeleteTree` has been removed in favour of the built-in `winreg.DeleteTree`.
 * APIs that wxWidgets deprecated in version 3.0 are no longer available.
 Refer to the [wxPython changelog](https://github.com/wxWidgets/Phoenix/blob/wxPython-4.3.1/CHANGES.rst) for details. (#20700, @LeonarddeR)
 * `gui.nvdaControls.CustomCheckListBox.notifyIAccessible` has been removed with no public replacement. (#20700, @LeonarddeR)
@@ -193,9 +214,22 @@ Code editing inactive providers' settings must call `saveSettings()` explicitly.
   * `GENERIC_READ` and `GENERIC_WRITE`: use `winBindings.kernel32.GENERIC.READ` and `winBindings.kernel32.GENERIC.WRITE` instead.
   * `PROCESS_QUERY_INFORMATION` and `PROCESS_TERMINATE`: use `winBindings.kernel32.PROCESS.QUERY_INFORMATION` and `winBindings.kernel32.PROCESS.TERMINATE` instead.
 * `getCommentInfoFromPosition` and `getPresentableCommentInfoFromPosition` in `NVDAObjects.UIA.wordDocument` are deprecated with no public replacement. (#14985, @LeonarddeR)
+* The Python standard library `pickle` module is deprecated, and should not be used.
+It may be removed from the subset of the standard library shipped with NVDA in a future API breaking release. (#19745)
 
 <!-- Beyond this point, Markdown should not be automatically linted, as we don't modify old change log sections and lint rules may change over time. -->
 <!-- markdownlint-disable -->
+
+## 2026.3.3
+
+This is a patch release to fix some bugs.
+
+### Bug Fixes
+
+* Fixed NVDA failing to start on systems without AVX support, which prevented installation and updates. (#21255, @cary-rowen)
+* Fixed bugs related to invalid custom settings provided by add-ons. (#21231, @nvdaes)
+  * If an add-on has registered a custom section with an invalid spec, NVDA won't be restarted indefinitely.
+  * Registered custom sections won't be loaded in configuration when add-ons are disabled.
 
 ## 2026.3.2
 

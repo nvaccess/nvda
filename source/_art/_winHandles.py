@@ -5,8 +5,6 @@
 
 """Windows handle ownership helpers shared by both sides of the ART boundary."""
 
-from __future__ import annotations
-
 import msvcrt
 import os
 from ctypes import WinError, byref

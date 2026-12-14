@@ -16,8 +16,6 @@ a live copy of NVDA should use :class:`SubprocessHostController`.
 A thread-backed version for testing is provided at ``tests/unit/test_art/threadHostController.py``.
 """
 
-from __future__ import annotations
-
 import contextlib
 import io
 import msvcrt
