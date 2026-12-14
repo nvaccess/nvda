@@ -5,8 +5,6 @@
 
 """The base class for services exposed across the ART transport."""
 
-from __future__ import annotations
-
 import functools
 import weakref
 from collections.abc import Callable

@@ -5,8 +5,6 @@
 
 """The ``Proxy`` base class, which mediates between local NVDA code and the ART."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Final
 
 from rpyc.core.stream import Stream

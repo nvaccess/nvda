@@ -7,8 +7,6 @@
 rpyc connection wrapper used by the Add-on Runtime transport.
 """
 
-from __future__ import annotations
-
 import threading
 import weakref
 from typing import Final

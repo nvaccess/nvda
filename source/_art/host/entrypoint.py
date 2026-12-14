@@ -15,8 +15,6 @@ The work is split in two so that the same boot path can be exercised without a p
 * :func:`main` is the process half, and does the standard stream manipulation that only makes sense when running in our own process.
 """
 
-from __future__ import annotations
-
 import logging
 import os
 import sys
