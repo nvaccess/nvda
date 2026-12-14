@@ -193,7 +193,7 @@ class _AddonStoreModel(_AddonGUIModel):
 		if self.submissionTime is None:
 			return None
 		# Convert `self.submissionTime` to seconds.
-		return datetime.strftime(datetime.fromtimestamp(self.submissionTime // 1000), "%x")  # noqa: DTZ006
+		return datetime.strftime(datetime.fromtimestamp(self.submissionTime // 1000), "%x")
 
 
 class _AddonManifestModel(_AddonGUIModel):
@@ -233,7 +233,7 @@ class _AddonManifestModel(_AddonGUIModel):
 	@property
 	def installDate(self) -> datetime | None:
 		try:
-			return datetime.fromtimestamp(os.path.getctime(self.installPath))  # noqa: DTZ006
+			return datetime.fromtimestamp(os.path.getctime(self.installPath))
 		except FileNotFoundError:
 			# When add-ons are "pending install", they are not yet at their final path.
 			return None

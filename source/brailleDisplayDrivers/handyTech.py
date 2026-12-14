@@ -333,7 +333,7 @@ class TimeSyncFirmnessMixin:
 
 	def handleTime(self, timeBytes: bytes):
 		try:
-			displayDateTime = datetime.datetime(  # noqa: DTZ001
+			displayDateTime = datetime.datetime(
 				year=timeBytes[0] << 8 | timeBytes[1],
 				month=timeBytes[2],
 				day=timeBytes[3],
