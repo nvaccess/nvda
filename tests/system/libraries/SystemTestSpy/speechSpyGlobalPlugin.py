@@ -515,6 +515,33 @@ class NVDASpyLib:
 		"""@return: the next index that will be used."""
 		return self.get_last_braille_index() + 1
 
+	def drop_focus_events(self, seconds: float) -> None:
+		"""Make NVDA drop every focus event it gets for the given time, then behave normally again.
+		This is what happens when Windows reports a focus or foreground change late (#20822),
+		so tests can check that NVDA still ends up on the real focus afterwards.
+		"""
+		import time
+
+		import eventHandler
+
+		original = getattr(eventHandler.shouldAcceptEvent, "_original", eventHandler.shouldAcceptEvent)
+		dropUntil = time.monotonic() + seconds
+
+		def shouldAcceptEvent(eventName, windowHandle=None):
+			if eventName == "gainFocus" and time.monotonic() < dropUntil:
+				log.debug(f"Dropping gainFocus for window {windowHandle}, as asked by a system test")
+				return False
+			return original(eventName, windowHandle=windowHandle)
+
+		shouldAcceptEvent._original = original
+		eventHandler.shouldAcceptEvent = shouldAcceptEvent
+
+	def set_foreground_window(self, hwnd: int) -> None:
+		"""Bring a window to the front from NVDA, which Windows allows unlike from the test runner."""
+		import winUser
+
+		winUser.setForegroundWindow(hwnd)
+
 	def emulateKeyPress(self, kbIdentifier: str, blockUntilProcessed=True):
 		"""
 		Emulates a key press using NVDA's input gesture framework.
