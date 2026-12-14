@@ -6,7 +6,7 @@
 
 """Module for native UIA implementations of SysListView32, e.g. in Windows Forms."""
 
-from comtypes import COMError  # noqa: I001
+from comtypes import COMError  # noqa: I001  # pyright: ignore[reportPrivateImportUsage]
 import config
 from logHandler import log
 from config.configFlags import ReportTableHeaders
@@ -105,14 +105,14 @@ class SysListViewItem(ListItem):
 		itemIndex = 0
 		try:
 			itemIndex = self.indexInParent + 1
-		except (COMError, NotImplementedError):
+		except COMError, NotImplementedError:
 			pass
 		if itemIndex > 0:
 			info["indexInGroup"] = itemIndex
 			itemCount = 0
 			try:
 				itemCount = self.parent.rowCount
-			except (COMError, NotImplementedError):
+			except COMError, NotImplementedError:
 				pass
 			if itemCount > 0:
 				info["similarItemsInGroup"] = itemCount
