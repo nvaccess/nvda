@@ -29,7 +29,7 @@ from typing import Final, Protocol
 import globalVars
 import NVDAState
 from logHandler import log
-from rpyc.core.stream import PipeStream, Stream
+from rpyc.core.stream import Stream
 from winBindings.kernel32 import (
 	DUPLICATE,
 	GENERIC,
@@ -41,6 +41,7 @@ from winBindings.kernel32 import (
 )
 
 from .._winHandles import duplicateHandleForSelf, duplicateHandleIntoProcess
+from ..transport import PipeStream
 
 #: The module run to boot a host process.
 _HOST_ENTRYPOINT_MODULE: Final[str] = "_art.host.entrypoint"

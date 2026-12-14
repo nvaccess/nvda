@@ -17,7 +17,11 @@ import msvcrt
 import os
 import sys
 
+from _art import _HOST_MARKER_ENV
 from _art.host import entrypoint
+
+# This probe bypasses main, so establish its host environment before importing the transport.
+os.environ[_HOST_MARKER_ENV] = "1"
 
 #: Descriptors ``_claimControlStream`` duplicated for the control connection.
 duplicated: list[int] = []
@@ -36,6 +40,8 @@ try:
 	entrypoint._claimControlStream()
 finally:
 	os.dup = _realDup
+
+assert "logHandler" not in sys.modules, "Claiming the host stream imported NVDA core logging"
 
 # A descriptor that still resolves to a handle is a second owner of one the stream will close.
 retained: list[int] = []

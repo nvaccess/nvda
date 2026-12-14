@@ -23,7 +23,11 @@ import os
 import sys
 from typing import Any, Final
 
+from _art import _HOST_MARKER_ENV
 from _art.host import entrypoint
+
+# This probe bypasses main, so establish its host environment before importing the transport.
+os.environ[_HOST_MARKER_ENV] = "1"
 
 #: One-based index of the claim to fail.
 FAILING_CLAIM: Final[int] = int(sys.argv[1])
@@ -79,6 +83,8 @@ finally:
 	os.dup = _realDup
 	entrypoint.claimHandleFromDescriptor = _realClaim
 	entrypoint.CloseHandle = _realCloseHandle
+
+assert "logHandler" not in sys.modules, "Claiming the host stream imported NVDA core logging"
 
 # Checked before anything is written, so that nothing of ours can reuse a descriptor number first.
 # A descriptor that still resolves to a handle is a second owner of one the unwind should have closed.
