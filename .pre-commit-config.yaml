@@ -125,7 +125,7 @@ repos:
       groups: [autofix]
 
 - repo: https://github.com/astral-sh/uv-pre-commit
-  rev: 0.13.5
+  rev: 0.13.15
   hooks:
     - id: uv-lock
       name: Verify uv lock file
