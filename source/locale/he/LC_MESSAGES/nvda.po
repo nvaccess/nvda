@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: nvda\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-16 07:04+0000\n"
-"PO-Revision-Date: 2026-11-23 00:15\n"
+"POT-Creation-Date: 2026-11-27 09:07+0000\n"
+"PO-Revision-Date: 2026-11-30 00:15\n"
 "Last-Translator: \n"
 "Language-Team: Hebrew\n"
 "Language: he_IL\n"
@@ -1686,17 +1686,17 @@ msgid "gesture map File Error"
 msgstr "שגיאה בקובץ מיפוי המחוות"
 
 #. Translators: This is spoken when NVDA is starting.
-#: core.py:813
+#: core.py:808
 msgid "Loading NVDA. Please wait..."
 msgstr "טוען את NVDA. אנא המתן."
 
 #. Translators: This is shown on a braille display (if one is connected) when NVDA starts with the screen curtain enabled.
-#: core.py:964
+#: core.py:959
 msgid "NVDA started with screen curtain enabled"
 msgstr "NVDA הופעל כאשר וילון המסך פעיל"
 
 #. Translators: This is shown on a braille display (if one is connected) when NVDA starts.
-#: core.py:967
+#: core.py:962
 msgid "NVDA started"
 msgstr "NVDA מוכן"
 
@@ -3971,17 +3971,17 @@ msgstr "בחירת הטקסט מתא הברייל הראשון ועד לתא ה�
 #. Translators: Reported when none of the routing keys pressed to select text are on selectable text.
 #: globalCommands.py:4313
 msgid "No selectable text under routing keys"
-msgstr ""
+msgstr "אין טקסט הניתן לבחירה תחת מקשי הניתוב"
 
 #. Translators: Reported when only one end of a selection made with routing keys is on selectable text.
 #: globalCommands.py:4317
 msgid "Selection must start and end in text"
-msgstr ""
+msgstr "הבחירה חייבת להתחיל ולהסתיים בטקסט"
 
 #. Translators: Reported when the control does not support selecting text with routing keys.
 #: globalCommands.py:4327
 msgid "Unable to select text in this control"
-msgstr ""
+msgstr "לא ניתן לבחור טקסט בפקד זה"
 
 #. Translators: Input help mode message for a braille command.
 #: globalCommands.py:4334
@@ -4570,47 +4570,47 @@ msgstr "שונות"
 #. if the default key causes problems for the normal locale keyboard layout.
 #. The key must be formatted as described in this article:
 #. http://msdn.microsoft.com/en-us/library/3zb1shc6%28v=vs.84%29.aspx
-#: installer.py:501
+#: installer.py:500
 msgid "CTRL+ALT+N"
 msgstr "CTRL+ALT+N"
 
 #. Translators: A label for a shortcut in start menu and a menu entry in NVDA menu (to go to NVDA website).
-#: installer.py:524
+#: installer.py:523
 msgid "NVDA web site"
 msgstr "אתר האינטרנט של NVDA"
 
 #. Translators: A label for a shortcut item in start menu to uninstall NVDA from the computer.
-#: installer.py:533
+#: installer.py:532
 msgid "Uninstall NVDA"
 msgstr "הסרת ההתקנה של NVDA"
 
 #. Translators: A label for a shortcut item in start menu to open current user's NVDA configuration directory.
-#: installer.py:543
+#: installer.py:542
 msgid "Explore NVDA user configuration directory"
 msgstr "סיור בתיקיית הגדרות המשתמש של NVDA"
 
 #. Translators: The label of the NVDA Documentation menu in the Start Menu.
-#: installer.py:554
+#: installer.py:553
 msgid "Documentation"
 msgstr "תיעוד"
 
 #. Translators: The label of the Start Menu item to open the Commands Quick Reference document.
-#: installer.py:557
+#: installer.py:556
 msgid "Commands Quick Reference"
 msgstr "פקודות וצירופי מקשים"
 
 #. Translators: A label for a shortcut in start menu to open NVDA user guide.
-#: installer.py:566
+#: installer.py:565
 msgid "User Guide"
 msgstr "מדריך למשתמש"
 
 #. Translators: A label for a shortcut in start menu to open NVDA what's new.
-#: installer.py:575
+#: installer.py:574
 msgid "What's new"
 msgstr "מה חדש"
 
 #. Translators: A file extension label for NVDA add-on package.
-#: installer.py:717
+#: installer.py:716
 msgid "NVDA add-on package"
 msgstr "ערכת התוספים של NVDA"
 
@@ -6963,13 +6963,13 @@ msgstr "&בוצע"
 
 #. Translators: Message shown to users when attempting to update NVDA
 #. on a computer which is being remotely controlled via NVDA Remote Access
-#: updateCheck.py:1010 gui\installerGui.py:709
+#: updateCheck.py:1009 gui\installerGui.py:709
 msgid "Updating NVDA when connected to NVDA Remote Access as the controlled computer is not recommended. "
 msgstr "לא מומלץ לעדכן את NVDA בעת חיבור ל-NVDA Remote Access כמחשב הנשלט. "
 
 #. Translators: Message shown to users when attempting to update NVDA from an installed copy
 #. on a computer which is being remotely controlled via NVDA Remote Access.
-#: updateCheck.py:1015
+#: updateCheck.py:1014
 msgid "The currently active connection may not be continued during or after the update. Even if the connection is continued, you will be unable to respond to User Account Control (UAC) prompts from the controlling computer. You should only proceed if you have physical access to the controlled computer.\n\n"
 "Are you sure you want to continue?"
 msgstr "ייתכן שהחיבור הפעיל כעת לא יימשך במהלך העדכון או לאחריו. גם אם החיבור נמשך, לא תוכל להגיב לבקשות בקרת חשבון משתמש (UAC) מהמחשב השולט. עליך להמשיך רק אם יש לך גישה פיזית למחשב הנשלט.\n\n"
@@ -6982,7 +6982,7 @@ msgstr "ייתכן שהחיבור הפעיל כעת לא יימשך במהלך �
 #. Translators: Title of the warning dialog shown when enabling a risky logging level.
 #. Translators: The title of a dialog.
 #. Translators: Title of warning dialog
-#: updateCheck.py:1021 gui\_SetURLDialog.py:113 gui\configProfiles.py:539
+#: updateCheck.py:1020 gui\_SetURLDialog.py:113 gui\configProfiles.py:539
 #: gui\installerGui.py:568 gui\installerGui.py:726 gui\settingsDialogs.py:2013
 #: gui\settingsDialogs.py:6456 screenCurtain\_screenCurtain.py:70
 #: _remoteClient\dialogs.py:291
@@ -13333,12 +13333,12 @@ msgstr "החזר את המערכת להגדרות היצרן"
 #. Translators: An error displayed when a gesture is already assigned.
 #: gui\inputGestures.py:862
 msgid "This gesture is already assigned to this script."
-msgstr ""
+msgstr "מחווה זו כבר מוקצית לפקודה זו."
 
 #. Translators: An error displayed when a gesture is already assigned.
 #: gui\inputGestures.py:864
 msgid "Gesture already assigned"
-msgstr ""
+msgstr "המחווה כבר מוקצית"
 
 #. Translators: A prompt for confirmation to reset all gestures in the Input Gestures dialog.
 #: gui\inputGestures.py:927
@@ -13395,12 +13395,12 @@ msgstr "הפעלת Windows מחדש נכשלה. יש להפעיל מחדש את 
 #. Translators: a message dialog asking whether to end running copies of NVDA before installing
 #: gui\installerGui.py:218
 msgid "Other copies of NVDA are running on this system. This can be a copy on the Windows sign-in screen or on another logged-on user account. They must be ended to continue the installation. They will not be restarted automatically. Users of those copies will lose any NVDA settings they have not saved. Do you want to end them now?"
-msgstr ""
+msgstr "עותקים אחרים של NVDA פועלים במערכת זו. ייתכן שמדובר בעותק במסך הכניסה של Windows או בחשבון משתמש אחר המחובר למערכת. יש לסיים אותם כדי להמשיך בהתקנה. הם לא יופעלו מחדש באופן אוטומטי. משתמשי אותם עותקים יאבדו את הגדרות NVDA שלא שמרו. האם ברצונך לסיים אותם כעת?"
 
 #. Translators: the title of a yes no dialog asking whether to end running copies of NVDA before installing
 #: gui\installerGui.py:226
 msgid "NVDA Still Running"
-msgstr ""
+msgstr "NVDA עדיין פועל"
 
 #. Translators: The message displayed when an error occurs during installation of NVDA.
 #: gui\installerGui.py:240
@@ -13578,7 +13578,8 @@ msgstr "נא לבחור את התיקייה שאליה תותקן הגרסה ה�
 #, python-brace-format
 msgid "Please specify the absolute path where the portable copy should be created. The drive letter must be followed by a backslash: use {drive}\\ for the root of the drive, or {drive}\\folder for a folder on it.\n"
 "Current path: {path}. "
-msgstr ""
+msgstr "נא לציין את הנתיב המלא שבו ייווצר העותק הנייד. אחרי אות הכונן חייב לבוא קו נטוי הפוך: השתמש ב-{drive}\\ עבור שורש הכונן, או ב-{drive}\\folder עבור תיקייה בתוכו.\n"
+"הנתיב הנוכחי: {path}. "
 
 #. Translators: The message displayed when the user has not specified an absolute destination directory
 #. in the Create Portable NVDA dialog.
@@ -13586,7 +13587,8 @@ msgstr ""
 #, python-brace-format
 msgid "Please specify the absolute path where the portable copy should be created. It must start with a drive letter (e.g. C:\\). It may include system variables (e.g. %temp%, %homepath%) as placeholders for parts of the path.\n"
 "Current path: {path}. "
-msgstr ""
+msgstr "נא לציין את הנתיב המלא שבו ייווצר העותק הנייד. הנתיב חייב להתחיל באות כונן (לדוגמה C:\\). הוא יכול לכלול משתני מערכת (לדוגמה %temp%, %homepath%) כמצייני מיקום לחלקים מהנתיב.\n"
+"הנתיב הנוכחי: {path}. "
 
 #. Translators: The title of the Create Portable NVDA dialog.
 #: gui\installerGui.py:806
@@ -13894,12 +13896,12 @@ msgstr "הגדרות המשתמש של NVDA הועתקו בהצלחה"
 #. Translators: An error when changing whether NVDA starts automatically after signing in.
 #: gui\settingsDialogs.py:1086 gui\startupDialogs.py:149
 msgid "Unable to change the setting to start NVDA after you sign in."
-msgstr ""
+msgstr "לא ניתן לשנות את ההגדרה להפעלת NVDA לאחר הכניסה שלך למערכת."
 
 #. Translators: An error when changing whether NVDA starts automatically on the sign-in screen.
 #: gui\settingsDialogs.py:1104
 msgid "Unable to change the setting to use NVDA during sign-in."
-msgstr ""
+msgstr "לא ניתן לשנות את ההגדרה לשימוש ב-NVDA בזמן הכניסה למערכת."
 
 #. Translators: A value that appears in NVDA's Settings to indicate that no mirror is in use.
 #: gui\settingsDialogs.py:1131 gui\settingsDialogs.py:3953
@@ -14432,7 +14434,7 @@ msgstr "&שמירת היסטוריית חיפוש"
 #. Translators: This is the label for a combo box in the browse mode settings panel.
 #: gui\settingsDialogs.py:2731
 msgid "Nati&ve selection mode on page load"
-msgstr ""
+msgstr "מצב בחירה &טבעי בטעינת דף"
 
 #. Translators: Label for the list of browse mode touch navigation element types in browse mode settings.
 #: gui\settingsDialogs.py:2747
@@ -17906,13 +17908,13 @@ msgstr "הערה: {comment} על ידי {author}"
 #: NVDAObjects\UIA\wordDocument.py:215
 #, python-brace-format
 msgid "Reply: {comment} by {author} on {date}"
-msgstr ""
+msgstr "תשובה: {comment} על ידי {author} בתאריך {date}"
 
 #. Translators: The message reported for a comment in Microsoft Word that is marked resolved
 #: NVDAObjects\UIA\wordDocument.py:218
 #, python-brace-format
 msgid "Resolved comment: {comment} by {author} on {date}"
-msgstr ""
+msgstr "הערה שטופלה: {comment} על ידי {author} בתאריך {date}"
 
 #. Translators: The message reported for a comment in Microsoft Word
 #: NVDAObjects\UIA\wordDocument.py:221
@@ -20743,78 +20745,78 @@ msgid "Magnifier enabled"
 msgstr "זכוכית מגדלת הופעלה"
 
 #. Translators: Message announced when changing the color filter with {filter} being the new color filter.
-#: _magnifier\commands.py:194
+#: _magnifier\commands.py:191
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Color filter {filter}"
 msgstr "מסנן צבע {filter}"
 
 #. Translators: Message announced when changing the magnifier view with {view} being the new magnifier view.
-#: _magnifier\commands.py:218
+#: _magnifier\commands.py:215
 #, python-brace-format
 msgctxt "magnifier"
 msgid "{view} view"
 msgstr "תצוגת {view}"
 
 #. Translators: Message announced when toggling a follow setting with {setting} being the name of the setting and {state} being either "enabled" or "disabled".
-#: _magnifier\commands.py:241
+#: _magnifier\commands.py:238
 #, python-brace-format
 msgctxt "magnifier"
 msgid "{setting} {state}"
 msgstr "{setting} {state}"
 
 #. Translators: State of the follow setting being toggled enabled.
-#: _magnifier\commands.py:247
+#: _magnifier\commands.py:244
 msgctxt "magnifier"
 msgid "enabled"
 msgstr "פעיל"
 
 #. Translators: State of the follow setting being toggled disabled.
-#: _magnifier\commands.py:253
+#: _magnifier\commands.py:250
 msgctxt "magnifier"
 msgid "disabled"
 msgstr "לא פעיל"
 
 #. Translators: State of all follow settings being toggled disabled.
-#: _magnifier\commands.py:271
+#: _magnifier\commands.py:268
 msgctxt "magnifier"
 msgid "All tracking settings disabled"
 msgstr "כל הגדרות המעקב בוטלו"
 
 #. Translators: State of all follow settings being restored.
-#: _magnifier\commands.py:277
+#: _magnifier\commands.py:274
 msgctxt "magnifier"
 msgid "Tracking settings restored"
 msgstr "הגדרות המעקב שוחזרו"
 
 #. Translators: Message announced when changing the tracking mode with {mode} being the new tracking mode.
-#: _magnifier\commands.py:305
+#: _magnifier\commands.py:302
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Tracking mode {mode}"
 msgstr "מצב מעקב {mode}"
 
 #. Translators: Message announced when trying to show temporary overview of the screen while it's already active.
-#: _magnifier\commands.py:331
+#: _magnifier\commands.py:328
 msgctxt "magnifier"
 msgid "The screen overview is already active"
 msgstr "התצוגה הכללית של המסך כבר פעילה"
 
 #. Translators: Message announced when overview of the entire screen is being showed.
-#: _magnifier\commands.py:342
+#: _magnifier\commands.py:339
 msgctxt "magnifier"
 msgid "Showing entire screen"
 msgstr "מציג את המסך כולו"
 
 #. Translators: Message announced when the magnifier is not active.
-#: _magnifier\commands.py:366
+#: _magnifier\commands.py:363
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Cannot {action} when Magnifier is not active."
 msgstr "לא ניתן ל{action} כאשר זכוכית המגדלת אינה פעילה."
 
 #. Translators: Message announced when the magnifier is not full-screen.
-#: _magnifier\commands.py:391
+#: _magnifier\commands.py:388
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Cannot {action} when Magnifier is not full-screen."
@@ -20834,7 +20836,7 @@ msgid "Cannot start magnifier. Another magnifier application may already be runn
 msgstr "לא ניתן להפעיל את זכוכית המגדלת. ייתכן שיישום זכוכית מגדלת אחר כבר פועל."
 
 #. Translators: Message announced when the magnifier stops due to an unrecoverable error.
-#: _magnifier\fullscreenMagnifier.py:245
+#: _magnifier\fullscreenMagnifier.py:249
 msgctxt "magnifier"
 msgid "Magnifier stopped due to an error. Please restart it."
 msgstr "זכוכית המגדלת נעצרה עקב שגיאה. יש להפעיל אותה מחדש."

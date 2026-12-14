@@ -94,7 +94,7 @@ In this case, run `git submodule sync --recursive` to update the local submodule
   We can switch in 2027.1 now that [espeak-ng/espeak-ng#2531](https://github.com/espeak-ng/espeak-ng/issues/2531) is resolved.
 * [Sonic](https://github.com/waywardgeek/sonic), commit `b93885dcb70aae50c6f76b0fe4e0868f029a077e`
 * [IAccessible2](https://wiki.linuxfoundation.org/accessibility/iaccessible2/start), commit `c9ae003d9c85eb707716928de97e055f5b77189c`
-* [liblouis](http://www.liblouis.io/), version 3.39.0
+* [liblouis](http://www.liblouis.io/), version 3.40.0
 * [Unicode Common Locale Data Repository (CLDR)](http://cldr.unicode.org/), version 48.2
 * [Adobe Acrobat accessibility interface, version XI](https://download.macromedia.com/pub/developer/acrobat/AcrobatAccess.zip)
 * [Microsoft Detours](https://github.com/microsoft/Detours), commit `9764cebcb1a75940e68fa83d6730ffaf0f669401`

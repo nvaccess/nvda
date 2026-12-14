@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: nvda\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-16 07:04+0000\n"
-"PO-Revision-Date: 2026-11-23 00:15\n"
+"POT-Creation-Date: 2026-11-27 09:07+0000\n"
+"PO-Revision-Date: 2026-11-30 00:15\n"
 "Last-Translator: \n"
 "Language-Team: Dutch\n"
 "Language: nl_NL\n"
@@ -1683,17 +1683,17 @@ msgid "gesture map File Error"
 msgstr "fout in bestand met invoerhandelingdefinities"
 
 #. Translators: This is spoken when NVDA is starting.
-#: core.py:813
+#: core.py:808
 msgid "Loading NVDA. Please wait..."
 msgstr "NVDA wordt geladen, even geduld..."
 
 #. Translators: This is shown on a braille display (if one is connected) when NVDA starts with the screen curtain enabled.
-#: core.py:964
+#: core.py:959
 msgid "NVDA started with screen curtain enabled"
 msgstr "NVDA gestart met schermgordijn ingeschakeld"
 
 #. Translators: This is shown on a braille display (if one is connected) when NVDA starts.
-#: core.py:967
+#: core.py:962
 msgid "NVDA started"
 msgstr "NVDA gestart"
 
@@ -4566,47 +4566,47 @@ msgstr "Diversen"
 #. if the default key causes problems for the normal locale keyboard layout.
 #. The key must be formatted as described in this article:
 #. http://msdn.microsoft.com/en-us/library/3zb1shc6%28v=vs.84%29.aspx
-#: installer.py:501
+#: installer.py:500
 msgid "CTRL+ALT+N"
 msgstr "CTRL+ALT+N"
 
 #. Translators: A label for a shortcut in start menu and a menu entry in NVDA menu (to go to NVDA website).
-#: installer.py:524
+#: installer.py:523
 msgid "NVDA web site"
 msgstr "NVDA website"
 
 #. Translators: A label for a shortcut item in start menu to uninstall NVDA from the computer.
-#: installer.py:533
+#: installer.py:532
 msgid "Uninstall NVDA"
 msgstr "De-installeer NVDA"
 
 #. Translators: A label for a shortcut item in start menu to open current user's NVDA configuration directory.
-#: installer.py:543
+#: installer.py:542
 msgid "Explore NVDA user configuration directory"
 msgstr "Verken de NVDA gebruikersconfiguratiemap"
 
 #. Translators: The label of the NVDA Documentation menu in the Start Menu.
-#: installer.py:554
+#: installer.py:553
 msgid "Documentation"
 msgstr "Documentatie"
 
 #. Translators: The label of the Start Menu item to open the Commands Quick Reference document.
-#: installer.py:557
+#: installer.py:556
 msgid "Commands Quick Reference"
 msgstr "Overzicht commando's"
 
 #. Translators: A label for a shortcut in start menu to open NVDA user guide.
-#: installer.py:566
+#: installer.py:565
 msgid "User Guide"
 msgstr "Gebruikershandleiding"
 
 #. Translators: A label for a shortcut in start menu to open NVDA what's new.
-#: installer.py:575
+#: installer.py:574
 msgid "What's new"
 msgstr "Wat is er nieuw"
 
 #. Translators: A file extension label for NVDA add-on package.
-#: installer.py:717
+#: installer.py:716
 msgid "NVDA add-on package"
 msgstr "NVDA add-on pakket"
 
@@ -6957,13 +6957,13 @@ msgstr "&Gereed"
 
 #. Translators: Message shown to users when attempting to update NVDA
 #. on a computer which is being remotely controlled via NVDA Remote Access
-#: updateCheck.py:1010 gui\installerGui.py:709
+#: updateCheck.py:1009 gui\installerGui.py:709
 msgid "Updating NVDA when connected to NVDA Remote Access as the controlled computer is not recommended. "
 msgstr "Het wordt afgeraden om NVDA bij te werken wanneer je verbinding hebt met NVDA Externe Toegang als de beheerde computer. "
 
 #. Translators: Message shown to users when attempting to update NVDA from an installed copy
 #. on a computer which is being remotely controlled via NVDA Remote Access.
-#: updateCheck.py:1015
+#: updateCheck.py:1014
 msgid "The currently active connection may not be continued during or after the update. Even if the connection is continued, you will be unable to respond to User Account Control (UAC) prompts from the controlling computer. You should only proceed if you have physical access to the controlled computer.\n\n"
 "Are you sure you want to continue?"
 msgstr "De momenteel actieve verbinding kan mogelijk niet worden voortgezet tijdens of na de update. Zelfs als de verbinding wordt voortgezet, kun je niet reageren op de prompts van Gebruikersaccountbeheer vanaf de beherende computer. Ga alleen verder als je fysieke toegang hebt tot de beheerde computer.\n\n"
@@ -6976,7 +6976,7 @@ msgstr "De momenteel actieve verbinding kan mogelijk niet worden voortgezet tijd
 #. Translators: Title of the warning dialog shown when enabling a risky logging level.
 #. Translators: The title of a dialog.
 #. Translators: Title of warning dialog
-#: updateCheck.py:1021 gui\_SetURLDialog.py:113 gui\configProfiles.py:539
+#: updateCheck.py:1020 gui\_SetURLDialog.py:113 gui\configProfiles.py:539
 #: gui\installerGui.py:568 gui\installerGui.py:726 gui\settingsDialogs.py:2013
 #: gui\settingsDialogs.py:6456 screenCurtain\_screenCurtain.py:70
 #: _remoteClient\dialogs.py:291
@@ -20690,78 +20690,78 @@ msgid "Magnifier enabled"
 msgstr "Vergrootglas aan"
 
 #. Translators: Message announced when changing the color filter with {filter} being the new color filter.
-#: _magnifier\commands.py:194
+#: _magnifier\commands.py:191
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Color filter {filter}"
 msgstr "Kleurfilter {filter}"
 
 #. Translators: Message announced when changing the magnifier view with {view} being the new magnifier view.
-#: _magnifier\commands.py:218
+#: _magnifier\commands.py:215
 #, python-brace-format
 msgctxt "magnifier"
 msgid "{view} view"
 msgstr "{view} weergave"
 
 #. Translators: Message announced when toggling a follow setting with {setting} being the name of the setting and {state} being either "enabled" or "disabled".
-#: _magnifier\commands.py:241
+#: _magnifier\commands.py:238
 #, python-brace-format
 msgctxt "magnifier"
 msgid "{setting} {state}"
 msgstr "{setting} {state}"
 
 #. Translators: State of the follow setting being toggled enabled.
-#: _magnifier\commands.py:247
+#: _magnifier\commands.py:244
 msgctxt "magnifier"
 msgid "enabled"
 msgstr "ingeschakeld"
 
 #. Translators: State of the follow setting being toggled disabled.
-#: _magnifier\commands.py:253
+#: _magnifier\commands.py:250
 msgctxt "magnifier"
 msgid "disabled"
 msgstr "uitgschakeld"
 
 #. Translators: State of all follow settings being toggled disabled.
-#: _magnifier\commands.py:271
+#: _magnifier\commands.py:268
 msgctxt "magnifier"
 msgid "All tracking settings disabled"
 msgstr "Alle volginstellingen uitgeschakeld"
 
 #. Translators: State of all follow settings being restored.
-#: _magnifier\commands.py:277
+#: _magnifier\commands.py:274
 msgctxt "magnifier"
 msgid "Tracking settings restored"
 msgstr "Volginstellingen hersteld"
 
 #. Translators: Message announced when changing the tracking mode with {mode} being the new tracking mode.
-#: _magnifier\commands.py:305
+#: _magnifier\commands.py:302
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Tracking mode {mode}"
 msgstr "Volgmodus {mode}"
 
 #. Translators: Message announced when trying to show temporary overview of the screen while it's already active.
-#: _magnifier\commands.py:331
+#: _magnifier\commands.py:328
 msgctxt "magnifier"
 msgid "The screen overview is already active"
 msgstr "Het schermoverzicht is al actief"
 
 #. Translators: Message announced when overview of the entire screen is being showed.
-#: _magnifier\commands.py:342
+#: _magnifier\commands.py:339
 msgctxt "magnifier"
 msgid "Showing entire screen"
 msgstr "Het hele scherm weergeven"
 
 #. Translators: Message announced when the magnifier is not active.
-#: _magnifier\commands.py:366
+#: _magnifier\commands.py:363
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Cannot {action} when Magnifier is not active."
 msgstr "Kan niet {action} als Vergrootglas niet actief is."
 
 #. Translators: Message announced when the magnifier is not full-screen.
-#: _magnifier\commands.py:391
+#: _magnifier\commands.py:388
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Cannot {action} when Magnifier is not full-screen."
@@ -20781,7 +20781,7 @@ msgid "Cannot start magnifier. Another magnifier application may already be runn
 msgstr "Kan het vergrootglas niet starten. Mogelijk is er al een andere toepassing voor vergroting actief."
 
 #. Translators: Message announced when the magnifier stops due to an unrecoverable error.
-#: _magnifier\fullscreenMagnifier.py:245
+#: _magnifier\fullscreenMagnifier.py:249
 msgctxt "magnifier"
 msgid "Magnifier stopped due to an error. Please restart it."
 msgstr "Vergrootglas is gestopt vanwege een fout. Start het opnieuw op."

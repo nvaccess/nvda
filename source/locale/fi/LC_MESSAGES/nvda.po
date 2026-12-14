@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: nvda\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-16 07:04+0000\n"
-"PO-Revision-Date: 2026-11-23 00:15\n"
+"POT-Creation-Date: 2026-11-27 09:07+0000\n"
+"PO-Revision-Date: 2026-11-30 00:15\n"
 "Last-Translator: \n"
 "Language-Team: Finnish\n"
 "Language: fi_FI\n"
@@ -1683,17 +1683,17 @@ msgid "gesture map File Error"
 msgstr "Virhe näppäinkomentotiedostossa"
 
 #. Translators: This is spoken when NVDA is starting.
-#: core.py:813
+#: core.py:808
 msgid "Loading NVDA. Please wait..."
 msgstr "NVDA käynnistyy..."
 
 #. Translators: This is shown on a braille display (if one is connected) when NVDA starts with the screen curtain enabled.
-#: core.py:964
+#: core.py:959
 msgid "NVDA started with screen curtain enabled"
 msgstr "NVDA käynnistetty näyttöverho käytössä"
 
 #. Translators: This is shown on a braille display (if one is connected) when NVDA starts.
-#: core.py:967
+#: core.py:962
 msgid "NVDA started"
 msgstr "NVDA käynnistetty"
 
@@ -3598,7 +3598,7 @@ msgstr "Näyttää NVDA:n lisäosakaupan asetukset"
 #. Translators: Input help mode message for go to Windows OCR settings command.
 #: globalCommands.py:3633
 msgid "Shows NVDA's Windows OCR settings"
-msgstr "Näyttää NVDA:n Windowsin tekstintunnistusasetukset"
+msgstr "Näyttää NVDA:n tekstintunnistusasetukset"
 
 #. Translators: Input help mode message for go to Advanced settings command.
 #: globalCommands.py:3642
@@ -4206,7 +4206,7 @@ msgstr "Ei matemaattista sisältöä"
 #. Translators: Describes a command.
 #: globalCommands.py:4863
 msgid "Recognizes the content of the current navigator object with Windows OCR"
-msgstr "Tunnistaa nykyisen navigointiobjektin sisällön Windowsin tekstintunnistuksella."
+msgstr "Tunnistaa nykyisen navigointiobjektin sisällön Windowsin oman tekstintunnistuksen avulla."
 
 #. Translators: Reported when Windows OCR is not available.
 #: globalCommands.py:4869 globalCommands.py:4883 globalCommands.py:4904
@@ -4216,12 +4216,12 @@ msgstr "Windowsin tekstintunnistus ei ole käytettävissä"
 #. Translators: Describes a command.
 #: globalCommands.py:4878
 msgid "Cycles through the available languages for Windows OCR"
-msgstr "Vaihtaa Windowsin tekstintunnistuksen käytettävissä olevien kielten välillä."
+msgstr "Vaihtaa Windowsin tekstintunnistuksen kieltä."
 
 #. Translators: Describes a command.
 #: globalCommands.py:4899
 msgid "Toggle periodical refresh of a Windows OCR result"
-msgstr "Ottaa käyttöön tai poistaa käytöstä Windowsin tekstintunnistustuloksen ajoittaisen päivittämisen."
+msgstr "Ottaa käyttöön tai poistaa käytöstä tekstintunnistustuloksen ajoittaisen päivittämisen."
 
 #. Translators: The message announced when toggling automatic refresh of recognized content
 #: globalCommands.py:4910
@@ -4566,47 +4566,47 @@ msgstr "Sekalaiset"
 #. if the default key causes problems for the normal locale keyboard layout.
 #. The key must be formatted as described in this article:
 #. http://msdn.microsoft.com/en-us/library/3zb1shc6%28v=vs.84%29.aspx
-#: installer.py:501
+#: installer.py:500
 msgid "CTRL+ALT+N"
 msgstr "Ctrl+Alt+N"
 
 #. Translators: A label for a shortcut in start menu and a menu entry in NVDA menu (to go to NVDA website).
-#: installer.py:524
+#: installer.py:523
 msgid "NVDA web site"
 msgstr "NVDA:n verkkosivusto"
 
 #. Translators: A label for a shortcut item in start menu to uninstall NVDA from the computer.
-#: installer.py:533
+#: installer.py:532
 msgid "Uninstall NVDA"
 msgstr "Poista NVDA"
 
 #. Translators: A label for a shortcut item in start menu to open current user's NVDA configuration directory.
-#: installer.py:543
+#: installer.py:542
 msgid "Explore NVDA user configuration directory"
 msgstr "Selaa käyttäjän asetushakemistoa"
 
 #. Translators: The label of the NVDA Documentation menu in the Start Menu.
-#: installer.py:554
+#: installer.py:553
 msgid "Documentation"
 msgstr "Ohjeet"
 
 #. Translators: The label of the Start Menu item to open the Commands Quick Reference document.
-#: installer.py:557
+#: installer.py:556
 msgid "Commands Quick Reference"
 msgstr "Komentojen pikaopas"
 
 #. Translators: A label for a shortcut in start menu to open NVDA user guide.
-#: installer.py:566
+#: installer.py:565
 msgid "User Guide"
 msgstr "Käyttöohje"
 
 #. Translators: A label for a shortcut in start menu to open NVDA what's new.
-#: installer.py:575
+#: installer.py:574
 msgid "What's new"
 msgstr "Mitä uutta"
 
 #. Translators: A file extension label for NVDA add-on package.
-#: installer.py:717
+#: installer.py:716
 msgid "NVDA add-on package"
 msgstr "NVDA:n lisäosapaketti"
 
@@ -6957,13 +6957,13 @@ msgstr "V&almis"
 
 #. Translators: Message shown to users when attempting to update NVDA
 #. on a computer which is being remotely controlled via NVDA Remote Access
-#: updateCheck.py:1010 gui\installerGui.py:709
+#: updateCheck.py:1009 gui\installerGui.py:709
 msgid "Updating NVDA when connected to NVDA Remote Access as the controlled computer is not recommended. "
 msgstr "NVDA:n päivittäminen ei ole suositeltavaa NVDA-etäkäytön kautta hallittavassa koneessa. "
 
 #. Translators: Message shown to users when attempting to update NVDA from an installed copy
 #. on a computer which is being remotely controlled via NVDA Remote Access.
-#: updateCheck.py:1015
+#: updateCheck.py:1014
 msgid "The currently active connection may not be continued during or after the update. Even if the connection is continued, you will be unable to respond to User Account Control (UAC) prompts from the controlling computer. You should only proceed if you have physical access to the controlled computer.\n\n"
 "Are you sure you want to continue?"
 msgstr "Aktiivinen yhteys ei välttämättä palaudu päivityksen aikana tai sen jälkeen. Vaikka yhteys palautuisikin, et voi kuitenkaan vastata käyttäjätilien valvonnan kehotteisiin hallitsevalta koneelta. Jatka vain, jos sinulla on fyysinen pääsy hallittavalle koneelle.\n\n"
@@ -6976,7 +6976,7 @@ msgstr "Aktiivinen yhteys ei välttämättä palaudu päivityksen aikana tai sen
 #. Translators: Title of the warning dialog shown when enabling a risky logging level.
 #. Translators: The title of a dialog.
 #. Translators: Title of warning dialog
-#: updateCheck.py:1021 gui\_SetURLDialog.py:113 gui\configProfiles.py:539
+#: updateCheck.py:1020 gui\_SetURLDialog.py:113 gui\configProfiles.py:539
 #: gui\installerGui.py:568 gui\installerGui.py:726 gui\settingsDialogs.py:2013
 #: gui\settingsDialogs.py:6456 screenCurtain\_screenCurtain.py:70
 #: _remoteClient\dialogs.py:291
@@ -20692,78 +20692,78 @@ msgid "Magnifier enabled"
 msgstr "Näytön suurennus otettu käyttöön"
 
 #. Translators: Message announced when changing the color filter with {filter} being the new color filter.
-#: _magnifier\commands.py:194
+#: _magnifier\commands.py:191
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Color filter {filter}"
 msgstr "Värisuodatin on {filter}"
 
 #. Translators: Message announced when changing the magnifier view with {view} being the new magnifier view.
-#: _magnifier\commands.py:218
+#: _magnifier\commands.py:215
 #, python-brace-format
 msgctxt "magnifier"
 msgid "{view} view"
 msgstr "{view} näkymä"
 
 #. Translators: Message announced when toggling a follow setting with {setting} being the name of the setting and {state} being either "enabled" or "disabled".
-#: _magnifier\commands.py:241
+#: _magnifier\commands.py:238
 #, python-brace-format
 msgctxt "magnifier"
 msgid "{setting} {state}"
 msgstr "{setting} {state}"
 
 #. Translators: State of the follow setting being toggled enabled.
-#: _magnifier\commands.py:247
+#: _magnifier\commands.py:244
 msgctxt "magnifier"
 msgid "enabled"
 msgstr "käytössä"
 
 #. Translators: State of the follow setting being toggled disabled.
-#: _magnifier\commands.py:253
+#: _magnifier\commands.py:250
 msgctxt "magnifier"
 msgid "disabled"
 msgstr "ei käytössä"
 
 #. Translators: State of all follow settings being toggled disabled.
-#: _magnifier\commands.py:271
+#: _magnifier\commands.py:268
 msgctxt "magnifier"
 msgid "All tracking settings disabled"
 msgstr "Kaikki seuranta-asetukset poistettu käytöstä"
 
 #. Translators: State of all follow settings being restored.
-#: _magnifier\commands.py:277
+#: _magnifier\commands.py:274
 msgctxt "magnifier"
 msgid "Tracking settings restored"
 msgstr "Seuranta-asetukset palautettu"
 
 #. Translators: Message announced when changing the tracking mode with {mode} being the new tracking mode.
-#: _magnifier\commands.py:305
+#: _magnifier\commands.py:302
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Tracking mode {mode}"
 msgstr "Seurantatila {mode}"
 
 #. Translators: Message announced when trying to show temporary overview of the screen while it's already active.
-#: _magnifier\commands.py:331
+#: _magnifier\commands.py:328
 msgctxt "magnifier"
 msgid "The screen overview is already active"
 msgstr "Näytön yleisnäkymä on jo aktiivisena"
 
 #. Translators: Message announced when overview of the entire screen is being showed.
-#: _magnifier\commands.py:342
+#: _magnifier\commands.py:339
 msgctxt "magnifier"
 msgid "Showing entire screen"
 msgstr "Koko näytön yleisnäkymä"
 
 #. Translators: Message announced when the magnifier is not active.
-#: _magnifier\commands.py:366
+#: _magnifier\commands.py:363
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Cannot {action} when Magnifier is not active."
 msgstr "Toimintoa {action} ei voi suorittaa, kun näytön suurennus ei ole käytössä."
 
 #. Translators: Message announced when the magnifier is not full-screen.
-#: _magnifier\commands.py:391
+#: _magnifier\commands.py:388
 #, python-brace-format
 msgctxt "magnifier"
 msgid "Cannot {action} when Magnifier is not full-screen."
@@ -20783,7 +20783,7 @@ msgid "Cannot start magnifier. Another magnifier application may already be runn
 msgstr "Näytön suurennusta ei voi ottaa käyttöön. Toinen näytönsuurennussovellus saattaa olla jo käynnissä."
 
 #. Translators: Message announced when the magnifier stops due to an unrecoverable error.
-#: _magnifier\fullscreenMagnifier.py:245
+#: _magnifier\fullscreenMagnifier.py:249
 msgctxt "magnifier"
 msgid "Magnifier stopped due to an error. Please restart it."
 msgstr "Näytön suurennus lopetettu virheen vuoksi. Ota se uudelleen käyttöön."

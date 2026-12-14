@@ -210,6 +210,174 @@ def shouldUseToUnicodeEx(focus: Optional["NVDAObject"] = None):
 	)
 
 
+def _shouldPassKeyThrough(keyCode: tuple[int, bool]) -> bool:
+	global passKeyThroughCount, lastPassThroughKeyDown
+	if passKeyThroughCount < 0:
+		return False
+	# Repeats do not have matching key-up events, so count only new key-downs.
+	if lastPassThroughKeyDown != keyCode:
+		passKeyThroughCount += 1
+		lastPassThroughKeyDown = keyCode
+	return True
+
+
+def _clearDisabledStickyNVDAModifier(stickyKeysFlags: int) -> None:
+	"""Clear the sticky NVDA modifier if sticky keys has been disabled."""
+	global stickyNVDAModifier, stickyNVDAModifierLocked
+	if stickyNVDAModifier and not stickyKeysFlags & winUser.SKF_STICKYKEYSON:
+		currentModifiers.discard(stickyNVDAModifier)
+		stickyNVDAModifier = None
+		stickyNVDAModifierLocked = False
+
+
+def _handleNVDAModifierKey(
+	gesture: "KeyboardInputGesture",
+	keyCode: tuple[int, bool],
+	stickyKeysFlags: int,
+) -> bool | None:
+	"""Handle sticky state for an NVDA modifier, returning an event result when complete."""
+	global lastNVDAModifier, stickyNVDAModifier, stickyNVDAModifierLocked
+	if not gesture.isNVDAModifierKey:
+		# Another key was pressed, so the modifier should not be passed through on its next press.
+		lastNVDAModifier = None
+		return None
+
+	lastNVDAModifier = keyCode
+	if not stickyKeysFlags & winUser.SKF_STICKYKEYSON:
+		return None
+	if keyCode != stickyNVDAModifier:
+		# The NVDA modifier is being latched.
+		if stickyNVDAModifier:
+			# Clear the previous sticky NVDA modifier.
+			currentModifiers.discard(stickyNVDAModifier)
+			stickyNVDAModifierLocked = False
+		stickyNVDAModifier = keyCode
+		if stickyKeysFlags & winUser.SKF_AUDIBLEFEEDBACK:
+			tones.beep(1984, 60)
+		return None
+
+	if stickyKeysFlags & winUser.SKF_TRISTATE and not stickyNVDAModifierLocked:
+		# The NVDA modifier is being locked.
+		stickyNVDAModifierLocked = True
+		if stickyKeysFlags & winUser.SKF_AUDIBLEFEEDBACK:
+			tones.beep(1984, 60)
+	else:
+		# The NVDA modifier is being unlatched/unlocked.
+		stickyNVDAModifier = None
+		stickyNVDAModifierLocked = False
+		if stickyKeysFlags & winUser.SKF_AUDIBLEFEEDBACK:
+			tones.beep(496, 60)
+	return False
+
+
+def _updateCurrentModifiers(
+	gesture: "KeyboardInputGesture",
+	keyCode: tuple[int, bool],
+) -> bool:
+	"""Update modifier state and return whether a repeated pause key should pass through."""
+	global stickyNVDAModifier
+	if gesture.isModifier:
+		if (
+			gesture.speechEffectWhenExecuted in (gesture.SPEECHEFFECT_PAUSE, gesture.SPEECHEFFECT_RESUME)
+			and keyCode in currentModifiers
+		):
+			# Ignore key repeats for the pause speech key to avoid speech stuttering as it continually pauses and resumes.
+			return True
+		currentModifiers.add(keyCode)
+	elif stickyNVDAModifier and not stickyNVDAModifierLocked:
+		# A non-modifier was pressed, so unlatch the NVDA modifier.
+		currentModifiers.discard(stickyNVDAModifier)
+		stickyNVDAModifier = None
+	return False
+
+
+def _executeKeyDownGesture(
+	gesture: "KeyboardInputGesture",
+	keyCode: tuple[int, bool],
+) -> tuple[bool, bool]:
+	"""Execute a key-down gesture and return whether to pass it through and whether it executed."""
+	try:
+		inputCore.manager.executeGesture(gesture)
+	except inputCore.NoInputGestureAction:
+		if gesture.isNVDAModifierKey:
+			trappedKeys.add(keyCode)
+			return False, False
+		return True, False
+	trappedKeys.add(keyCode)
+	return False, True
+
+
+def _processKeyDownEvent(
+	vkCode: int,
+	scanCode: int,
+	extended: bool,
+	injected: bool,
+) -> tuple[bool, bool]:
+	"""Process a key-down and return whether to pass it through and whether a gesture executed."""
+	global keyCounter, bypassNVDAModifier, lastNVDAModifierReleaseTime
+	if injected and (ignoreInjected or not config.conf["keyboard"]["handleInjectedKeys"]):
+		return True, False
+
+	keyCode = (vkCode, extended)
+	if _shouldPassKeyThrough(keyCode):
+		return True, False
+
+	keyCounter += 1
+	stickyKeysFlags = winUser.getSystemStickyKeys().dwFlags
+	_clearDisabledStickyNVDAModifier(stickyKeysFlags)
+	_discardReleasedModifiers()
+	gesture = KeyboardInputGesture(currentModifiers, vkCode, scanCode, extended)
+	if not (stickyKeysFlags & winUser.SKF_STICKYKEYSON) and (
+		bypassNVDAModifier
+		or (
+			keyCode == lastNVDAModifier
+			and lastNVDAModifierReleaseTime
+			and time.time() - lastNVDAModifierReleaseTime
+			< config.conf["keyboard"]["multiPressTimeout"] / 1000
+		)
+	):
+		# Keep bypassing the NVDA modifier until its key-up ends the repeats.
+		bypassNVDAModifier = True
+		gesture.isNVDAModifierKey = False
+	lastNVDAModifierReleaseTime = None
+
+	result = _handleNVDAModifierKey(gesture, keyCode, stickyKeysFlags)
+	if result is not None:
+		return result, False
+	if _updateCurrentModifiers(gesture, keyCode):
+		return True, False
+	if _watchdogObserver.isAttemptingRecovery:
+		return True, False
+	return _executeKeyDownGesture(gesture, keyCode)
+
+
+def _queueTypedCharacter(
+	vkCode: int,
+	scanCode: int,
+	extended: bool,
+	gestureExecuted: bool,
+) -> None:
+	"""Queue a character when typed-character reporting must be synthesized."""
+	# #6017: Windows 10 RS2 and later may require detecting typed characters in the key-down handler.
+	focus = api.getFocusObject()
+	if (
+		not shouldUseToUnicodeEx(focus)
+		or gestureExecuted
+		or isNVDAModifierKey(vkCode, extended)
+		or vkCode in KeyboardInputGesture.NORMAL_MODIFIER_KEYS
+	):
+		return
+	keyStates = (ctypes.c_ubyte * 256)()
+	for key in range(256):
+		keyStates[key] = user32.GetKeyState(key)
+	charBuffer = ctypes.create_unicode_buffer(_TO_UNICODE_EX_BUFFER_LENGTH)
+	hkl = user32.GetKeyboardLayout(focus.windowThreadID)
+	result = _toUnicodeEx(vkCode, scanCode, keyStates, charBuffer, hkl)
+	if result > 0:
+		for character in charBuffer[:result]:
+			eventHandler.queueEvent("typedCharacter", focus, ch=character)
+
+
 def _discardReleasedModifiers() -> None:
 	"""Recover from missed modifier key ups before constructing a gesture.
 
@@ -256,142 +424,22 @@ def internal_keyDownEvent(vkCode: int, scanCode: int, extended: bool, injected: 
 		injected=injected,
 	):
 		return False
+
+	shouldPassThrough = True
 	gestureExecuted = False
 	try:
-		global lastNVDAModifier, lastNVDAModifierReleaseTime, bypassNVDAModifier, passKeyThroughCount, lastPassThroughKeyDown, currentModifiers, keyCounter, stickyNVDAModifier, stickyNVDAModifierLocked  # noqa: PLW0602
-		# Injected keys should be ignored in some cases.
-		if injected and (ignoreInjected or not config.conf["keyboard"]["handleInjectedKeys"]):
-			return True
-
-		keyCode = (vkCode, extended)
-
-		if passKeyThroughCount >= 0:
-			# We're passing keys through.
-			if lastPassThroughKeyDown != keyCode:
-				# Increment the pass key through count.
-				# We only do this if this isn't a repeat of the previous key down, as we don't receive key ups for repeated key downs.
-				passKeyThroughCount += 1
-				lastPassThroughKeyDown = keyCode
-			return True
-
-		keyCounter += 1
-		stickyKeysFlags = winUser.getSystemStickyKeys().dwFlags
-		if stickyNVDAModifier and not stickyKeysFlags & winUser.SKF_STICKYKEYSON:
-			# Sticky keys has been disabled,
-			# so clear the sticky NVDA modifier.
-			currentModifiers.discard(stickyNVDAModifier)
-			stickyNVDAModifier = None
-			stickyNVDAModifierLocked = False
-		_discardReleasedModifiers()
-		gesture = KeyboardInputGesture(currentModifiers, vkCode, scanCode, extended)
-		if not (stickyKeysFlags & winUser.SKF_STICKYKEYSON) and (
-			bypassNVDAModifier
-			or (
-				keyCode == lastNVDAModifier
-				and lastNVDAModifierReleaseTime
-				and (
-					time.time() - lastNVDAModifierReleaseTime
-					< config.conf["keyboard"]["multiPressTimeout"] / 1000
-				)
-			)
-		):
-			# The user wants the key to serve its normal function instead of acting as an NVDA modifier key.
-			# There may be key repeats, so ensure we do this until they stop.
-			bypassNVDAModifier = True
-			gesture.isNVDAModifierKey = False
-		lastNVDAModifierReleaseTime = None
-		if gesture.isNVDAModifierKey:
-			lastNVDAModifier = keyCode
-			if stickyKeysFlags & winUser.SKF_STICKYKEYSON:
-				if keyCode == stickyNVDAModifier:
-					if stickyKeysFlags & winUser.SKF_TRISTATE and not stickyNVDAModifierLocked:
-						# The NVDA modifier is being locked.
-						stickyNVDAModifierLocked = True
-						if stickyKeysFlags & winUser.SKF_AUDIBLEFEEDBACK:
-							tones.beep(1984, 60)
-						return False
-					else:
-						# The NVDA modifier is being unlatched/unlocked.
-						stickyNVDAModifier = None
-						stickyNVDAModifierLocked = False
-						if stickyKeysFlags & winUser.SKF_AUDIBLEFEEDBACK:
-							tones.beep(496, 60)
-						return False
-				else:
-					# The NVDA modifier is being latched.
-					if stickyNVDAModifier:
-						# Clear the previous sticky NVDA modifier.
-						currentModifiers.discard(stickyNVDAModifier)
-						stickyNVDAModifierLocked = False
-					stickyNVDAModifier = keyCode
-					if stickyKeysFlags & winUser.SKF_AUDIBLEFEEDBACK:
-						tones.beep(1984, 60)
-		else:
-			# Another key was pressed after the last NVDA modifier key, so it should not be passed through on the next press.
-			lastNVDAModifier = None
-		if gesture.isModifier:
-			if (
-				gesture.speechEffectWhenExecuted in (gesture.SPEECHEFFECT_PAUSE, gesture.SPEECHEFFECT_RESUME)
-				and keyCode in currentModifiers
-			):
-				# Ignore key repeats for the pause speech key to avoid speech stuttering as it continually pauses and resumes.
-				return True
-			currentModifiers.add(keyCode)
-		elif stickyNVDAModifier and not stickyNVDAModifierLocked:
-			# A non-modifier was pressed, so unlatch the NVDA modifier.
-			currentModifiers.discard(stickyNVDAModifier)
-			stickyNVDAModifier = None
-
-		if _watchdogObserver.isAttemptingRecovery:
-			# When attempting recovery only process modifiers, but do not execute gesture.
-			return True
-
-		try:
-			inputCore.manager.executeGesture(gesture)
-			gestureExecuted = True
-			trappedKeys.add(keyCode)
-			return False
-		except inputCore.NoInputGestureAction:
-			if gesture.isNVDAModifierKey:
-				# Never pass the NVDA modifier key to the OS.
-				trappedKeys.add(keyCode)
-				return False
+		shouldPassThrough, gestureExecuted = _processKeyDownEvent(
+			vkCode,
+			scanCode,
+			extended,
+			injected,
+		)
 	except:  # noqa: E722
 		log.error("internal_keyDownEvent", exc_info=True)  # noqa: G201
-	finally:
-		if _watchdogObserver.isAttemptingRecovery:
-			return True  # noqa: B012
-		# #6017: handle typed characters in Win10 RS2 and above where we can't detect typed characters in-process
-		# This code must be in the 'finally' block as code above returns in several places yet we still want to execute this particular code.
-		focus = api.getFocusObject()
-		if (
-			shouldUseToUnicodeEx(focus)
-			# And we only want to do this if the gesture did not result in an executed action
-			and not gestureExecuted
-			# and not if this gesture is a modifier key
-			and not isNVDAModifierKey(vkCode, extended)
-			and vkCode not in KeyboardInputGesture.NORMAL_MODIFIER_KEYS
-		):
-			keyStates = (ctypes.c_ubyte * 256)()
-			for k in range(256):
-				keyStates[k] = user32.GetKeyState(k)
-			charBuf = ctypes.create_unicode_buffer(5)
-			hkl = user32.GetKeyboardLayout(focus.windowThreadID)
-			# In previous Windows builds, calling ToUnicodeEx would destroy keyboard buffer state and therefore cause the app to not produce the right WM_CHAR message.
-			# However, ToUnicodeEx now can take a new flag of 0x4, which stops it from destroying keyboard state, thus allowing us to safely call it here.
-			res = user32.ToUnicodeEx(
-				vkCode,
-				scanCode,
-				keyStates,
-				charBuf,
-				len(charBuf),
-				0x4,
-				hkl,
-			)
-			if res > 0:
-				for ch in charBuf[:res]:
-					eventHandler.queueEvent("typedCharacter", focus, ch=ch)
-	return True
+	if _watchdogObserver.isAttemptingRecovery:
+		return True
+	_queueTypedCharacter(vkCode, scanCode, extended, gestureExecuted)
+	return shouldPassThrough
 
 
 def internal_keyUpEvent(vkCode: int, scanCode: int, extended: bool, injected: bool) -> bool:
