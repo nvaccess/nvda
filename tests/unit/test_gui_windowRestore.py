@@ -18,10 +18,6 @@ from comtypes.client import PumpEvents
 from gui import _windowRestore
 from winBindings import kernel32, user32
 
-_SC_CLOSE: int = 0xF060
-_SC_MINIMIZE: int = 0xF020
-_SC_MAXIMIZE: int = 0xF030
-
 
 class TestWindowRestore(unittest.TestCase):
 	def setUp(self) -> None:
@@ -41,8 +37,8 @@ class TestWindowRestore(unittest.TestCase):
 		self.assertTrue(window.IsIconized())
 		return window
 
-	def _post(self, window: wx.TopLevelWindow, command: int = _windowRestore._SC_RESTORE) -> int:
-		return user32.PostMessage(window.GetHandle(), _windowRestore._WM_SYSCOMMAND, command, 0)
+	def _post(self, window: wx.TopLevelWindow, command: int = user32.SC_RESTORE) -> int:
+		return user32.PostMessage(window.GetHandle(), user32.WM_SYSCOMMAND, command, 0)
 
 	def _peek(self, window: wx.TopLevelWindow, remove: bool = True) -> MSG:
 		message: MSG = MSG()
@@ -50,8 +46,8 @@ class TestWindowRestore(unittest.TestCase):
 			user32.PeekMessage(
 				ctypes.byref(message),
 				window.GetHandle(),
-				_windowRestore._WM_SYSCOMMAND,
-				_windowRestore._WM_SYSCOMMAND,
+				user32.WM_SYSCOMMAND,
+				user32.WM_SYSCOMMAND,
 				winUser.PM_REMOVE if remove else 0,
 			),
 		)
@@ -59,7 +55,7 @@ class TestWindowRestore(unittest.TestCase):
 
 	def _installHook(self, callback: user32.HOOKPROC) -> None:
 		hook: int = user32.SetWindowsHookEx(
-			_windowRestore._WH_GETMESSAGE,
+			user32.WH_GETMESSAGE,
 			callback,
 			None,
 			kernel32.GetCurrentThreadId(),
@@ -94,7 +90,7 @@ class TestWindowRestore(unittest.TestCase):
 		@user32.HOOKPROC
 		def postRestore(code: int, flags: int, address: int) -> int:
 			nonlocal posted
-			if code == 0 and flags & winUser.PM_REMOVE and posted is None:
+			if code == user32.HC_ACTION and flags & winUser.PM_REMOVE and posted is None:
 				posted = self._post(window)
 			return user32.CallNextHookEx(None, code, flags, address)
 
@@ -112,7 +108,7 @@ class TestWindowRestore(unittest.TestCase):
 		window: wx.TopLevelWindow = self._window()
 		_windowRestore.initialize()
 		self.assertTrue(self._post(window))
-		self.assertEqual(self._peek(window, remove=False).message, _windowRestore._WM_SYSCOMMAND)
+		self.assertEqual(self._peek(window, remove=False).message, user32.WM_SYSCOMMAND)
 		self.assertTrue(window.IsIconized())
 		with patch.object(user32, "DispatchMessage", wraps=user32.DispatchMessage) as dispatch:
 			message: MSG = self._peek(window)
@@ -123,11 +119,11 @@ class TestWindowRestore(unittest.TestCase):
 	def test_otherSystemCommandsArePreserved(self) -> None:
 		window: wx.TopLevelWindow = self._window()
 		_windowRestore.initialize()
-		for command in (_SC_CLOSE, _SC_MINIMIZE, _SC_MAXIMIZE):
+		for command in (user32.SC_CLOSE, user32.SC_MINIMIZE, user32.SC_MAXIMIZE):
 			with self.subTest(command=command):
 				self.assertTrue(self._post(window, command))
 				message: MSG = self._peek(window)
-				self.assertEqual((message.message, message.wParam), (_windowRestore._WM_SYSCOMMAND, command))
+				self.assertEqual((message.message, message.wParam), (user32.WM_SYSCOMMAND, command))
 
 	def test_hiddenAndDisabledWindowsAreIgnored(self) -> None:
 		_windowRestore.initialize()
@@ -139,7 +135,7 @@ class TestWindowRestore(unittest.TestCase):
 				else:
 					window.Disable()
 				self.assertTrue(self._post(window))
-				self.assertEqual(self._peek(window).message, _windowRestore._WM_SYSCOMMAND)
+				self.assertEqual(self._peek(window).message, user32.WM_SYSCOMMAND)
 
 	def test_nestedRestorePreservesOtherWindowsWithoutRecursingOnSameWindow(self) -> None:
 		first: wx.TopLevelWindow = self._window()
@@ -174,24 +170,24 @@ class TestWindowRestore(unittest.TestCase):
 
 		@user32.HOOKPROC
 		def changeCommand(code: int, flags: int, address: int) -> int:
-			if code == 0 and flags & winUser.PM_REMOVE:
+			if code == user32.HC_ACTION and flags & winUser.PM_REMOVE:
 				message: MSG = MSG.from_address(address)
-				if message.hWnd == window.GetHandle() and message.message == _windowRestore._WM_SYSCOMMAND:
-					message.wParam = _windowRestore._SC_RESTORE
+				if message.hWnd == window.GetHandle() and message.message == user32.WM_SYSCOMMAND:
+					message.wParam = user32.SC_RESTORE
 			return user32.CallNextHookEx(None, code, flags, address)
 
 		self._installHook(changeCommand)
 		_windowRestore.initialize()
-		self.assertTrue(self._post(window, _SC_MINIMIZE))
+		self.assertTrue(self._post(window, user32.SC_MINIMIZE))
 		self.assertEqual(self._peek(window).message, winUser.WM_NULL)
 		self.assertFalse(window.IsIconized())
 		window.Iconize(True)
 		_windowRestore.terminate()
-		self.assertTrue(self._post(window, _SC_MINIMIZE))
+		self.assertTrue(self._post(window, user32.SC_MINIMIZE))
 		message: MSG = self._peek(window)
 		self.assertEqual(
 			(message.message, message.wParam),
-			(_windowRestore._WM_SYSCOMMAND, _windowRestore._SC_RESTORE),
+			(user32.WM_SYSCOMMAND, user32.SC_RESTORE),
 		)
 		self.assertTrue(window.IsIconized())
 		self.assertIsNone(_windowRestore._hook)

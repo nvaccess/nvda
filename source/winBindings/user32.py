@@ -67,6 +67,17 @@ LONG_PTR = c_ssize_t
 DWORD_PTR = c_size_t
 PDWORD_PTR = POINTER(DWORD_PTR)
 
+WH_GETMESSAGE: int = 3
+HC_ACTION: int = 0
+
+WM_SYSCOMMAND: int = 0x0112
+SC_MINIMIZE: int = 0xF020
+SC_MAXIMIZE: int = 0xF030
+SC_CLOSE: int = 0xF060
+SC_RESTORE: int = 0xF120
+SYSCOMMAND_MASK: int = 0xFFF0
+"""Mask off the four low-order bits reserved by Windows in WM_SYSCOMMAND's wParam."""
+
 
 class PAINTSTRUCT(Structure):
 	_fields_ = [

@@ -13,9 +13,6 @@ import wx
 from logHandler import log
 from winBindings import kernel32, user32
 
-_WH_GETMESSAGE: int = 3
-_WM_SYSCOMMAND: int = 0x0112
-_SC_RESTORE: int = 0xF120
 _hook: int | None = None
 _restoringWindows: set[int] = set()
 
@@ -49,11 +46,14 @@ def _dispatchRestore(message: MSG) -> None:
 def _getMessageHook(code: int, flags: int, address: int) -> int:
 	# Let existing hooks inspect or change the message before consuming it.
 	result: int = user32.CallNextHookEx(None, code, flags, address)
-	if code != 0 or not flags & winUser.PM_REMOVE or _hook is None:
+	if code != user32.HC_ACTION or not flags & winUser.PM_REMOVE or _hook is None:
 		return result
 	try:
 		message: MSG = MSG.from_address(address)
-		if message.message == _WM_SYSCOMMAND and message.wParam & 0xFFF0 == _SC_RESTORE:
+		if (
+			message.message == user32.WM_SYSCOMMAND
+			and message.wParam & user32.SYSCOMMAND_MASK == user32.SC_RESTORE
+		):
 			_dispatchRestore(message)
 	except Exception:
 		log.exception("Error dispatching a window restore command")
@@ -70,7 +70,7 @@ def initialize() -> None:
 	if _hook is not None:
 		raise RuntimeError("GUI window restore hook already initialized")
 	hook: int | None = user32.SetWindowsHookEx(
-		_WH_GETMESSAGE,
+		user32.WH_GETMESSAGE,
 		_getMessageHook,
 		None,
 		kernel32.GetCurrentThreadId(),
