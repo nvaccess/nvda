@@ -5,7 +5,7 @@
 
 """Unit tests for the bdDetect module."""
 
-import unittest  # noqa: I001
+import unittest
 from unittest.mock import patch
 import bdDetect
 from .extensionPointTestHelpers import chainTester
