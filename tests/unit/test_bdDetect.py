@@ -7,10 +7,12 @@
 
 import unittest
 from unittest.mock import patch
+
 import bdDetect
-from .extensionPointTestHelpers import chainTester
 import braille
 from utils.blockUntilConditionMet import blockUntilConditionMet
+
+from .extensionPointTestHelpers import chainTester
 
 
 class TestBdDetectExtensionPoints(unittest.TestCase):
