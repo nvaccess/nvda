@@ -77,7 +77,7 @@ def _isValidSpec(spec: dict) -> bool:
 		else:
 			try:
 				validator.check(value, "")
-			except (VdtUnknownCheckError, VdtParamError, TypeError):
+			except VdtUnknownCheckError, VdtParamError, TypeError:
 				return False
 			except ValidateError:
 				pass  # Syntax is valid; the empty value just failed the check.
@@ -88,7 +88,7 @@ def _isValidSpec(spec: dict) -> bool:
 					return False
 			except KeyError:
 				pass  # Specs without defaults are allowed.
-			except (ValidateError, TypeError):
+			except ValidateError, TypeError:
 				return False
 	return True
 
