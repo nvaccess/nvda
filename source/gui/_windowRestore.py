@@ -32,6 +32,8 @@ def _dispatchRestore(message: MSG) -> None:
 		restore: MSG = MSG.from_buffer_copy(message)
 		# The caller must not dispatch this command again after the hook returns.
 		message.message = winUser.WM_NULL
+		# shortcut: COM accepts SC_TASKLIST without beeping; revisit if its dispatch policy changes.
+		message.wParam = user32.SC_TASKLIST
 		if hwnd in _restoringWindows:
 			return
 		_restoringWindows.add(hwnd)

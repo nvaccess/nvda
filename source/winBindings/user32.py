@@ -75,6 +75,7 @@ SC_MINIMIZE: int = 0xF020
 SC_MAXIMIZE: int = 0xF030
 SC_CLOSE: int = 0xF060
 SC_RESTORE: int = 0xF120
+SC_TASKLIST: int = 0xF130
 SYSCOMMAND_MASK: int = 0xFFF0
 """Mask off the four low-order bits reserved by Windows in WM_SYSCOMMAND's wParam."""
 

@@ -119,7 +119,7 @@ class TestWindowRestore(unittest.TestCase):
 	def test_otherSystemCommandsArePreserved(self) -> None:
 		window: wx.TopLevelWindow = self._window()
 		_windowRestore.initialize()
-		for command in (user32.SC_CLOSE, user32.SC_MINIMIZE, user32.SC_MAXIMIZE):
+		for command in (user32.SC_CLOSE, user32.SC_MINIMIZE, user32.SC_MAXIMIZE, user32.SC_TASKLIST):
 			with self.subTest(command=command):
 				self.assertTrue(self._post(window, command))
 				message: MSG = self._peek(window)
