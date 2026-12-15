@@ -2116,7 +2116,7 @@ This option is a checkbox that, when checked, tells NVDA to play sounds when it 
 
 ##### Power status notifications {#PowerStatusNotifications}
 
-This setting controls how NVDA notifies you when your computer is connected to or disconnected from external power.
+On computers with a battery, this setting controls how NVDA reports connecting or disconnecting external power.
 Sounds provide immediate feedback even while NVDA is speaking.
 
 Power status notifications are also displayed in braille with all three options.
