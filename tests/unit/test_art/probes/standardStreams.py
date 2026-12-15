@@ -16,17 +16,32 @@ uses in-process streams to carry the control connection.
 """
 
 import sys
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+from unittest.mock import patch
 
 from _art.host import entrypoint
+
+if TYPE_CHECKING:
+	from rpyc.core.stream import Stream
+
+
+def _matchesSignature[**P, R](original: Callable[P, R]) -> Callable[[Callable[P, R]], Callable[P, R]]:
+	def check(replacement: Callable[P, R]) -> Callable[P, R]:
+		return replacement
+
+	return check
+
 
 runHost = entrypoint.run
 
 
-def run(stream):
+@_matchesSignature(runHost)
+def run(stream: Stream) -> None:
 	assert "logHandler" not in sys.modules
 	print("stray stdout that would otherwise corrupt the wire")
 	runHost(stream)
 
 
-entrypoint.run = run
-sys.exit(entrypoint.main())
+with patch.object(entrypoint, "run", new=run):
+	sys.exit(entrypoint.main())

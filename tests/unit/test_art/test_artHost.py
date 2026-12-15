@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 import unittest
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock, patch
 
 import globalVars
@@ -106,7 +107,13 @@ class TestRootServices(unittest.TestCase):
 			self.hostConn.remoteService.requestCapability("audio")
 
 
-class HostControllerConformanceMixin:
+if TYPE_CHECKING:
+	_TestCaseBase = unittest.TestCase
+else:
+	_TestCaseBase = object
+
+
+class HostControllerConformanceMixin(_TestCaseBase):
 	"""Behaviour every :class:`HostController` implementation must exhibit.
 
 	Written once and run against both implementations, because conformance to a single protocol is

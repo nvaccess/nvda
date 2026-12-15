@@ -35,16 +35,16 @@ def _mockHandleOperation(handles, name, sideEffect=None):
 class _ObservedLock:
 	"""Signal contention before blocking on the stream's real lock."""
 
-	def __init__(self, lock):
+	def __init__(self, lock: threading.Lock) -> None:
 		self.lock = lock
 		self.contended = threading.Event()
 
-	def __enter__(self):
+	def __enter__(self) -> None:
 		if not self.lock.acquire(blocking=False):
 			self.contended.set()
 			self.lock.acquire()
 
-	def __exit__(self, *args):
+	def __exit__(self, *args) -> None:
 		self.lock.release()
 
 
@@ -81,6 +81,7 @@ class TestPipeStream(unittest.TestCase):
 	def checkOverlappingClose(self, integerHandles: bool, pausedHandle: int, ioOperation=None):
 		stream = self.makeStream(integerHandles)
 		handles = (stream.incoming, stream.outgoing)
+		assert isinstance(stream._closeLock, threading.Lock)
 		observedLock = _ObservedLock(stream._closeLock)
 		stream._closeLock = observedLock
 		insideClose = threading.Event()

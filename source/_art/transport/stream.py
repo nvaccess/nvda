@@ -6,7 +6,8 @@
 """Pipe streams shared by both sides of the ART boundary."""
 
 import threading
-from typing import Any
+from contextlib import AbstractContextManager
+from typing import Any, override
 
 from rpyc.core.stream import Win32PipeStream
 
@@ -25,9 +26,10 @@ class PipeStream(Win32PipeStream):
 	"""
 
 	def __init__(self, incoming: Any, outgoing: Any) -> None:
-		self._closeLock = threading.Lock()
+		self._closeLock: AbstractContextManager[object, None] = threading.Lock()
 		super().__init__(incoming, outgoing)
 
+	@override
 	def close(self) -> None:
 		with self._closeLock:
 			super().close()
