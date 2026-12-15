@@ -341,3 +341,8 @@ class Scintilla(EditableTextWithAutoSelectDetection, Window):
 
 	def _get_isOvertypeMode(self) -> bool:
 		return bool(watchdog.cancellableSendMessage(self.windowHandle, SCI_GETOVERTYPE, 0, 0))
+
+	__gestures = {  # noqa: RUF012
+		"kb:insert": "reportOvertypeMode",
+		"kb:numpadInsert": "reportOvertypeMode",
+	}

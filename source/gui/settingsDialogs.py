@@ -2204,24 +2204,13 @@ class KeyboardSettingsPanel(SettingsPanel):
 			wx.CheckBox(self, label=passNVDAModifierThroughText),
 		)
 		self.bindHelpEvent(
-			"KeyboardSettingsPassNVDAModifierThrough",
+			"PassNVDAModifierThrough",
 			self.passNVDAModifierThroughCheckBox,
 		)
 		self.passNVDAModifierThroughCheckBox.SetValue(
 			config.conf["keyboard"]["passNVDAModifierThroughOnDoublePress"],
 		)
 
-		# Translators: This is the label for a checkbox in the keyboard settings panel.
-		# When checked, NVDA reports when the insert key is passed through to the system by pressing it twice.
-		reportInsertPassThroughText = _("Report when the &insert key is passed to the system")
-		self.reportInsertPassThroughCheckBox = sHelper.addItem(
-			wx.CheckBox(self, label=reportInsertPassThroughText),
-		)
-		self.bindHelpEvent(
-			"KeyboardSettingsReportInsertPassThrough",
-			self.reportInsertPassThroughCheckBox,
-		)
-		self.reportInsertPassThroughCheckBox.SetValue(config.conf["keyboard"]["reportInsertKeyPassThrough"])
 
 	def isValid(self) -> bool:
 		# #2871: check whether at least one key is the nvda key.
@@ -2257,9 +2246,6 @@ class KeyboardSettingsPanel(SettingsPanel):
 		config.conf["keyboard"]["multiPressTimeout"] = self.multiPressTimeoutEdit.GetValue()
 		config.conf["keyboard"]["passNVDAModifierThroughOnDoublePress"] = (
 			self.passNVDAModifierThroughCheckBox.IsChecked()
-		)
-		config.conf["keyboard"]["reportInsertKeyPassThrough"] = (
-			self.reportInsertPassThroughCheckBox.IsChecked()
 		)
 
 

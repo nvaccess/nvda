@@ -11,7 +11,7 @@ Behaviors described in this mix-in include providing table navigation commands f
 import os  # noqa: I001
 import time
 import threading
-from typing import Literal
+from typing import Literal, TYPE_CHECKING
 import tones
 import queueHandler
 import eventHandler
@@ -36,6 +36,10 @@ from config.configFlags import (
 	TypingEcho,
 	ReportSpellingErrors,
 )
+
+
+if TYPE_CHECKING:
+	from inputCore import InputGesture
 
 
 class ProgressBar(NVDAObject):
@@ -312,6 +316,37 @@ class EditableTextBase(editableText.EditableText, NVDAObject):
 			# Reporting of spelling errors is enabled and this character ends a word.
 			self._reportErrorInPreviousWord()
 		super().event_typedCharacter(ch)
+
+	# We need the live application state both before and after sending Insert.
+	_cache_isOvertypeMode = False
+	isOvertypeMode: bool | None
+
+	def _get_isOvertypeMode(self) -> bool | None:
+		"""Return the current overtype mode, or None if the application cannot report it."""
+		return None
+
+	# No description: this is an intercepted command which sends the original gesture to the application.
+	def script_reportOvertypeMode(self, gesture: "InputGesture") -> None:
+		try:
+			previousMode = self.isOvertypeMode
+		finally:
+			gesture.send()
+		if previousMode is not None:
+			# Query again on the main thread once the application has processed the key.
+			core.callLater(100, self._reportOvertypeModeChange, previousMode)
+
+	def _reportOvertypeModeChange(self, previousMode: bool) -> None:
+		if api.getFocusObject() is not self:
+			return
+		currentMode = self.isOvertypeMode
+		if currentMode is None or currentMode == previousMode:
+			return
+		if currentMode:
+			# Translators: Reported when typing will replace existing text instead of inserting it.
+			ui.message(_("overtype on"))
+		else:
+			# Translators: Reported when typing will insert text again instead of replacing existing text.
+			ui.message(_("overtype off"))
 
 
 class EditableTextWithSuggestions(InputFieldWithSuggestions, EditableTextBase):

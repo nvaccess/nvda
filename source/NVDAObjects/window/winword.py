@@ -2198,6 +2198,8 @@ class WordDocument(Window, EditableTextBase):
 			self.bindGesture("kb:shift+f8", "caret_changeSelection")
 
 	__gestures = {  # noqa: RUF012
+		"kb:insert": "reportOvertypeMode",
+		"kb:numpadInsert": "reportOvertypeMode",
 		"kb:control+pageUp": "caret_moveByLine",
 		"kb:control+pageDown": "caret_moveByLine",
 	}
