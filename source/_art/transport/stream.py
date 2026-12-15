@@ -25,6 +25,8 @@ class PipeStream(Win32PipeStream):
 	Handle ownership and duplication requirements are unchanged.
 	"""
 
+	__slots__ = ("_closeLock",)
+
 	def __init__(self, incoming: Any, outgoing: Any) -> None:
 		self._closeLock: AbstractContextManager[object, None] = threading.Lock()
 		super().__init__(incoming, outgoing)
