@@ -1,6 +1,6 @@
 # A part of NonVisual Desktop Access (NVDA)
 # Copyright (C) 2010-2026 NV Access Limited, Babbage B.V., Mozilla Corporation, Cyrille Bougot,
-# Leonard de Ruijter
+# Leonard de Ruijter, Cary-rowen
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
@@ -11,6 +11,7 @@ For example, it is used to execute gestures and handle input help.
 """
 
 import sys  # noqa: I001
+import inspect
 import os
 import weakref
 import time
@@ -23,6 +24,7 @@ from gui import blockAction
 import configobj
 from speech import sayAll
 import baseObject
+import addonHandler
 import scriptHandler
 import queueHandler
 import api
@@ -703,6 +705,16 @@ class InputManager(baseObject.AutoPropertyObject):
 		if onlyLog:
 			return
 
+		addonMessage: str | None = None
+		if script and not runScript:
+			try:
+				addon = addonHandler.getCodeAddon(inspect.unwrap(script))
+			except addonHandler.AddonError:
+				pass
+			else:
+				# Translators: In input help, identifies the add-on providing the command, after its description.
+				addonMessage = _("From {addon}").format(addon=addon.manifest["summary"])
+
 		locale = speech.getCurrentLanguage()
 		if inputHelpCharacter is not None:
 			spellInputHelpCharacter = _shouldSpellInputHelpCharacter(inputHelpCharacter)
@@ -719,6 +731,8 @@ class InputManager(baseObject.AutoPropertyObject):
 			brailleItems.append(inputHelpCharacter)
 		if scriptDescription:
 			brailleItems.append(scriptDescription)
+		if addonMessage:
+			brailleItems.append(addonMessage)
 
 		import braille
 
@@ -740,6 +754,8 @@ class InputManager(baseObject.AutoPropertyObject):
 				)
 		if scriptDescription:
 			speech.speakMessage(scriptDescription)
+		if addonMessage:
+			speech.speakMessage(addonMessage)
 
 		if runScript:
 			script(gesture)
