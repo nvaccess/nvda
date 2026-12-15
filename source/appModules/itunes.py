@@ -7,7 +7,7 @@
 """App module for iTunes"""
 
 import appModuleHandler  # noqa: I001
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 import controlTypes
 import oleacc
 import winUser

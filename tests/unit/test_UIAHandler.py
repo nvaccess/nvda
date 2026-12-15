@@ -14,7 +14,7 @@ application so it cannot freeze NVDA or flood the log.
 from unittest import TestCase  # noqa: I001
 from unittest.mock import patch
 
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 
 import textInfos
 from UIAHandler import getUIAUnitFromNVDAUnit, NVDAUnitsToUIAUnits, utils

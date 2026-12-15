@@ -35,7 +35,7 @@ class MathPresentationProvider:
 	A single provider does not need to implement all presentation types.
 	"""
 
-	def getSpeechForMathMl(self, mathMl: str) -> list[Union[str, "SpeechCommand"]]:
+	def getSpeechForMathMl(self, mathMl: str) -> list[str | SpeechCommand]:
 		"""Get speech output for specified MathML markup.
 
 		:param mathMl: The MathML markup.
@@ -61,7 +61,7 @@ class MathPresentationProvider:
 	def interactWithMathMlFromSource(
 		self,
 		mathMl: str,
-		sourceObj: "NVDAObject",
+		sourceObj: NVDAObject,
 	) -> None:
 		"""Begin interaction with specified MathML markup from the given source object.
 
@@ -76,6 +76,7 @@ class MathPresentationProvider:
 speechProvider: MathPresentationProvider | None = None
 brailleProvider: MathPresentationProvider | None = None
 interactionProvider: MathPresentationProvider | None = None
+_mathCATAvailable: bool = True
 
 
 def registerProvider(
@@ -109,14 +110,21 @@ def terminate() -> None:
 
 
 def initialize() -> None:
+	global _mathCATAvailable
+	try:
+		from .MathCAT import MathCAT
+	except Exception:
+		_mathCATAvailable = False
+		log.warning("MathCAT not available.", exc_info=True)
+		return
+	_mathCATAvailable = True
 	# Register builtin providers if a plugin hasn't registered others.
 	if not speechProvider or not brailleProvider or not interactionProvider:
-		from .MathCAT import MathCAT
-
 		try:
 			provider = MathCAT.MathCAT()
-		except:  # noqa: E722
-			log.warning("MathCAT not available.")
+		except Exception:
+			_mathCATAvailable = False
+			log.warning("MathCAT not available.", exc_info=True)
 		else:
 			MathCAT.MathCATInteraction._createNavScripts()
 			registerProvider(
@@ -145,7 +153,7 @@ class MathInteractionNVDAObject(Window):
 		self,
 		provider: MathPresentationProvider | None = None,
 		mathMl: str | None = None,
-		sourceObj: "NVDAObject | None" = None,
+		sourceObj: NVDAObject | None = None,
 	) -> None:
 		"""Initialize a math interaction object.
 
@@ -178,7 +186,7 @@ class MathInteractionNVDAObject(Window):
 	# Translators: Describes a command.
 	script_exit.__doc__ = _("Exit math interaction")
 
-	def getMathSourceObjectRect(self) -> "RectLTRB | None":
+	def getMathSourceObjectRect(self) -> RectLTRB | None:
 		"""Get the navigation rectangle for a supported web math source object."""
 		raise NotImplementedError
 
@@ -214,12 +222,12 @@ def getMathMlFromTextInfo(pos: textInfos.TextInfo) -> str | None:
 			continue
 		try:
 			return pos.getMathMl(field)
-		except (NotImplementedError, LookupError):
+		except NotImplementedError, LookupError:
 			continue
 	return None
 
 
-def interactWithMathMl(mathMl: str, sourceObj: "NVDAObject | None" = None) -> None:
+def interactWithMathMl(mathMl: str, sourceObj: NVDAObject | None = None) -> None:
 	"""Begin interaction with specified MathML markup, reporting any errors to the user.
 
 	This is intended to be called from scripts.

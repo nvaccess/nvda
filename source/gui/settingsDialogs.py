@@ -21,6 +21,8 @@ from enum import IntEnum
 from locale import strxfrm
 from typing import (
 	Any,
+	TYPE_CHECKING,
+	cast,
 )
 
 import audio
@@ -41,8 +43,7 @@ import logHandler
 from _magnifier import getMagnifier
 from _magnifier.commands import toggleMagnifier
 import _magnifier.config as magnifierConfig
-from _magnifier.utils.types import Filter, FullScreenMode, MagnifierTrackingType
-from _magnifier.fullscreenMagnifier import FullScreenMagnifier
+from _magnifier.utils.types import Filter, FullScreenMode, MagnifiedView, MagnifierTrackingType
 import queueHandler
 import requests
 import speech
@@ -109,6 +110,9 @@ from autoSettingsUtils.utils import UnsupportedConfigParameterError
 from . import nvdaControls
 from .dpiScalingHelper import DpiScalingHelperMixinWithoutInit
 
+if TYPE_CHECKING:
+	from _magnifier.fullscreenMagnifier import FullScreenMagnifier
+
 #: The size that settings panel text descriptions should be wrapped at.
 # Ensure self.scaleSize is used to adjust for OS scaling adjustments.
 PANEL_DESCRIPTION_WIDTH = 544
@@ -140,9 +144,9 @@ class SettingsDialog(
 		pass
 
 	class MultiInstanceErrorWithDialog(MultiInstanceError):
-		dialog: "SettingsDialog"
+		dialog: SettingsDialog
 
-		def __init__(self, dialog: "SettingsDialog", *args: object) -> None:
+		def __init__(self, dialog: SettingsDialog, *args: object) -> None:
 			self.dialog = dialog
 			super().__init__(*args)
 
@@ -1076,7 +1080,7 @@ class GeneralSettingsPanel(SettingsPanel):
 		if self.startAfterLogonCheckBox.IsEnabled() and self._hasStartAfterLogonChanged:
 			try:
 				config.setStartAfterLogon(self.startAfterLogonCheckBox.GetValue())
-			except (OSError, TypeError):
+			except OSError, TypeError:
 				log.exception("Unable to set start after sign-in")
 				if not core._hasShutdownBeenTriggered:
 					gui.message.MessageDialog(
@@ -1094,7 +1098,7 @@ class GeneralSettingsPanel(SettingsPanel):
 		if self.startOnLogonScreenCheckBox.IsEnabled() and self._hasStartOnLogonScreenChanged:
 			try:
 				config.setStartOnLogonScreen(self.startOnLogonScreenCheckBox.GetValue())
-			except (OSError, RuntimeError, TypeError):
+			except OSError, RuntimeError, TypeError:
 				log.exception("Unable to set start during sign-in")
 				if not core._hasShutdownBeenTriggered:
 					gui.message.MessageDialog(
@@ -1817,6 +1821,8 @@ class VoiceSettingsPanel(AutoSettingsMixin, SettingsPanel):
 
 		self._appendSymbolDictionariesList(settingsSizerHelper)
 
+		self._appendRepeatedSymbolsThreshold(settingsSizerHelper)
+
 		self._appendDelayedCharacterDescriptions(settingsSizerHelper)
 
 		self._appendSpeechDictionariesList(settingsSizerHelper)
@@ -1958,6 +1964,21 @@ class VoiceSettingsPanel(AutoSettingsMixin, SettingsPanel):
 			config.conf["speech"]["delayedCharacterDescriptions"],
 		)
 
+	def _appendRepeatedSymbolsThreshold(self, settingsSizerHelper: guiHelper.BoxSizerHelper) -> None:
+		validation = config.conf.getConfigValidation(("speech", "symbolRepeatAnnounceThreshold"))
+		# Translators: This is the label for a spin box in the speech settings panel.
+		# Runs of the same symbol at least this long are spoken as a count, such as "4 star".
+		# 0 turns counting off.
+		repeatedSymbolsLabelText = _("Count repeated symbols from (0 = off)")
+		self.repeatedSymbolsThresholdEdit = settingsSizerHelper.addLabeledControl(
+			repeatedSymbolsLabelText,
+			nvdaControls.SelectOnFocusSpinCtrl,
+			min=int(validation.kwargs["min"]),
+			max=int(validation.kwargs["max"]),
+			initial=config.conf["speech"]["symbolRepeatAnnounceThreshold"],
+		)
+		self.bindHelpEvent("RepeatedSymbolCount", self.repeatedSymbolsThresholdEdit)
+
 	def onAutoLanguageSwitchingChange(self, evt: wx.CommandEvent):
 		"""Take action when the autoLanguageSwitching checkbox is pressed."""
 		self.reportNotSupportedLanguageCombo.Enable(self.autoLanguageSwitchingCheckbox.IsChecked())
@@ -1977,6 +1998,7 @@ class VoiceSettingsPanel(AutoSettingsMixin, SettingsPanel):
 		config.conf["speech"]["trustVoiceLanguage"] = self.trustVoiceLanguageCheckbox.IsChecked()
 		self.unicodeNormalizationCombo.saveCurrentValueToConf()
 		self.sayAllReadingUnitCombo.saveCurrentValueToConf()
+		config.conf["speech"]["symbolRepeatAnnounceThreshold"] = self.repeatedSymbolsThresholdEdit.Value
 		config.conf["speech"]["reportNormalizedForCharacterNavigation"] = (
 			self.reportNormalizedForCharacterNavigationCheckBox.IsChecked()
 		)
@@ -2043,6 +2065,15 @@ class VoiceSettingsPanel(AutoSettingsMixin, SettingsPanel):
 		)
 
 	def isValid(self) -> bool:
+		if self.repeatedSymbolsThresholdEdit.Value == 1:
+			self._validationErrorMessageBox(
+				# Translators: Message shown when the repeated symbols count is set to 1.
+				message=_("Count repeated symbols from must be 0 (off), or 2 or more."),
+				# Translators: Same as the label for the repeated symbols spin box, without the final colon.
+				option=_("Count repeated symbols from (0 = off)"),
+				category=self.Parent.title,
+			)
+			return False
 		enabledSpeechModes = self.speechModesList.CheckedItems
 		if len(enabledSpeechModes) < 2:
 			log.debugWarning("Too few speech modes enabled.")
@@ -2647,8 +2678,8 @@ class BrowseModePanel(SettingsPanel):
 			maxLengthLabelText,
 			nvdaControls.SelectOnFocusSpinCtrl,
 			# min and max are not enforced in the config for virtualBuffers.maxLineLength
-			min=10,
-			max=250,
+			min=0,
+			max=1000,
 			initial=config.conf["virtualBuffers"]["maxLineLength"],
 		)
 		self.bindHelpEvent("BrowseModeSettingsMaxLength", self.maxLengthEdit)
@@ -2838,7 +2869,7 @@ class MathSettingsPanel(SettingsPanel):
 		"""
 		try:
 			return list(enumClass).index(enumClass(configValue))
-		except (ValueError, KeyError):
+		except ValueError, KeyError:
 			# If the config value is not found, default to the first option
 			return 0
 
@@ -2855,7 +2886,7 @@ class MathSettingsPanel(SettingsPanel):
 		"""
 		try:
 			return list(enumClass)[selectionIndex].value
-		except (IndexError, AttributeError):
+		except IndexError, AttributeError:
 			# If the selection is invalid, return the first option's value
 			return list(enumClass)[0].value  # noqa: RUF015
 
@@ -3325,6 +3356,16 @@ class DocumentFormattingPanel(SettingsPanel):
 
 		# Translators: This is the label for a checkbox in the
 		# document formatting settings panel.
+		smallCapsText = _("Small Caps")
+		self.smallCapsCheckBox = fontGroup.addItem(
+			wx.CheckBox(fontGroupBox, label=smallCapsText),
+		)
+		self.smallCapsCheckBox.SetValue(
+			config.conf["documentFormatting"]["reportSmallCaps"],
+		)
+
+		# Translators: This is the label for a checkbox in the
+		# document formatting settings panel.
 		emphasisText = _("E&mphasis")
 		self.emphasisCheckBox = fontGroup.addItem(wx.CheckBox(fontGroupBox, label=emphasisText))
 		self.emphasisCheckBox.SetValue(config.conf["documentFormatting"]["reportEmphasis"])
@@ -3629,6 +3670,7 @@ class DocumentFormattingPanel(SettingsPanel):
 		config.conf["documentFormatting"]["reportSuperscriptsAndSubscripts"] = (
 			self.superscriptsAndSubscriptsCheckBox.IsChecked()
 		)
+		config.conf["documentFormatting"]["reportSmallCaps"] = self.smallCapsCheckBox.IsChecked()
 		config.conf["documentFormatting"]["reportColor"] = self.colorCheckBox.IsChecked()
 		config.conf["documentFormatting"]["reportComments"] = self.commentsCheckBox.IsChecked()
 		config.conf["documentFormatting"]["reportBookmarks"] = self.bookmarksCheckBox.IsChecked()
@@ -3732,9 +3774,11 @@ class AudioPanel(SettingsPanel):
 		# Translators: This is the label for the select output device combo in NVDA audio settings.
 		# Examples of an output device are default soundcard, usb headphones, etc.
 		deviceListLabelText = _("Audio output &device:")
+		self._outputDeviceEnumerationAvailable = mmdevice.AudioUtilities is not None
 		self._deviceIds, deviceNames = zip(*mmdevice.getOutputDevices(includeDefault=True))
 		self.deviceList = sHelper.addLabeledControl(deviceListLabelText, wx.Choice, choices=deviceNames)
 		self.bindHelpEvent("SelectSynthesizerOutputDevice", self.deviceList)
+		self._updateOutputDeviceEnumerationAvailability(sHelper)
 		selectedOutputDevice = config.conf["audio"]["outputDevice"]
 		if selectedOutputDevice == config.conf.getConfigValidation(("audio", "outputDevice")).default:
 			selection = 0
@@ -3790,6 +3834,7 @@ class AudioPanel(SettingsPanel):
 		self.soundSplitComboBox.SetSelection(index)
 
 		self._appendSoundSplitModesList(sHelper)
+		self._updateSoundSplitAvailability(sHelper)
 
 		self._onSoundVolChange(None)
 
@@ -3824,7 +3869,41 @@ class AudioPanel(SettingsPanel):
 		]
 		self.soundSplitModesList.Select(0)
 
-	def onSave(self):
+	def _updateSoundSplitAvailability(self, settingsSizerHelper: guiHelper.BoxSizerHelper) -> None:
+		if audio.SOUND_SPLIT_AVAILABLE:
+			return
+		self.soundSplitComboBox.Disable()
+		self.soundSplitModesList.Disable()
+		settingsSizerHelper.addItem(
+			wx.StaticText(
+				self,
+				label=_(
+					# Translators: Explanation shown when the Sound Split feature cannot be used.
+					"Sound Split is unavailable because required Windows audio components are missing.",
+				),
+			),
+		)
+
+	def _updateOutputDeviceEnumerationAvailability(
+		self,
+		settingsSizerHelper: guiHelper.BoxSizerHelper,
+	) -> None:
+		if self._outputDeviceEnumerationAvailable:
+			return
+		self.deviceList.Disable()
+		settingsSizerHelper.addItem(
+			wx.StaticText(
+				self,
+				label=_(
+					# Translators: Explanation shown when audio output device selection cannot be used.
+					"Audio output device selection is unavailable because required audio components are missing.",
+				),
+			),
+		)
+
+	def _saveOutputDevice(self) -> None:
+		if not self._outputDeviceEnumerationAvailable:
+			return
 		selectedOutputDevice = self._deviceIds[self.deviceList.GetSelection()]
 		if config.conf["audio"]["outputDevice"] != selectedOutputDevice:
 			# Synthesizer must be reload if output device changes
@@ -3839,6 +3918,8 @@ class AudioPanel(SettingsPanel):
 			tones.terminate()
 			tones.initialize()
 
+	def onSave(self):
+		self._saveOutputDevice()
 		config.conf["audio"]["soundVolumeFollowsVoice"] = self.soundVolFollowCheckBox.IsChecked()
 		config.conf["audio"]["soundVolume"] = self.soundVolSlider.GetValue()
 
@@ -3867,7 +3948,7 @@ class AudioPanel(SettingsPanel):
 
 	def isValid(self) -> bool:
 		enabledSoundSplitModes = self.soundSplitModesList.CheckedItems
-		if len(enabledSoundSplitModes) < 1:
+		if audio.SOUND_SPLIT_AVAILABLE and len(enabledSoundSplitModes) < 1:
 			log.debugWarning("No sound split modes enabled.")
 			self._validationErrorMessageBox(
 				# Translators: Message shown when no sound split modes are enabled.
@@ -4015,6 +4096,7 @@ class RemoteSettingsPanel(SettingsPanel):
 		)
 		self.enableRemote.Bind(wx.EVT_CHECKBOX, self._onEnableRemote)
 		self.bindHelpEvent("RemoteEnable", self.enableRemote)
+		self._updateRemoteClientAvailability(sHelper)
 
 		remoteSettingsGroupSizer = wx.StaticBoxSizer(
 			wx.VERTICAL,
@@ -4134,6 +4216,23 @@ class RemoteSettingsPanel(SettingsPanel):
 
 		if globalVars.appArgs.secure:
 			self._disableDescendants(sizer, enabledInSecureMode)
+
+	def _updateRemoteClientAvailability(self, settingsSizerHelper: guiHelper.BoxSizerHelper) -> None:
+		import _remoteClient
+
+		if _remoteClient.remoteClientAvailable():
+			return
+		self.enableRemote.Disable()
+		settingsSizerHelper.addItem(
+			wx.StaticText(
+				self,
+				label=pgettext(
+					"remote",
+					# Translators: Explanation shown in Remote Access settings when the client cannot be loaded.
+					"Remote Access is unavailable because its required components could not be loaded.",
+				),
+			),
+		)
 
 	def _disableDescendants(self, sizer: wx.Sizer, excluded: Container[wx.Window]):
 		"""Disable all but the specified discendant windows of this sizer.
@@ -5256,7 +5355,7 @@ class BrailleDisplaySelectionDialog(SettingsDialog):
 				selectedPort = config.conf["braille"][displayName].get("port")
 				portNames = [p[0] for p in self.possiblePorts]
 				selection = portNames.index(selectedPort)
-			except (KeyError, ValueError):
+			except KeyError, ValueError:
 				# Display name not in config or port not valid
 				selection = 0
 			self.portsList.SetSelection(selection)
@@ -6239,8 +6338,8 @@ class MagnifierPanel(SettingsPanel):
 			magnifier.zoomLevel = roundedZoom
 			magnifier._panStep = selectedPanStep
 			magnifier.filterType = selectedFilter
-			if isinstance(magnifier, FullScreenMagnifier):
-				magnifier._fullscreenMode = selectedMode
+			if magnifier._MAGNIFIED_VIEW == MagnifiedView.FULLSCREEN:
+				cast("FullScreenMagnifier", magnifier)._fullscreenMode = selectedMode
 
 	def _onImmediateSettingChange(self, evt: wx.CommandEvent):
 		"""Handle immediate updates for non-enable magnifier settings."""
@@ -6426,8 +6525,8 @@ class MagnifierPanel(SettingsPanel):
 			magnifier.zoomLevel = self._zoomInitially
 			magnifier._panStep = self._panStepInitially
 			magnifier.filterType = self._filterInitially
-			if isinstance(magnifier, FullScreenMagnifier):
-				magnifier._fullscreenMode = self._trackingModeInitially
+			if magnifier._MAGNIFIED_VIEW == MagnifiedView.FULLSCREEN:
+				cast("FullScreenMagnifier", magnifier)._fullscreenMode = self._trackingModeInitially
 
 		if self._magnifierEnabledInitially != magnifierConfig.getEnabled():
 			toggleMagnifier()
@@ -6529,6 +6628,16 @@ class PrivacyAndSecuritySettingsPanel(SettingsPanel):
 		self._screenCurtainEnabledCheckbox.Bind(wx.EVT_CHECKBOX, self._ensureScreenCurtainEnableState)
 		self._screenCurtainEnabledCheckbox.Enable(isScreenCurtainAvailable)
 		self.bindHelpEvent("ScreenCurtainEnable", self._screenCurtainEnabledCheckbox)
+		if not isScreenCurtainAvailable:
+			screenCurtainGroup.addItem(
+				wx.StaticText(
+					self,
+					label=_(
+						# Translators: Explanation shown when Screen Curtain cannot be used.
+						"Screen Curtain is unavailable because the Windows Magnification API could not be initialized.",
+					),
+				),
+			)
 
 		self._screenCurtainWarnOnLoadCheckbox = screenCurtainGroup.addItem(
 			wx.CheckBox(
@@ -6739,6 +6848,20 @@ class NVDASettingsDialog(MultiCategorySettingsDialog):
 	if not globalVars.appArgs.secure:
 		categoryClasses.append(AdvancedPanel)
 
+	@classmethod
+	def _getCategoryClasses(cls) -> list[type[SettingsPanel]]:
+		import mathPres
+
+		return [
+			category
+			for category in cls.categoryClasses
+			if category is not MathSettingsPanel or mathPres._mathCATAvailable
+		]
+
+	def __init__(self, parent: wx.Window, initialCategory: type[SettingsPanel] | None = None):
+		self.categoryClasses = self._getCategoryClasses()
+		super().__init__(parent, initialCategory)
+
 	def makeSettings(self, settingsSizer):
 		# Ensure that after the settings dialog is created the name is set correctly
 		super().makeSettings(settingsSizer)
@@ -6869,6 +6992,8 @@ class SpeechSymbolsDialog(SettingsDialog):
 		# See the "Punctuation/Symbol Pronunciation" section of the User Guide for details.
 		self.symbolsList.AppendColumn(_("Preserve"))
 		self.symbolsList.Bind(wx.EVT_LIST_ITEM_FOCUSED, self.onListItemFocused)
+		self.symbolsList.Bind(wx.EVT_CONTEXT_MENU, self.onContextMenu)
+		self.symbolsList.Bind(wx.EVT_CHAR_HOOK, self.onCharHook)
 
 		# Translators: The label for the group of controls in symbol pronunciation dialog to change the pronunciation of a symbol.
 		changeSymbolText = _("Change selected symbol")
@@ -7077,6 +7202,30 @@ class SpeechSymbolsDialog(SettingsDialog):
 			# We don't get a new focus event with the new index.
 			self.symbolsList.sendListItemFocusedEvent(index)
 		self.symbolsList.SetFocus()
+
+	def onCharHook(self, evt: wx.KeyEvent):
+		key = evt.GetKeyCode()
+		# Get the selected symbol, if there is one.
+		index = self.symbolsList.GetFirstSelected()
+		if index >= 0:
+			symbol = self.filteredSymbols[index]
+			if key == wx.WXK_DELETE and not self.symbolProcessor.isBuiltin(symbol.identifier):
+				self.OnRemoveClick(None)
+		evt.Skip()
+
+	def onContextMenu(self, evt: wx.ContextMenuEvent):
+		# Get the selected symbol, if there is one.
+		index = self.symbolsList.GetFirstSelected()
+		menu = wx.Menu()
+		if index >= 0:
+			symbol = self.filteredSymbols[index]
+			# Built-in symbols can't be removed.
+			if not self.symbolProcessor.isBuiltin(symbol.identifier):
+				# Translators: Context menu item label to remove a symbol
+				removeItem = menu.Append(wx.ID_ANY, _("Re&move"))
+				self.Bind(wx.EVT_MENU, self.OnRemoveClick, removeItem)
+		self.PopupMenu(menu)
+		menu.Destroy()
 
 	def onOk(self, evt):
 		self.onSymbolEdited()

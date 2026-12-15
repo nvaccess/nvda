@@ -35,8 +35,8 @@ env:
   supportedRunners: '["windows-2022", "windows-2025-vs2026"]'
   defaultArch: x64
   supportedArchitectures: '["x64"]'
-  defaultPythonVersion: '3.13.17'
-  supportedPythonVersions: '["3.13.17"]'
+  defaultPythonVersion: '3.15.2'
+  supportedPythonVersions: '["3.15.2"]'
 
 jobs:
   matrix:
@@ -105,7 +105,7 @@ jobs:
             architecture: x86
             update-environment: false
     - name: Install the latest version of uv
-      uses: astral-sh/setup-uv@v10.3.3
+      uses: astral-sh/setup-uv@v10.4.0
       with:
         prune-cache: true
         python-version: cpython-${{ matrix.pythonVersion }}-windows-${{ env.uv-arch }}-none
@@ -115,6 +115,8 @@ jobs:
       run: ci/scripts/setSconsArgs.ps1
       env:
         apiSigningToken: ${{ github.event_name == 'push' && secrets.API_SIGNING_TOKEN || '' }}
+    - name: Download l10nUtil
+      run: curl https://github.com/nvaccess/nvdaL10n/releases/latest/download/l10nUtil.exe -L -o miscDeps/tools/l10nUtil.exe
     - name: Set cache key for SCons MSVC Cache
       shell: bash
       run: echo "SCONS_CACHE_KEY=${RUNNER_OS}-${ImageVersion}" >> $GITHUB_ENV
@@ -171,7 +173,7 @@ jobs:
             python-version: ${{ env.defaultPythonVersion }}
             architecture: ${{ env.defaultArch }}
     - name: Install the latest version of uv
-      uses: astral-sh/setup-uv@v10.3.3
+      uses: astral-sh/setup-uv@v10.4.0
       with:
         prune-cache: true
     - name: Static type analysis
@@ -196,7 +198,7 @@ jobs:
         python-version: ${{ env.defaultPythonVersion }}
         architecture: ${{ env.defaultArch }}
     - name: Install the latest version of uv
-      uses: astral-sh/setup-uv@v10.3.3
+      uses: astral-sh/setup-uv@v10.4.0
       with:
         prune-cache: true
     - name: Static type analysis
@@ -205,22 +207,23 @@ jobs:
   checkPo:
     name: Check po files for errors
     runs-on: ${{ needs.matrix.outputs.defaultRunner }}
-    needs: matrix
+    needs: [matrix, buildNVDA]
     permissions:
       contents: read
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v7
+    - name: Checkout cached build
+      uses: actions/cache/restore@v6
       with:
-        # Include gettext
-        submodules: true
+        path: .
+        key: ${{ github.ref }}-${{ github.run_id }}-${{ env.defaultPythonVersion }}-${{ env.defaultArch }}
+        fail-on-cache-miss: true
     - name: Set up python
       uses: actions/setup-python@v7
       with:
         python-version: ${{ env.defaultPythonVersion }}
         architecture: ${{ env.defaultArch }}
     - name: Install the latest version of uv
-      uses: astral-sh/setup-uv@v10.3.3
+      uses: astral-sh/setup-uv@v10.4.0
       with:
         prune-cache: true
     - name: Run prek
@@ -258,7 +261,7 @@ jobs:
             python-version: ${{ env.defaultPythonVersion }}
             architecture: ${{ env.defaultArch }}
     - name: Install the latest version of uv
-      uses: astral-sh/setup-uv@v10.3.3
+      uses: astral-sh/setup-uv@v10.4.0
       with:
         prune-cache: true
     - name: Check comments for translators
@@ -292,7 +295,7 @@ jobs:
             python-version: ${{ env.defaultPythonVersion }}
             architecture: ${{ env.defaultArch }}
     - name: Install the latest version of uv
-      uses: astral-sh/setup-uv@v10.3.3
+      uses: astral-sh/setup-uv@v10.4.0
       with:
         prune-cache: true
     - name: License check
@@ -327,7 +330,7 @@ jobs:
             python-version: ${{ matrix.pythonVersion }}
             architecture: ${{ matrix.arch }}
     - name: Install the latest version of uv
-      uses: astral-sh/setup-uv@v10.3.3
+      uses: astral-sh/setup-uv@v10.4.0
       with:
         prune-cache: true
         python-version: cpython-${{ matrix.pythonVersion }}-windows-${{ env.uv-arch }}-none
@@ -379,20 +382,19 @@ jobs:
             name: makePot results
             path: output
     - name: Install the latest version of uv
-      uses: astral-sh/setup-uv@v10.3.3
+      uses: astral-sh/setup-uv@v10.4.0
       with:
         prune-cache: true
     - name: Upload translations to Crowdin
       env:
-        crowdinProjectID: ${{ vars.CROWDIN_PROJECT_ID }}
         crowdinAuthToken: ${{ secrets.CROWDIN_AUTH_TOKEN }}
-      run: uv run --with requests --directory ${{ github.workspace }} ci\scripts\crowdinSync.py uploadSourceFile 2 output\nvda.pot 2>&1
+      run: miscDeps/tools/l10nUtil.exe uploadSourceFile output/nvda.pot
 
   createLauncher:
     name: Create launcher
     runs-on: ${{ needs.matrix.outputs.defaultRunner }}
     needs: [matrix, buildNVDA]
-    timeout-minutes: 35
+    timeout-minutes: 45
     permissions:
       contents: read
       actions: write
@@ -422,7 +424,7 @@ jobs:
             python-version: ${{ matrix.pythonVersion }}
             architecture: ${{ matrix.arch }}
     - name: Install the latest version of uv
-      uses: astral-sh/setup-uv@v10.3.3
+      uses: astral-sh/setup-uv@v10.4.0
       with:
         prune-cache: true
         python-version: cpython-${{ matrix.pythonVersion }}-windows-${{ env.uv-arch }}-none
@@ -548,7 +550,7 @@ jobs:
         path: output
     - parallel:
         - name: Install the latest version of uv
-          uses: astral-sh/setup-uv@v10.3.3
+          uses: astral-sh/setup-uv@v10.4.0
           with:
             prune-cache: true
             python-version: cpython-${{ matrix.pythonVersion }}-windows-${{ env.uv-arch }}-none
@@ -667,7 +669,7 @@ jobs:
             curl -L -o dump_syms.zip https://github.com/mozilla/dump_syms/releases/download/v2.3.5/dump_syms-x86_64-pc-windows-msvc.zip
             7z x dump_syms.zip dump_syms.exe
     - name: Install the latest version of uv
-      uses: astral-sh/setup-uv@v10.3.3
+      uses: astral-sh/setup-uv@v10.4.0
       with:
         prune-cache: true
     - name: Upload symbols to Mozilla

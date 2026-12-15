@@ -534,6 +534,9 @@ class _Detector:
 		# Clear the stop event before a scan is started.
 		# Since a scan can take some time to complete, another thread can set the stop event to cancel it.
 		self._stopEvent.clear()
+		# Windows adds the interfaces of a device one by one, so several scans can run within one core pump cycle.
+		# Each needs the devices as they are now, not as cached by the first.
+		deviceInfoFetcher.invalidateCache()
 		if preferredDevice:
 			if _isDebug():
 				log.debug("Trying preferred device first: %r", preferredDevice)
@@ -723,7 +726,7 @@ def driverIsEnabledForAutoDetection(driver: str) -> bool:
 
 def getSupportedBrailleDisplayDrivers(
 	onlyEnabled: bool = False,
-) -> Generator[type["braille.display.driver.BrailleDisplayDriver"], Any, Any]:
+) -> Generator[type[braille.display.driver.BrailleDisplayDriver], Any, Any]:
 	return braille.display.getDisplayDrivers(
 		lambda d: (
 			d.isThreadSafe
