@@ -325,22 +325,72 @@ class EditableTextBase(editableText.EditableText, NVDAObject):
 		"""Return the current overtype mode, or None if the application cannot report it."""
 		return None
 
+	# Keep one pending check per editor. Closely spaced presses use the original
+	# baseline and settle on the final state, rather than speaking twice.
+	_overtypeModeBeforeInsert: bool | None = None
+	_overtypeModeCheckAfter = 0.0
+	_overtypeModeCheckDeadline = 0.0
+	_OVERTYPE_CHECK_INTERVAL_MS = 50
+	_OVERTYPE_CHECK_TIMEOUT_SEC = 0.3
+
 	# No description: this is an intercepted command which sends the original gesture to the application.
 	def script_reportOvertypeMode(self, gesture: "InputGesture") -> None:
+		if api.getFocusObject() is not self:
+			gesture.send()
+			return
+		checkPending = self._overtypeModeBeforeInsert is not None
 		try:
-			previousMode = self.isOvertypeMode
+			previousMode = self._overtypeModeBeforeInsert if checkPending else self.isOvertypeMode
 		finally:
 			gesture.send()
-		if previousMode is not None:
-			# Query again on the main thread once the application has processed the key.
-			core.callLater(100, self._reportOvertypeModeChange, previousMode)
+		if previousMode is None:
+			return
 
-	def _reportOvertypeModeChange(self, previousMode: bool) -> None:
+		now = time.monotonic()
+		self._overtypeModeBeforeInsert = previousMode
+		self._overtypeModeCheckAfter = now + self._OVERTYPE_CHECK_INTERVAL_MS / 1000
+		self._overtypeModeCheckDeadline = now + self._OVERTYPE_CHECK_TIMEOUT_SEC
+		if not checkPending:
+			core.callLater(self._OVERTYPE_CHECK_INTERVAL_MS, self._checkOvertypeModeChange)
+
+	def _checkOvertypeModeChange(self) -> None:
+		previousMode = self._overtypeModeBeforeInsert
+		if previousMode is None:
+			return
 		if api.getFocusObject() is not self:
+			self._overtypeModeBeforeInsert = None
 			return
-		currentMode = self.isOvertypeMode
+		now = time.monotonic()
+		checkAfter = self._overtypeModeCheckAfter
+		if now < checkAfter:
+			# A later Insert was sent while this check was waiting.
+			delay = max(1, round((checkAfter - now) * 1000))
+			core.callLater(delay, self._checkOvertypeModeChange)
+			return
+		try:
+			currentMode = self.isOvertypeMode
+		except Exception:
+			self._overtypeModeBeforeInsert = None
+			raise
+		if api.getFocusObject() is not self:
+			self._overtypeModeBeforeInsert = None
+			return
+		if self._overtypeModeCheckAfter != checkAfter:
+			# The editor may pump events while reporting its state. Let a new press settle first.
+			delay = max(1, round((self._overtypeModeCheckAfter - time.monotonic()) * 1000))
+			core.callLater(delay, self._checkOvertypeModeChange)
+			return
 		if currentMode is None or currentMode == previousMode:
+			remainingMs = round((self._overtypeModeCheckDeadline - time.monotonic()) * 1000)
+			if remainingMs > 0:
+				core.callLater(
+					min(remainingMs, self._OVERTYPE_CHECK_INTERVAL_MS), self._checkOvertypeModeChange
+				)
+			else:
+				self._overtypeModeBeforeInsert = None
 			return
+
+		self._overtypeModeBeforeInsert = None
 		if currentMode:
 			# Translators: Reported when typing will replace existing text instead of inserting it.
 			ui.message(_("overtype on"))
