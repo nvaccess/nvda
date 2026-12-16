@@ -168,7 +168,7 @@ def read_welcome_dialog():
 					"down the NVDA key while pressing other keys. By default, the Insert and numpad Insert keys "
 					"may both be used as the NVDA key. You can also configure NVDA to use the Caps Lock as the NVDA "
 					"key. Press NVDA plus n at any time to activate the NVDA menu. From this menu, you can configure "
-					"NVDA, get help, and access other NVDA functions."
+					"NVDA, get help including the NVDA User Guide, and access other NVDA functions."
 				),
 				"Options  grouping",
 				"Keyboard layout:  combo box  desktop  collapsed  Alt plus k",
