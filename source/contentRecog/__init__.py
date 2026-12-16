@@ -12,19 +12,19 @@ Recognizers take an image and produce text.
 They are implemented using the L{ContentRecognizer} class.
 """
 
-from collections import namedtuple  # noqa: I001
 import ctypes
-from typing import Dict, List, Union  # noqa: F401, UP035
-from collections.abc import Callable
-import garbageHandler
-from baseObject import AutoPropertyObject
-import cursorManager
-import textInfos.offsets
 from abc import ABCMeta, abstractmethod
+from collections import namedtuple
+from collections.abc import Callable
+
+import cursorManager
+import garbageHandler
+import textInfos.offsets
+from baseObject import AutoPropertyObject
 from locationHelper import RectLTWH
 from NVDAObjects import NVDAObject
 
-onRecognizeResultCallbackT = Callable[[Union["RecognitionResult", Exception]], None]
+onRecognizeResultCallbackT = Callable[["RecognitionResult | Exception"], None]
 
 
 class BaseContentRecogTextInfo(cursorManager._ReviewCursorManagerTextInfo):
@@ -65,7 +65,7 @@ class ContentRecognizer(AutoPropertyObject):
 	def recognize(
 		self,
 		pixels: ctypes.Array,
-		imageInfo: "RecogImageInfo",
+		imageInfo: RecogImageInfo,
 		onResult: onRecognizeResultCallbackT,
 	):
 		"""Asynchronously recognize content from an image.

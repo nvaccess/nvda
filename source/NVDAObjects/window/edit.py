@@ -24,7 +24,7 @@ import textUtils
 import watchdog
 import winKernel
 import winUser
-from comtypes import BSTR, COMError
+from comtypes import BSTR, COMError  # pyright: ignore[reportPrivateImportUsage]
 from controlTypes import TextAlign, TextPosition
 from logHandler import log
 from textUtils.segFlag import CharSegFlag, WordSegFlag
@@ -1154,7 +1154,7 @@ class Edit(EditableTextWithAutoSelectDetection, EditBase):
 					winUser.OBJID_NATIVEOM,
 					interface=comInterfaces.tom.ITextDocument,
 				)
-			except (COMError, OSError):
+			except COMError, OSError:
 				log.debugWarning("Error getting ITextDocument", exc_info=True)
 				self._ITextDocumentObject = None
 		return self._ITextDocumentObject
@@ -1196,7 +1196,7 @@ class RichEdit(Edit):
 		# We then fall back to normal Edit support.
 		try:
 			return self.TextInfo(self, position)
-		except (COMError, AttributeError):
+		except COMError, AttributeError:
 			log.debugWarning("Could not instanciate ITextDocumentTextInfo", exc_info=True)
 			self.TextInfo = EditTextInfo
 			return self.TextInfo(self, position)

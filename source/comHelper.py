@@ -48,7 +48,7 @@ def getActiveObject(progid, dynamic=False, appModule=None):
 		if dynamic:
 			return comtypes.client.dynamic.Dispatch(p.QueryInterface(IDispatch))
 		else:
-			return comtypes.client.GetBestInterface(p)
+			return comtypes.client.GetBestInterface(p)  # pyright: ignore[reportPrivateImportUsage]
 	try:
 		return comtypes.client.GetActiveObject(progid, dynamic=dynamic)
 	except OSError as e:
