@@ -803,6 +803,90 @@ class TestAddonSessionLaunch(unittest.TestCase):
 			with self.subTest(exitConfirmGrace=exitConfirmGrace), self.assertRaises(ValueError):
 				AddonSession(controller, exitConfirmGrace=exitConfirmGrace)
 
+	def test_invalidStartTimeoutIsRejected(self):
+		"""Passing a non-positive or infinite value to ``AddonSession()`` fails."""
+		controller = MagicMock()
+		for startTimeout in (0, -1.23, float("inf"), float("-inf"), float("nan")):
+			with self.subTest(startTimeout=startTimeout), self.assertRaises(ValueError):
+				AddonSession(controller, startTimeout=startTimeout)
+
+	def test_invalidStopTimeoutIsRejected(self):
+		"""Passing a non-positive or infinite value to ``AddonSession()`` fails."""
+		controller = MagicMock()
+		for stopTimeout in (0, -1.23, float("inf"), float("-inf"), float("nan")):
+			with self.subTest(stopTimeout=stopTimeout), self.assertRaises(ValueError):
+				AddonSession(controller, stopTimeout=stopTimeout)
+
+	def test_startRejectsInvalidTimeout(self):
+		"""Passing a non-positive or infinite value to ``AddonSession.start`` fails."""
+		controller = MagicMock()
+		session = AddonSession(controller)
+		for timeout in (0, -1.23, float("inf"), float("-inf"), float("nan")):
+			with self.subTest(timeout=timeout):
+				with self.assertRaises(ValueError):
+					session.start(timeout=timeout)
+				controller.start.assert_not_called()
+				controller.reset_mock()
+				self.assertIs(session.state, SessionState.NEW)
+
+	def test_stopRejectsInvalidTimeout(self):
+		"""Passing a non-positive or infinite value to ``AddonSession.start`` fails."""
+		session = AddonSession(MagicMock())
+		for timeout, state in itertools.product(
+			(0, -1.23, float("inf"), float("-inf"), float("nan")),
+			SessionState,
+		):
+			with (
+				patch.object(session, "_state", new=state),
+				patch.object(session, "_stopHost") as stopHost,
+				self.subTest(timeout=timeout),
+			):
+				with self.assertRaises(ValueError):
+					session.stop(timeout=timeout)
+				self.assertIs(session.state, state)
+				stopHost.assert_not_called()
+
+	def test_startTimeoutValue(self):
+		session = AddonSession(MagicMock(), startTimeout=1.23)
+		with (
+			patch("_art.session.addonSession.time", SimpleNamespace(monotonic=MagicMock(return_value=0.0))),
+			patch.object(session, "_connectHost", side_effect=RuntimeError) as connectHost,
+		):
+			with self.assertRaises(HostLaunchError):
+				session.start()
+			connectHost.assert_called_once_with(1.23)
+			connectHost.reset_mock()
+			session._state = SessionState.NEW
+			with self.assertRaises(HostLaunchError):
+				session.start(timeout=None)
+			connectHost.assert_called_once_with(1.23)
+			connectHost.reset_mock()
+			session._state = SessionState.NEW
+			with self.assertRaises(HostLaunchError):
+				session.start(timeout=4.56)
+			connectHost.assert_called_once_with(4.56)
+
+	def test_stopTimeoutValue(self):
+		session = AddonSession(MagicMock(), stopTimeout=1.23)
+		session._state = SessionState.READY
+
+		def stop(timeout: float) -> None:
+			with session._stateChanged:
+				session._setState(SessionState.STOPPED)
+				session._stopClaimed = session._cleanupClaimed = False
+
+		with patch.object(session, "_doShutdown", side_effect=stop) as doShutdown:
+			session.stop()
+			doShutdown.assert_called_once_with(1.23)
+			doShutdown.reset_mock()
+			session._state = SessionState.READY
+			session.stop(timeout=None)
+			doShutdown.assert_called_once_with(1.23)
+			doShutdown.reset_mock()
+			session._state = SessionState.READY
+			session.stop(timeout=4.56)
+			doShutdown.assert_called_once_with(4.56)
+
 	def test_newSessionIsNotReady(self):
 		"""Nothing is reachable before the session has been started."""
 		session = self.makeSession()
@@ -2045,7 +2129,7 @@ class TestCleanupRetry(unittest.TestCase):
 			self.session.retryCleanup()
 		with patch.object(self.session, "_doShutdown") as shutdown:
 			# Simulate a stop caller resuming after retry took over from its failed worker launch.
-			self.session._finishStopping()
+			self.session._stopHost()
 			shutdown.assert_not_called()
 		self.assertTrue(self.session._cleanupClaimed)
 		self.releaseWorker.set()
