@@ -113,8 +113,6 @@ class _WindowsLockedState(AutoPropertyObject):
 	isWindowsLocked: bool
 
 	def _get_isWindowsLocked(self) -> bool:
-		from winAPI.sessionTracking import _isWindowsLocked_checkViaSessionQuery  # noqa: PLW0406
-
 		return _isWindowsLocked_checkViaSessionQuery()
 
 
