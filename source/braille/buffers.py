@@ -377,9 +377,36 @@ class BrailleBuffer(baseObject.AutoPropertyObject):
 
 	def scrollTo(self, region, pos):
 		pos = self.regionPosToBufferPos(region, pos)
+		prevStart: int | None = None
 		while pos >= self.windowEndPos:
+			candidatePrevStart = self.windowStartPos
 			if not self._nextWindow():
 				break
+			prevStart = candidatePrevStart
+		if (
+			prevStart is not None
+			and pos == self.windowStartPos
+			and pos > prevStart
+			and pos < len(self.brailleCells)
+			and self.brailleCells[pos] == 0
+			and self.brailleCells[pos - 1] != 0
+			and config.conf["braille"]["textWrap"].calculated()
+			in (
+				BrailleTextWrapFlag.AT_WORD_BOUNDARIES,
+				BrailleTextWrapFlag.AT_WORD_OR_SYLLABLE_BOUNDARIES,
+			)
+		):
+			# A word ended right at the previous window edge and the cursor landed on the following space.
+			# Keep that word with the cursor at the start of the new window when word wrap is enabled.
+			try:
+				lastSpaceIndex = rindex(self.brailleCells, 0, prevStart, pos)
+			except ValueError:
+				pass
+			else:
+				savedStart = self.windowStartPos
+				self.windowStartPos = lastSpaceIndex + 1
+				if pos >= self.windowEndPos:
+					self.windowStartPos = savedStart
 		while pos < self.windowStartPos:
 			if not self._previousWindow():
 				break
