@@ -409,6 +409,8 @@ class AddonSession[HostPipeEnd]:
 		exitConfirmGrace: float = _EXIT_CONFIRM_GRACE,
 		heartbeatInterval: float = _HEARTBEAT_INTERVAL,
 		consecutiveHeartbeatMissLimit: int = _CONSECUTIVE_HEARTBEAT_MISS_LIMIT,
+		startTimeout: float = _STARTUP_TIMEOUT,
+		stopTimeout: float = _SHUTDOWN_TIMEOUT,
 	) -> None:
 		"""Initializer.
 
@@ -420,10 +422,16 @@ class AddonSession[HostPipeEnd]:
 			Defaults to :const:`_HEARTBEAT_INTERVAL`.
 		:param consecutiveHeartbeatMissLimit: The number of heartbeat requests the host may fail to acknowledge on time before being considered unresponsive.
 			Defaults to :const:`_CONSECUTIVE_HEARTBEAT_MISS_LIMIT`.
+		:param startTimeout: How long, in seconds, to give a starting host to reach readiness.
+			Defaults to :const:`_STARTUP_TIMEOUT`.
+		:param startTimeout: How long, in seconds, to give a host asked to stop to exit before it is killed.
+			Defaults to :const:`_SHUTDOWN_TIMEOUT`.
 		:raises ValueError: If ``exitConfirmGrace`` is nonpositive or infinite.
 		:raises ValueError: If ``heartbeatInterval`` is nonpositive or infinite.
 		:raises ValueError: if ``consecutiveHeartbeatMissLimit`` is nonpositive.
 		:raises TypeError: If ``consecutiveHeartbeatMissLimit`` is not an integer.
+		:raises ValueError: If ``startTimeout`` is nonpositive or infinite.
+		:raises ValueError: If ``stopTimeout`` is nonpositive or infinite.
 		"""
 		if not 0 < exitConfirmGrace < float("inf"):
 			raise ValueError("exitConfirmGrace must be finite and positive")
@@ -433,6 +441,10 @@ class AddonSession[HostPipeEnd]:
 			raise TypeError("consecutiveHeartbeatMissLimit must be integral.")
 		if not 0 < consecutiveHeartbeatMissLimit:
 			raise ValueError("consecutiveHeartbeatMissLimit must be positive.")
+		if not 0 < startTimeout < float("inf"):
+			raise ValueError("startTimeout must be finite and positive")
+		if not 0 < stopTimeout < float("inf"):
+			raise ValueError("stopTimeout must be finite and positive")
 		self._controller = controller
 		self._exitConfirmGrace = exitConfirmGrace
 		self._heartbeatInterval = heartbeatInterval
@@ -454,7 +466,8 @@ class AddonSession[HostPipeEnd]:
 		self._heartbeatWatcher: threading.Thread | None = None
 		self._stopClaimed: bool = False
 		self._cleanupClaimed: bool = False
-		self._shutdownTimeout: float | None = None
+		self._startTimeout = startTimeout
+		self._shutdownTimeout = stopTimeout
 
 	@property
 	def state(self) -> SessionState:
@@ -524,26 +537,29 @@ class AddonSession[HostPipeEnd]:
 		if not self._stateChanged.wait_for(predicate, max(0.0, deadline - time.monotonic())):
 			raise _DeadlineExpiredError("Host startup timed out")
 
-	def start(self, *, timeout: float = _STARTUP_TIMEOUT) -> None:
+	def start(self, *, timeout: float | None = None) -> None:
 		"""Launch the host and wait for it to signal readiness.
 
 		Blocks until the host is ready and its root service is available, or the session fails.
-		Startup is bounded by ``timeout``, including when stopped while starting.
+		Startup is bounded by ``timeout`` or the session-default startup timeout, including when stopped while starting.
 		If the session is stopped in the meantime, the host is allowed to finish launching and then stopped.
 		A controller still blocked at the deadline is cleaned up when it returns.
 
-		:param timeout: Seconds allowed for launch, readiness and fetching the host's root service.
-			Defaults to :const:`_STARTUP_TIMEOUT`.
-		:raises ValueError: If ``timeout`` is nonpositive or infinite.
+		:param timeout: Seconds allowed for launch, readiness and fetching the host's root service,
+			or ``None`` to use the configured default.
+			Defaults to ``None``.
+		:raises ValueError: If ``timeout`` is not ``None``, but is nonpositive or infinite.
 		:raises RuntimeError: If the session has already been started.
 		:raises HostLaunchError: If the host could not be started, reported a failed launch,
 			did not expose its root service, startup timed out, or the session was stopped while starting.
 			The session is ``FAILED`` or ``STOPPED`` respectively; a blocked launch is cleaned up later.
 			Startup timeouts have a :class:`TimeoutError` as their cause.
 		"""
+		dbg(f"called with {timeout=} ({self._startTimeout=})")
+		timeout = timeout if timeout is not None else self._startTimeout
 		if not 0 < timeout < float("inf"):
 			raise ValueError("startupTimeout must be finite and positive")
-		print(f"start: called with {timeout=}")
+		dbg(f"Using {timeout=}")
 		with self._stateChanged:
 			if self._state is not SessionState.NEW:
 				raise RuntimeError(f"Add-on session has already been started (state: {self._state.name})")
@@ -717,7 +733,7 @@ class AddonSession[HostPipeEnd]:
 			self._fail(HostReportedStartupFailure(failure))
 			raise HostLaunchError(self._failure)
 		# The session was stopped while starting, and ``stop`` is waiting for this thread to stop the host.
-		self._finishStopping()
+		self._stopHost()
 		with self._stateChanged:
 			if self._state in (SessionState.FAILING, SessionState.FAILED):
 				raise HostLaunchError(self._failure)
@@ -895,7 +911,7 @@ class AddonSession[HostPipeEnd]:
 
 		return callback
 
-	def stop(self, *, timeout: float = _SHUTDOWN_TIMEOUT) -> None:
+	def stop(self, *, timeout: float | None = None) -> None:
 		"""Stop the session and its host.
 
 		Blocks until the session is ``STOPPED`` or ``FAILED``.
@@ -905,7 +921,14 @@ class AddonSession[HostPipeEnd]:
 		Safe to call more than once, and on a session that failed or was never started.
 		A failed session stays ``FAILED``; any other session becomes ``STOPPED``,
 		unless it fails while shutting down.
+
+		:param timeout: How long, in seconds, to wait for the host to exit cooperatively before killing it,
+			or ``None`` to use the configured default.
+			Defaults to ``None``.
+		:raises ValueError: If ``timeout`` is not ``None``, but is nonpositive or infinite.
 		"""
+		if timeout is not None and not 0 < timeout < float("inf"):
+			raise ValueError("timeout must be finite and positive")
 		with self._stateChanged:
 			match self._state:
 				case SessionState.NEW | SessionState.STOPPED | SessionState.FAILING | SessionState.FAILED:
@@ -916,14 +939,15 @@ class AddonSession[HostPipeEnd]:
 					oldState = self._state
 					if self._state is not SessionState.STOPPING:
 						# ``start`` stops the host if ``state`` is ``STOPPING`` when launch has finished.
-						self._shutdownTimeout = timeout
+						if timeout is not None:
+							self._shutdownTimeout = timeout
 						self._setState(SessionState.STOPPING)
 					if oldState is not SessionState.READY:
 						self._stateChanged.wait_for(
 							lambda: self._state.isFinal or self._state is SessionState.FAILING,
 						)
 		if oldState is SessionState.READY:
-			self._finishStopping()
+			self._stopHost()
 		with self._stateChanged:
 			match self._state:
 				case SessionState.STOPPED:
@@ -948,16 +972,6 @@ class AddonSession[HostPipeEnd]:
 				succeded = self._state is SessionState.FAILED
 		return succeded
 
-	def _finishStopping(self) -> None:
-		"""Stop the host of a ``STOPPING`` session, and mark the session ``STOPPED``.
-
-		Must be called by exactly one thread per session, without :attr:`_stateChanged` held.
-		"""
-		assert self._shutdownTimeout is not None, (
-			"transitioning a session to STOPPING should record the requested cooperative shutdown timeout"
-		)
-		self._stopHost(timeout=self._shutdownTimeout)
-
 	def _fail(self, reason: AddonSessionFailure, *, stopHost: bool = True) -> None:
 		"""Mark the session as failed, and stop the host.
 
@@ -977,7 +991,7 @@ class AddonSession[HostPipeEnd]:
 		if stopHost:
 			self._stopHost()
 
-	def _stopHost(self, *, timeout: float = _SHUTDOWN_TIMEOUT) -> None:
+	def _stopHost(self) -> None:
 		"""Close the control connection, then stop the host.
 
 		Closing the connection first lets a healthy host see end-of-file and exit by itself.
@@ -987,7 +1001,11 @@ class AddonSession[HostPipeEnd]:
 				self._stopClaimed = True
 				self._cleanupClaimed = True
 				try:
-					threading.Thread(target=self._doShutdown, args=(timeout,), daemon=True).start()
+					threading.Thread(
+						target=self._doShutdown,
+						args=(self._shutdownTimeout,),
+						daemon=True,
+					).start()
 				except Exception as e:
 					log.exception("Failed to start shutdown worker")
 					self._fail(
