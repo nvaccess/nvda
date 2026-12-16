@@ -11,7 +11,7 @@ import enum
 from typing import (
 	TYPE_CHECKING,
 )
-from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
+from comtypes import COMError
 from annotation import (
 	_AnnotationNavigation,
 	_AnnotationNavigationNode,
@@ -4878,7 +4878,7 @@ class GlobalCommands(ScriptableObject):
 		else:
 			try:
 				(left, top, width, height) = obj.location
-			# Flake8/E722: stems from object location script.
+			# E722: stems from object location script.
 			except:  # noqa
 				# Translators: Reported when the object has no location for the mouse to move to it.
 				ui.message(_("object has no location"))
