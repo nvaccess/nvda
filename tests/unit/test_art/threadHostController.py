@@ -28,16 +28,21 @@ class ThreadHostController:
 	Tests that rely on such behaviour should use :class:`_art.session.hostController.SubprocessHostController` instead.
 	"""
 
-	def __init__(self, run: Callable[[Stream], None] = entrypoint.run) -> None:
+	def __init__(self, name: str, run: Callable[[Stream], None] = entrypoint.run) -> None:
 		"""Initializer.
 
 		:param run: The host half to run in the thread, given the host's end of the control connection.
 			Defaults to the real host entry point; tests replace it to simulate a misbehaving host.
 		"""
+		self._name = name
 		self._runHost = run
 		self._thread: threading.Thread | None = None
 		self._hostStream: Stream | None = None
 		self._exitStatus: int | None = None
+
+	@property
+	def name(self) -> str:
+		return self._name
 
 	def start(self) -> Stream:
 		"""Start the host thread and return core's end of the control connection."""
@@ -49,7 +54,7 @@ class ThreadHostController:
 		self._thread = threading.Thread(
 			target=self._run,
 			args=(hostStream,),
-			name="ART host (thread-backed)",
+			name=f"ART host (thread-backed) [{self._name}]",
 			# A wedged host must not be able to keep the interpreter alive.
 			daemon=True,
 		)
