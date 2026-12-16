@@ -12,5 +12,19 @@ $tyOutput
 </details>
 
 "@ >> $env:GITHUB_STEP_SUMMARY
+	exit $LastExitCode
 }
-exit $LastExitCode
+# After a clean check, updating the baseline can only remove entries.
+$baselineHash = (Get-FileHash ty-baseline.json).Hash
+uv run ty check --update-baseline
+if ($LastExitCode -ne 0) {
+	exit $LastExitCode
+}
+if ((Get-FileHash ty-baseline.json).Hash -ne $baselineHash) {
+	Write-Output @"
+FAIL: ty-baseline.json has entries for diagnostics ty no longer reports.
+Run ``uv run ty check --update-baseline``.
+
+"@ >> $env:GITHUB_STEP_SUMMARY
+	exit 1
+}
