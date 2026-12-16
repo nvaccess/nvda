@@ -55,8 +55,8 @@ runcheckpot.bat
 
 Our linting process involves running [Ruff](https://docs.astral.sh/ruff) to pick up Python linting issues and auto-apply fixes where possible.
 
-[pyright](https://microsoft.github.io/pyright/) and [ty](https://docs.astral.sh/ty) are both used for static type checking.
-`runlint.bat` runs both type checkers.
+NVDA uses [ty](https://docs.astral.sh/ty) for static type checking.
+`runlint.bat` also runs ty.
 
 To run the linter locally:
 
@@ -64,7 +64,29 @@ To run the linter locally:
 runlint.bat
 ```
 
-To be warned about linting errors faster, you may wish to integrate Ruff, pyright and ty with your IDE or other development tools you are using.
+To be warned about linting errors faster, you may wish to integrate Ruff and ty with your IDE or other development tools you are using.
+
+### Type checking baseline
+
+NVDA does not disable any ty rules.
+Diagnostics that existed before a rule was enabled are recorded in `ty-baseline.json`, so ty only reports new ones.
+
+Update the baseline when:
+
+* you fix a diagnostic recorded in it
+* a recorded diagnostic is reported again, for example after a file is renamed
+* ty is updated
+
+To update it, first build NVDA with `scons source`, so generated modules are present.
+Then run:
+
+```cmd
+uv run ty check --update-baseline
+```
+
+The prek ty hook removes baseline entries for fixed diagnostics automatically.
+When it changes `ty-baseline.json`, the commit fails.
+Stage the updated baseline and commit again.
 
 ## Unit Tests
 

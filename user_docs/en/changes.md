@@ -73,6 +73,11 @@ Please refer to [the developer guide](https://download.nvaccess.org/documentatio
   which can be `None`.
   `SoundSplitState` remains available from `audio` without Sound Split dependencies. (#19537)
 * The WTS API binding exposes `WTSAPI32_AVAILABLE`; its function bindings remain callable and raise `OSError` when the API is unavailable. (#19537)
+* Updated components:
+  * ty to 1.4.0. (#19393, @LeonarddeR)
+    * NVDA no longer disables any ty rules.
+      Existing diagnostics are recorded in `ty-baseline.json`, so only new diagnostics fail the check.
+* pyright is no longer used for static type checking. (#19393, @LeonarddeR)
 
 #### Deprecations
 
