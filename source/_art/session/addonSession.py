@@ -34,7 +34,7 @@ if TYPE_CHECKING:
 	from ..host.rootService import HostRootService
 
 #: Name of core's end of the control connection, used in logging.
-CONTROL_CONNECTION_NAME: Final[str] = "ART core control"
+CONTROL_CONNECTION_NAME: Final[str] = "core control connection [{name}]"
 #: How long to give a host before killing it when the control connection is lost.
 _EXIT_CONFIRM_GRACE: Final[float] = 1.0
 #: Maximum time from launch to a usable host root service, in seconds.
@@ -497,6 +497,13 @@ class AddonSession[HostPipeEnd]:
 			raise RuntimeError(f"Add-on session is not ready (state: {state.name})")
 		return hostRoot
 
+	@property
+	def name(self) -> str:
+		"""A stable name identifying the hosted workload, such as an add-on ID.
+		Taken from the host controller's ``name``.
+		"""
+		return self._controller.name
+
 	@staticmethod
 	def _isTransitionValid(old: SessionState, new: SessionState) -> bool:
 		"""Whether the lifecycle allows the session to move from ``old`` to ``new``.
@@ -531,6 +538,9 @@ class AddonSession[HostPipeEnd]:
 		self._stateChanged.notify_all()
 		if wasReady:
 			self._heartbeatCond.notify_all()
+
+	def _threadName(self, role: str) -> str:
+		return f"ART {role} [{self.name}]"
 
 	def _waitForStartupStep(self, predicate: Callable[[], bool], deadline: float) -> None:
 		"""Wait for a startup step using the shared deadline, with ``_stateChanged`` held."""
@@ -576,7 +586,7 @@ class AddonSession[HostPipeEnd]:
 			try:
 				threading.Thread(
 					target=self._serveControlConnection,
-					name=f"ART connection event loop: {CONTROL_CONNECTION_NAME}",
+					name=self._threadName(self._CONTROL_LOOP_NAME),
 					daemon=True,
 				).start()
 			except Exception as e:
@@ -593,6 +603,8 @@ class AddonSession[HostPipeEnd]:
 			)
 			raise HostLaunchError(self._failure) from e
 
+	_HOST_CONNECTER_NAME: Final[str] = "host launch"
+
 	def _connectHost(self, deadline: float) -> Connection[CoreRootService, HostRootService]:
 		"""Bound controller startup and connection construction; dispose of a connection that arrives late."""
 		outcome: list[Connection[CoreRootService, HostRootService] | tuple[StartupOperation, Exception]] = []
@@ -607,7 +619,7 @@ class AddonSession[HostPipeEnd]:
 					result = Connection(
 						stream,
 						CoreRootService(onReady=self._onReady),
-						name=CONTROL_CONNECTION_NAME,
+						name=CONTROL_CONNECTION_NAME.format(name=self.name),
 					)
 				except Exception as e:  # noqa: BLE001 -- pass launch errors back to the starting thread.
 					result = (StartupOperation.CREATE_CONNECTION, e)
@@ -632,7 +644,11 @@ class AddonSession[HostPipeEnd]:
 		with self._stateChanged:
 			try:
 				self._cleanupClaimed = True
-				threading.Thread(target=connect, name="ART host launch", daemon=True).start()
+				threading.Thread(
+					target=connect,
+					name=self._threadName(self._HOST_CONNECTER_NAME),
+					daemon=True,
+				).start()
 			except Exception as e:
 				self._cleanupClaimed = False
 				self._fail(StartupOperationFailure(StartupOperation.START_LAUNCH_WORKER, e))
@@ -644,6 +660,8 @@ class AddonSession[HostPipeEnd]:
 			self._fail(StartupOperationFailure(operation, error))
 			raise HostLaunchError(self._failure) from error  # ty: ignore[invalid-raise]
 		return result
+
+	_ROOT_FETCHER_NAME: Final[str] = "host root service lookup"
 
 	def _fetchHostRoot(self, deadline: float) -> HostRootService:
 		"""Fetch the root off-thread so an unresponsive host cannot hold up startup."""
@@ -663,7 +681,11 @@ class AddonSession[HostPipeEnd]:
 
 		with self._stateChanged:
 			try:
-				threading.Thread(target=fetch, name="ART host root lookup", daemon=True).start()
+				threading.Thread(
+					target=fetch,
+					name=self._threadName(self._ROOT_FETCHER_NAME),
+					daemon=True,
+				).start()
 			except Exception as e:
 				self._fail(StartupOperationFailure(StartupOperation.START_ROOT_LOOKUP_WORKER, e))
 				raise HostLaunchError(self._failure) from e
@@ -750,6 +772,8 @@ class AddonSession[HostPipeEnd]:
 			self._readinessReported = True
 			self._stateChanged.notify_all()
 
+	_CONTROL_LOOP_NAME: Final[str] = "control connection event loop"
+
 	def _serveControlConnection(self) -> None:
 		try:
 			assert self._conn is not None
@@ -794,17 +818,19 @@ class AddonSession[HostPipeEnd]:
 			target=self._watchHeartbeats,
 			args=(send,),
 			daemon=True,
-			name="ART heartbeat watchdog",
+			name=self._threadName(self._HEARTBEAT_WATCHER_NAME),
 		)
 		self._heartbeatSender = sender = threading.Thread(
 			target=self._sendHeartbeats,
 			args=(send,),
 			daemon=True,
-			name="ART heartbeat sender",
+			name=self._threadName(self._HEARTBEAT_SENDER_NAME),
 		)
 		dbg("Starting watchdog threads...")
 		watcher.start()
 		sender.start()
+
+	_HEARTBEAT_WATCHER_NAME: Final[str] = "heartbeat watchdog"
 
 	def _watchHeartbeats(self, send: queue.Queue[_HeartbeatRequest]) -> None:
 		dbg("Entering")
@@ -861,6 +887,8 @@ class AddonSession[HostPipeEnd]:
 		finally:
 			dbg("Shutting down send queue")
 			send.shutdown(immediate=True)
+
+	_HEARTBEAT_SENDER_NAME: Final[str] = "heartbeat sender"
 
 	def _sendHeartbeats(self, send: queue.Queue[_HeartbeatRequest]) -> None:
 		dbg("entering")
@@ -1005,6 +1033,7 @@ class AddonSession[HostPipeEnd]:
 						target=self._doShutdown,
 						args=(self._shutdownTimeout,),
 						daemon=True,
+						name=self._threadName(self._SHUTDOWN_NAME),
 					).start()
 				except Exception as e:
 					log.exception("Failed to start shutdown worker")
@@ -1015,6 +1044,8 @@ class AddonSession[HostPipeEnd]:
 					self._stopClaimed = False
 					self._cleanupClaimed = False
 			self._stateChanged.wait_for(lambda: self._state.isFinal or self._state is SessionState.FAILING)
+
+	_COOP_SHUTDOWN_NAME: Final[str] = "cooperative shutdown"
 
 	def _doCooperativeShutdown(
 		self,
@@ -1056,6 +1087,7 @@ class AddonSession[HostPipeEnd]:
 				target=self._doCooperativeShutdown,
 				args=(hostRoot, conn, deadline, resultContainer),
 				daemon=True,
+				name=self._threadName(self._COOP_SHUTDOWN_NAME),
 			).start()
 		except Exception as e:  # noqa: BLE001
 			log.debugWarning("Failed to start cooperative shutdown", exc_info=True)
@@ -1117,6 +1149,8 @@ class AddonSession[HostPipeEnd]:
 					conn.close()
 				except Exception:
 					log.exception("Failed to close ART control connection")
+
+	_SHUTDOWN_NAME: Final[str] = "shutdown"
 
 	def _doShutdown(self, timeout: float) -> None:
 		conn: Connection[CoreRootService, HostRootService] | None = None

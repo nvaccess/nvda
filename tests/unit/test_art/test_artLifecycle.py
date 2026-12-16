@@ -505,7 +505,7 @@ class TestStartupOperationFailures(unittest.TestCase):
 	"""Startup errors retain their operation and cause while cleaning up a thread-backed host."""
 
 	def setUp(self):
-		self.controller = ThreadHostController()
+		self.controller = ThreadHostController("name")
 		self.session = AddonSession(self.controller)
 		self.error = RuntimeError("injected startup error")
 		self.cleanupFinished = threading.Event()
@@ -526,7 +526,7 @@ class TestStartupOperationFailures(unittest.TestCase):
 
 	def failThreadStart(self, name: str) -> None:
 		"""Fail only the selected worker, leaving host and cleanup threads functional."""
-		self.failedThreadName = name
+		self.failedThreadName = self.session._threadName(name)
 		self.realThreadStart = threading.Thread.start
 		self.enterContext(
 			patch.object(threading.Thread, "start", autospec=True, side_effect=self.startThread),
@@ -560,7 +560,7 @@ class TestStartupOperationFailures(unittest.TestCase):
 				self.assertTrue(str(operation).strip())
 
 	def test_launchWorkerStartFailure(self):
-		self.failThreadStart("ART host launch")
+		self.failThreadStart(AddonSession._HOST_CONNECTER_NAME)
 		self.assertLaunchFailure(StartupOperation.START_LAUNCH_WORKER)
 		self.assertFalse(self.controller.started)
 
@@ -573,11 +573,11 @@ class TestStartupOperationFailures(unittest.TestCase):
 		self.assertLaunchFailure(StartupOperation.CREATE_CONNECTION)
 
 	def test_connectionLoopStartFailure(self):
-		self.failThreadStart("ART connection event loop: ART core control")
+		self.failThreadStart(AddonSession._CONTROL_LOOP_NAME)
 		self.assertLaunchFailure(StartupOperation.START_CONNECTION_LOOP)
 
 	def test_rootLookupWorkerStartFailure(self):
-		self.failThreadStart("ART host root lookup")
+		self.failThreadStart(AddonSession._ROOT_FETCHER_NAME)
 		self.assertLaunchFailure(StartupOperation.START_ROOT_LOOKUP_WORKER)
 
 	def failCoreRootLookup(self, conn):
@@ -591,13 +591,13 @@ class TestStartupOperationFailures(unittest.TestCase):
 		self.assertLaunchFailure(StartupOperation.FETCH_HOST_ROOT)
 
 	def test_heartbeatWatcherStartFailure(self):
-		self.failThreadStart("ART heartbeat watchdog")
+		self.failThreadStart(AddonSession._HEARTBEAT_WATCHER_NAME)
 		self.assertLaunchFailure(StartupOperation.START_HEARTBEAT_MONITOR)
 		self.assertIsNone(self.session._heartbeatWatcher.ident)
 		self.assertIsNone(self.session._heartbeatSender.ident)
 
 	def test_heartbeatSenderStartFailure(self):
-		self.failThreadStart("ART heartbeat sender")
+		self.failThreadStart(AddonSession._HEARTBEAT_SENDER_NAME)
 		self.assertLaunchFailure(StartupOperation.START_HEARTBEAT_MONITOR)
 		assertThreadsStopped(self, self.session._heartbeatWatcher)
 		self.assertIsNone(self.session._heartbeatSender.ident)
@@ -607,7 +607,7 @@ class TestRootLookupConnectionLoss(unittest.TestCase):
 	"""A failed root lookup on a closed connection waits for connection-loss classification."""
 
 	def setUp(self):
-		self.controller = MagicMock(spec_set=("started", "wait", "poll", "terminate"))
+		self.controller = MagicMock(spec_set=("name", "started", "wait", "poll", "terminate"))
 		self.controller.started = True
 		self.controller.poll.return_value = 0
 		self.conn = MagicMock(spec_set=("closed", "remoteService", "close"))
@@ -791,7 +791,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 	"""Launching a session and waiting for readiness, over the thread-backed controller."""
 
 	def makeSession(self, controller: ThreadHostController | None = None) -> AddonSession:
-		self.controller = controller if controller is not None else ThreadHostController()
+		self.controller = controller if controller is not None else ThreadHostController("name")
 		session = AddonSession(self.controller)
 		addStopSessionToCleanup(self, session)
 		return session
@@ -907,6 +907,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		FAILURE_REASON = "component failed to load"
 		session = self.makeSession(
 			ThreadHostController(
+				name="name",
 				run=makeHostRun(lambda conn: entrypoint._signalReadiness(conn, FAILURE_REASON)),
 			),
 		)
@@ -931,7 +932,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 			conn.remoteService._ready("late failure")
 			lateSignalSent.set()
 
-		session = self.makeSession(ThreadHostController(run=makeHostRun(body)))
+		session = self.makeSession(ThreadHostController(name="name", run=makeHostRun(body)))
 		startWithin(self, session)
 		self.assertTrue(lateSignalSent.wait(_TIMEOUT))
 		self.assertIs(session.state, SessionState.READY)
@@ -1164,7 +1165,10 @@ class TestAddonSessionLaunch(unittest.TestCase):
 	def test_stopKeepsAFailedSessionFailed(self):
 		"""Stopping after a failure does not hide the failure."""
 		session = self.makeSession(
-			ThreadHostController(run=makeHostRun(lambda conn: entrypoint._signalReadiness(conn, "boom"))),
+			ThreadHostController(
+				name="name",
+				run=makeHostRun(lambda conn: entrypoint._signalReadiness(conn, "boom")),
+			),
 		)
 		with self.assertRaises(HostLaunchError):
 			startWithin(self, session)
@@ -1222,7 +1226,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		finishStarting = threading.Event()
 		self.addCleanup(isStarting.set)
 		self.addCleanup(finishStarting.set)
-		controller = ThreadHostController()
+		controller = ThreadHostController("name")
 		realStart = controller.start
 
 		def start():
@@ -1261,7 +1265,7 @@ class TestConcurrentShutdown(unittest.TestCase):
 		self.exitWaitEntered = threading.Event()
 		self.releaseExit = threading.Event()
 		self.connectionClosed = threading.Event()
-		self.controller = MagicMock(spec_set=("started", "terminate", "poll", "wait"))
+		self.controller = MagicMock(spec_set=("name", "started", "terminate", "poll", "wait"))
 		self.controller.started = True
 		self.controller.wait.side_effect = self.waitForExit
 		self.controller.poll.return_value = 0
@@ -1453,7 +1457,7 @@ class TestStartupFailureNotification(unittest.TestCase):
 
 	def startSession(self, hostBody):
 		"""Start a thread-backed host, with failure cleanup held until test teardown."""
-		self.controller = ThreadHostController(run=makeHostRun(hostBody))
+		self.controller = ThreadHostController(name="name", run=makeHostRun(hostBody))
 		self.session = AddonSession(self.controller)
 		realTerminate = self.controller.terminate
 
@@ -1551,7 +1555,7 @@ class TestShutdownErrors(unittest.TestCase):
 	"""Shutdown failures with controlled controller outcomes and no live host resources."""
 
 	def setUp(self):
-		self.controller = MagicMock(spec_set=("started", "terminate", "poll", "wait"))
+		self.controller = MagicMock(spec_set=("name", "started", "terminate", "poll", "wait"))
 		self.controller.started = True
 		self.conn = MagicMock(spec_set=("closed", "close"))
 		self.conn.closed = False
@@ -1982,7 +1986,7 @@ class TestCleanupRetry(unittest.TestCase):
 	"""Explicit cleanup retries retain failure information and have a single owner."""
 
 	def setUp(self):
-		self.controller = MagicMock(spec_set=("started", "terminate", "poll", "wait"))
+		self.controller = MagicMock(spec_set=("name", "started", "terminate", "poll", "wait"))
 		self.controller.started = True
 		self.controller.poll.return_value = 0
 		self.conn = MagicMock(spec_set=("closed", "close"))
@@ -2019,12 +2023,17 @@ class TestCleanupRetry(unittest.TestCase):
 			self.errors.append(error)
 
 	def delayedShutdown(self, timeout):
+		print("delayedShutdown: adding self to threads...")
 		self.threads.append(threading.current_thread())
+		print("delayedShutdown: setting workerEntered...")
 		self.workerEntered.set()
+		print("delayedShutdown: waiting on releaseWorker...")
 		self.releaseWorker.wait()
 		try:
+			print("delayedShutdown: trying realShutdown...")
 			self.realShutdown(timeout)
 		except Exception as error:  # noqa: BLE001 -- report worker errors on the test thread.
+			print(f"delayedShutdown: failed with {error}")
 			self.errors.append(error)
 
 	def test_retryRejectsStatesOtherThanFailing(self):
@@ -2142,13 +2151,20 @@ class TestCleanupRetry(unittest.TestCase):
 
 	def test_retryCannotOvertakeScheduledCleanupWorker(self):
 		"""Cleanup is reserved before the worker enters the actual shutdown implementation."""
+		print("Test: acquire stateChanged...")
 		with self.session._stateChanged:
+			print("Test: stateChanged acquired, setting state to STARTING...")
 			self.session._setState(SessionState.STARTING)
+		print("Test: capturing real _doShutdown...")
 		self.realShutdown = self.session._doShutdown
+		print("Test: patching with delayedShutdown...")
 		with patch.object(self.session, "_doShutdown", side_effect=self.delayedShutdown):
+			print("Test: failing session...")
 			self.session._fail(self.failure)
+			print("Test: asserting workerEntered gets set...")
 			self.assertTrue(self.workerEntered.wait(_TIMEOUT), "Cleanup worker was not scheduled")
 			with self.assertRaises(RuntimeError):
+				print("Test: asserting calling retryCleanup raises...")
 				self.session.retryCleanup()
 			self.controller.terminate.assert_not_called()
 			self.releaseWorker.set()
@@ -2165,7 +2181,7 @@ class TestLifecycleProcessConformance(unittest.TestCase):
 
 	def test_realHostBecomesReady(self):
 		"""A real host becomes ready and exits successfully after cooperative shutdown."""
-		controller = SubprocessHostController()
+		controller = SubprocessHostController("name")
 		self.addCleanup(controller.terminate)
 		session = AddonSession(controller)
 		addStopSessionToCleanup(self, session)
@@ -2180,7 +2196,10 @@ class TestLifecycleProcessConformance(unittest.TestCase):
 
 	def test_hostIgnoringShutdownIsKilledAfterGrace(self):
 		"""A real process that ignores shutdown is killed after exhausting its grace."""
-		controller = SubprocessHostController(command=fakeHostCommand("exitDetection.py", "ignoreShutdown"))
+		controller = SubprocessHostController(
+			"name",
+			command=fakeHostCommand("exitDetection.py", "ignoreShutdown"),
+		)
 		self.addCleanup(controller.terminate)
 		session = AddonSession(controller)
 		addStopSessionToCleanup(self, session)
@@ -2246,7 +2265,7 @@ class TestStartupTimeout(unittest.TestCase):
 		self.enterContext(patch.object(session, "_waitForStartupStep", new=wait))
 
 	def makeSession(self, run: Callable[[Stream], None], timeout: float = 0.2) -> AddonSession:
-		self.controller = ThreadHostController(run=run)
+		self.controller = ThreadHostController(name="name", run=run)
 		session = AddonSession(self.controller)
 		session.start = partial(session.start, timeout=timeout)
 		realTerminate = self.controller.terminate
@@ -2515,7 +2534,7 @@ class TestChildExitDetection(unittest.TestCase):
 		self.addCleanup(self.release.set)
 
 	def makeSession(self, run: Callable[[Stream], None], **kwargs) -> AddonSession:
-		self.controller = ThreadHostController(run=run)
+		self.controller = ThreadHostController(name="name", run=run)
 		session = AddonSession(self.controller, **kwargs)
 		addStopSessionToCleanup(self, session)
 		return session
@@ -2713,7 +2732,10 @@ class TestChildExitDetectionProcessConformance(unittest.TestCase):
 	"""Exit detection against real host processes, which can die in ways a thread cannot."""
 
 	def makeSession(self, *command: str, **kwargs) -> AddonSession:
-		self.controller = SubprocessHostController(command=fakeHostCommand("exitDetection.py", *command))
+		self.controller = SubprocessHostController(
+			"name",
+			command=fakeHostCommand("exitDetection.py", *command),
+		)
 		session = AddonSession(self.controller, **kwargs)
 		addStopSessionToCleanup(self, session)
 		return session
@@ -2945,7 +2967,7 @@ class TestHeartbeat(unittest.TestCase):
 		consecutiveHeartbeatMissLimit: int = 2,
 	) -> AddonSession:
 		session = AddonSession(
-			ThreadHostController(run=makeHostRun(self.makeBody(body), serve=serve)),
+			ThreadHostController(name="name", run=makeHostRun(self.makeBody(body), serve=serve)),
 			heartbeatInterval=heartbeatInterval,
 			consecutiveHeartbeatMissLimit=consecutiveHeartbeatMissLimit,
 		)

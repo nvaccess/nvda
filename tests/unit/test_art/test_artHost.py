@@ -257,7 +257,7 @@ class TestThreadHostController(HostControllerConformanceMixin[ThreadHostControll
 
 	@override
 	def makeController(self) -> ThreadHostController:
-		return ThreadHostController()
+		return ThreadHostController("name")
 
 	def test_createPipePairGivesTwoUsableEnds(self) -> None:
 		"""A dependent connection can be built over the pair, in this process."""
@@ -280,7 +280,7 @@ class TestSubprocessHostController(
 
 	@override
 	def makeController(self) -> SubprocessHostController:
-		return SubprocessHostController()
+		return SubprocessHostController("name")
 
 	def test_hostRunsInADifferentProcess(self) -> None:
 		"""The ping is answered by another process, not this one."""
@@ -317,7 +317,7 @@ class TestSubprocessHostController(
 		"""
 		stderr = io.BytesIO(b"Traceback (most recent call last):\nValueError: boom\n")
 		with patch("_art.session.hostController.log", new=MagicMock()) as mockLog:
-			SubprocessHostController._drainStderr(stderr)
+			SubprocessHostController._drainStderr("name", stderr)
 		logged = " ".join(str(call) for call in mockLog.warning.call_args_list)
 		self.assertIn("ValueError: boom", logged)
 		self.assertIn("Traceback", logged)
@@ -326,7 +326,7 @@ class TestSubprocessHostController(
 		"""A host writing non-UTF-8 bytes must not kill the drain thread."""
 		stderr = io.BytesIO(b"\xff\xfe not valid utf-8\n")
 		with patch("_art.session.hostController.log", new=MagicMock()) as mockLog:
-			SubprocessHostController._drainStderr(stderr)
+			SubprocessHostController._drainStderr("name", stderr)
 		self.assertTrue(mockLog.warning.called)
 
 	def test_drainClosesItsEndOfThePipe(self) -> None:
@@ -340,7 +340,7 @@ class TestSubprocessHostController(
 		# test_stderrIsForwardedToTheLog asserts that what is written to stderr reaches the log,
 		# mocking log here keeps the runner's log clean.
 		with patch("_art.session.hostController.log", new=MagicMock()):
-			SubprocessHostController._drainStderr(stderr)
+			SubprocessHostController._drainStderr("name", stderr)
 		self.assertTrue(stderr.closed)
 
 
@@ -560,7 +560,7 @@ class TestThreadHostControllerFailureReporting(unittest.TestCase):
 
 	def test_finishedThreadWithoutAStatusIsAFailure(self) -> None:
 		"""A finished host thread that recorded no status died abnormally; poll reports failure, not 0."""
-		controller = ThreadHostController()
+		controller = ThreadHostController("name")
 		finished = threading.Thread(target=lambda: None)
 		finished.start()
 		finished.join()
