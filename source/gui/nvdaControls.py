@@ -132,13 +132,24 @@ class SelectOnFocusSpinCtrl(wx.SpinCtrl):
 class ListCtrlAccessible(wx.Accessible):
 	"""WX Accessible implementation for checkable lists which aren't fully accessible."""
 
+	def _isItem(self, childId: int) -> bool:
+		if childId <= 0 or not (window := self.Window):
+			return False
+		if isinstance(window, wx.ListCtrl):
+			itemCount = window.GetItemCount()
+		elif isinstance(window, wx.CheckListBox):
+			itemCount = window.GetCount()
+		else:
+			return False
+		return childId <= itemCount
+
 	def GetRole(self, childId):
-		if childId == winUser.CHILDID_SELF:
+		if childId == winUser.CHILDID_SELF or not self._isItem(childId):
 			return super().GetRole(childId)
 		return (wx.ACC_OK, wx.ROLE_SYSTEM_CHECKBUTTON)
 
 	def GetState(self, childId):
-		if childId == winUser.CHILDID_SELF:
+		if childId == winUser.CHILDID_SELF or not self._isItem(childId):
 			return super().GetState(childId)
 		states = wx.ACC_STATE_SYSTEM_SELECTABLE | wx.ACC_STATE_SYSTEM_FOCUSABLE
 		if self.Window.IsChecked(childId - 1):
