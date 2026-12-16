@@ -9,7 +9,8 @@ import contextlib
 import threading
 
 from _art.host import entrypoint
-from rpyc.core.stream import PipeStream, Stream
+from _art.transport.stream import PipeStream
+from rpyc.core.stream import Stream
 
 
 class ThreadHostController:

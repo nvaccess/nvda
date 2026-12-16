@@ -8,8 +8,7 @@
 import unittest
 
 import rpyc
-from _art.transport import Connection, Service
-from rpyc.core.stream import PipeStream
+from _art.transport import Connection, PipeStream, Service
 
 
 @rpyc.service

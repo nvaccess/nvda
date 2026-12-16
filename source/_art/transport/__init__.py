@@ -12,8 +12,11 @@ This package provides the generic, feature-agnostic plumbing used by both ends o
 * ``Service`` base class (what NVDA and add-ons interact with);
 * ``Proxy`` base class (adapts between internal details and the ART API);
 * ``Connection`` wrapper over a bidirectional pipe stream.
+* ``PipeStream`` with serialized closure of its owned Windows handles.
 
 Importing this package applies the rpyc patches we rely on (see ``config``).
+On the host, import it only after the host marker is set (see :mod:`_art._log`).
+This also applies to importing any of its submodules.
 
 Nothing here is specific to any feature (synth, braille, etc); feature contracts are built on top of this layer as "components".
 """
@@ -22,5 +25,6 @@ from .config import PROTOCOL_CONFIG
 from .connection import Connection
 from .proxy import Proxy
 from .service import Service
+from .stream import PipeStream
 
-__all__ = ["PROTOCOL_CONFIG", "Connection", "Proxy", "Service"]
+__all__ = ["PROTOCOL_CONFIG", "Connection", "PipeStream", "Proxy", "Service"]

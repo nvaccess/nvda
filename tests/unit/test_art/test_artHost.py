@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 import unittest
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock, patch
 
 import globalVars
@@ -26,8 +27,7 @@ from _art.session.hostController import (
 	claimProcessControlStream,
 )
 from _art.session.rootService import CoreRootService
-from _art.transport import Connection
-from rpyc.core.stream import PipeStream
+from _art.transport import Connection, PipeStream
 
 from .threadHostController import ThreadHostController
 
@@ -107,7 +107,13 @@ class TestRootServices(unittest.TestCase):
 			self.hostConn.remoteService.requestCapability("audio")
 
 
-class HostControllerConformanceMixin:
+if TYPE_CHECKING:
+	_TestCaseBase = unittest.TestCase
+else:
+	_TestCaseBase = object
+
+
+class HostControllerConformanceMixin(_TestCaseBase):
 	"""Behaviour every :class:`HostController` implementation must exhibit.
 
 	Written once and run against both implementations, because conformance to a single protocol is
@@ -127,6 +133,7 @@ class HostControllerConformanceMixin:
 	def startHost(self) -> Connection:
 		"""Start the host and return core's control connection."""
 		stream = self.controller.start()
+		self.assertIsInstance(stream, PipeStream)
 		self.conn = Connection(stream, CoreRootService(), name="test core control")
 		self.addCleanup(self.conn.close)
 		self.conn.bgEventLoop(daemon=True)
@@ -186,8 +193,8 @@ class TestThreadHostController(HostControllerConformanceMixin, unittest.TestCase
 		"""A dependent connection can be built over the pair, in this process."""
 		self.startHost()
 		coreEnd, hostEnd = self.controller.createPipePair()
-		self.assertIsNotNone(coreEnd)
-		self.assertIsNotNone(hostEnd)
+		self.assertIsInstance(coreEnd, PipeStream)
+		self.assertIsInstance(hostEnd, PipeStream)
 		coreEnd.close()
 		hostEnd.close()
 
@@ -221,6 +228,7 @@ class TestSubprocessHostController(HostControllerConformanceMixin, unittest.Test
 		self.startHost()
 		coreEnd, hostEnd = self.controller.createPipePair()
 		readHandle, writeHandle = hostEnd
+		self.assertIsInstance(coreEnd, PipeStream)
 		self.assertIsInstance(readHandle, int)
 		self.assertIsInstance(writeHandle, int)
 		self.assertNotEqual(readHandle, 0)
@@ -272,14 +280,8 @@ class TestHostStandardStreams(unittest.TestCase):
 		enough to desynchronise rpyc's framing. The entry point folds standard output into
 		standard error to prevent exactly this, and this is the test that says so.
 		"""
-		script = (
-			"import _art.host.entrypoint as entrypoint\n"
-			"stream = entrypoint._claimControlStream()\n"
-			"print('stray stdout that would otherwise corrupt the wire')\n"
-			"entrypoint.run(stream)\n"
-		)
 		process = subprocess.Popen(
-			[sys.executable, "-c", script],
+			[sys.executable, getProbePath("standardStreams.py")],
 			stdin=subprocess.PIPE,
 			stdout=subprocess.PIPE,
 			stderr=subprocess.DEVNULL,  # We don't care, and a pipe buffer could fill and block

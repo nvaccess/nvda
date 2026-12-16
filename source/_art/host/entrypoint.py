@@ -21,7 +21,7 @@ import sys
 import traceback
 from typing import Final
 
-from rpyc.core.stream import PipeStream, Stream
+from rpyc.core.stream import Stream
 from winBindings.kernel32 import CloseHandle
 
 from .. import _HOST_MARKER_ENV
@@ -116,10 +116,15 @@ def _claimControlStream() -> Stream:
 	so that nothing else closes them out from under it
 	(see :func:`_art._winHandles.claimHandleFromDescriptor`).
 
+	The host marker must already be set, as in :func:`main`, before this imports the transport.
+
 	:returns: The host's end of the control connection.
 	:raises OSError: If the descriptors cannot be duplicated, redirected, or claimed.
 		Nothing is left open in that case.
 	"""
+	# Import late: even transport.stream initializes the transport package and its logger.
+	from ..transport import PipeStream
+
 	readFd = -1
 	writeFd = -1
 	readHandle: int | None = None
