@@ -5,12 +5,15 @@
 
 """The root service the host exposes to core over the control connection."""
 
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import rpyc
 
 from .._log import log
 from ..transport import Service
+
+if TYPE_CHECKING:
+	from ..session.rootService import CoreRootService
 
 
 @rpyc.service
@@ -52,7 +55,7 @@ class HostRootService(Service):
 		self.terminate()
 
 	@property
-	def coreRoot(self) -> rpyc.Service:
+	def coreRoot(self) -> CoreRootService:
 		"""Core's root service, through which capabilities are requested.
 
 		:raises RuntimeError: If the control connection has not been established.

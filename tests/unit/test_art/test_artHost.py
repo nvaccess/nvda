@@ -110,10 +110,13 @@ class TestRootServices(unittest.TestCase):
 if TYPE_CHECKING:
 	_TestCaseBase = unittest.TestCase
 else:
-	_TestCaseBase = object
+	# Simply using object results in
+	# TypeError: Cannot create a consistent method resolution order (MRO) for bases object, Generic
+	# So dynamically create the equivalent of object.
+	_TestCaseBase = type("_TestCaseBase", (), {})
 
 
-class HostControllerConformanceMixin(_TestCaseBase):
+class HostControllerConformanceMixin[T: HostController](_TestCaseBase):
 	"""Behaviour every :class:`HostController` implementation must exhibit.
 
 	Written once and run against both implementations, because conformance to a single protocol is
@@ -121,12 +124,12 @@ class HostControllerConformanceMixin(_TestCaseBase):
 	Not a ``TestCase`` itself, so it is not collected on its own.
 	"""
 
-	def makeController(self) -> HostController:
+	def makeController(self) -> T:
 		"""Build the controller under test."""
 		raise NotImplementedError
 
 	def setUp(self):
-		self.controller = self.makeController()
+		self.controller: T = self.makeController()
 		self.addCleanup(self.controller.terminate)
 		self.conn: Connection | None = None
 
@@ -183,10 +186,10 @@ class HostControllerConformanceMixin(_TestCaseBase):
 			self.controller.start()
 
 
-class TestThreadHostController(HostControllerConformanceMixin, unittest.TestCase):
+class TestThreadHostController(HostControllerConformanceMixin[ThreadHostController], unittest.TestCase):
 	"""The thread-backed fake, which is the default substrate for tests."""
 
-	def makeController(self) -> HostController:
+	def makeController(self) -> ThreadHostController:
 		return ThreadHostController()
 
 	def test_createPipePairGivesTwoUsableEnds(self):
@@ -199,13 +202,16 @@ class TestThreadHostController(HostControllerConformanceMixin, unittest.TestCase
 		hostEnd.close()
 
 
-class TestSubprocessHostController(HostControllerConformanceMixin, unittest.TestCase):
+class TestSubprocessHostController(
+	HostControllerConformanceMixin[SubprocessHostController],
+	unittest.TestCase,
+):
 	"""The real implementation, driving a genuine child process.
 
 	These are the tests a thread cannot stand in for.
 	"""
 
-	def makeController(self) -> HostController:
+	def makeController(self) -> SubprocessHostController:
 		return SubprocessHostController()
 
 	def test_hostRunsInADifferentProcess(self):
