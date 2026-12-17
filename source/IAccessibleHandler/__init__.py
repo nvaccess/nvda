@@ -55,7 +55,8 @@ import NVDAObjects.IAccessible
 import NVDAObjects.window
 import winUser
 
-from . import _droppedFocus, internalWinEventHandler
+from . import internalWinEventHandler
+from ._droppedFocus import DroppedFocusRecovery
 from .orderedWinEventLimiter import MENU_EVENTIDS
 from .utils import getWinEventLogInfo, getWinEventName, isMSAADebugLoggingEnabled
 
@@ -71,6 +72,9 @@ NAVRELATION_EMBEDS = 0x1009
 # A place to store live IAccessible NVDAObjects, that can be looked up by their window,objectID,
 # childID event params.
 liveNVDAObjectTable = weakref.WeakValueDictionary()
+
+_droppedFocusRecovery: DroppedFocusRecovery = DroppedFocusRecovery()
+"""Recovers NVDA's focus after a focus or foreground winEvent is dropped."""
 
 IAccessibleRolesToNVDARoles: dict[int | str, controlTypes.Role] = {
 	oleacc.ROLE_SYSTEM_WINDOW: controlTypes.Role.WINDOW,
@@ -871,7 +875,7 @@ def processForegroundWinEvent(window, objectID, childID):
 		)
 	# Ignore foreground events on windows that aren't the current foreground window
 	if window != winUser.getForegroundWindow():
-		_droppedFocus.noteDroppedWinEvent()
+		_droppedFocusRecovery.noteDroppedWinEvent()
 		if isMSAADebugLoggingEnabled():
 			log.debug(
 				f"Dropping foreground winEvent as it does not match GetForegroundWindow. "
@@ -1097,7 +1101,7 @@ def pumpAll():
 			windowHandle=winEvent[1],
 		):
 			if winEvent[0] in (winUser.EVENT_OBJECT_FOCUS, winUser.EVENT_SYSTEM_FOREGROUND):
-				_droppedFocus.noteDroppedWinEvent()
+				_droppedFocusRecovery.noteDroppedWinEvent()
 			continue
 		# We want to only pass on one focus event to NVDA, but we always want to use the most recent possible one
 		if winEvent[0] in (
@@ -1142,7 +1146,7 @@ def pumpAll():
 		elif not validFocus:
 			# Other fake focus events only need to be handled if there was no valid focus event.
 			processFakeFocusWinEvent(*fakeFocusEvent)
-	_droppedFocus.recover()
+	_droppedFocusRecovery.recover()
 
 
 def terminate():

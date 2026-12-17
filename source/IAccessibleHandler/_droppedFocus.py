@@ -23,93 +23,98 @@ import NVDAObjects.window
 import winUser
 from logHandler import log
 
-_TIMEOUT = 2.0
-"""How long to keep watching after a focus or foreground winEvent is dropped."""
-
-_LEFT_BEHIND_GRACE = 0.5
-"""How long NVDA's focus must stay left behind before recovering.
-Apps often report their own focus a little later, such as through UI Automation.
-Recovering before then would announce the focus twice.
-"""
-
-_deadline = 0.0
-"""When to stop watching, or 0 if not watching."""
-
-_leftBehindSince = 0.0
-"""When NVDA's focus was first seen left behind while watching, or 0 if it isn't."""
+# Lazy, as this package imports this module.
+lazy from . import processFocusNVDAEvent
 
 
-def noteDroppedWinEvent() -> None:
-	"""Start or extend watching for NVDA's focus to be left behind,
-	after a focus or foreground winEvent was dropped.
+class DroppedFocusRecovery:
+	"""Moves NVDA's focus to the real focus when it is left behind after a dropped winEvent.
+
+	Call :meth:`noteDroppedWinEvent` when dropping a focus or foreground winEvent,
+	and :meth:`recover` each time the core pumps.
 	"""
-	global _deadline
-	_deadline = time.monotonic() + _TIMEOUT
 
+	_TIMEOUT: float = 2.0
+	"""How long to keep watching after a focus or foreground winEvent is dropped, in seconds."""
 
-def _isFocusLeftBehind() -> bool:
-	"""Whether the real focus is visible and NVDA would accept a focus event for it,
-	but NVDA's own focus is hidden or would not be accepted.
+	_LEFT_BEHIND_GRACE: float = 0.5
+	"""How long NVDA's focus must stay left behind before recovering, in seconds.
+	Apps often report their own focus a little later, such as through UI Automation.
+	Recovering before then would announce the focus twice.
 	"""
-	realFocusWindow = winUser.getGUIThreadInfo(0).hwndFocus
-	if (
-		not realFocusWindow
-		# Getting the focus of a hung app would block the core, as for its winEvents.
-		or winUser.isHungAppWindow(realFocusWindow)
-		or not winUser.isWindowVisible(realFocusWindow)
-		or not eventHandler.shouldAcceptEvent("gainFocus", windowHandle=realFocusWindow)
-	):
-		return False
-	focus = eventHandler.lastQueuedFocusObject
-	return not (
-		isinstance(focus, NVDAObjects.window.Window)
-		and winUser.isWindowVisible(focus.windowHandle)
-		and eventHandler.shouldAcceptEvent("gainFocus", windowHandle=focus.windowHandle)
-	)
 
+	def __init__(self) -> None:
+		"""Start out not watching."""
+		self._deadline: float = 0.0
+		"""When to stop watching, or 0 if not watching."""
 
-def recover() -> None:
-	"""While watching after a dropped focus winEvent,
-	once NVDA's focus has been left behind for L{_LEFT_BEHIND_GRACE}, move it to the real focus.
-	Keeps the core pumping while watching.
-	"""
-	global _deadline, _leftBehindSince
-	if not _deadline:
-		return
-	now = time.monotonic()
-	if now > _deadline:
-		_deadline = _leftBehindSince = 0.0
-		return
-	foregroundWindow = winUser.getForegroundWindow()
-	# During a switch, there can briefly be no foreground window.
-	if not foregroundWindow or not _isFocusLeftBehind():
-		_leftBehindSince = 0.0
-		core.requestPump()
-		return
-	# Give the app's own focus event a chance to arrive first.
-	if not _leftBehindSince:
-		_leftBehindSince = now
-	if now - _leftBehindSince < _LEFT_BEHIND_GRACE:
-		core.requestPump()
-		return
-	obj = NVDAObjects.NVDAObject.objectWithFocus()
-	# Getting the focus can be slow, and the app may have reported its own focus meanwhile.
-	if not _isFocusLeftBehind() or obj == eventHandler.lastQueuedFocusObject:
-		_deadline = _leftBehindSince = 0.0
-		return
-	# During a switch, the focus can briefly be unavailable.
-	if not obj:
-		core.requestPump()
-		return
-	_deadline = _leftBehindSince = 0.0
-	# As for a focus event from the app, the object can choose to ignore it.
-	if not getattr(obj, "shouldAllowUIAFocusEvent", True):
-		return
-	log.debugWarning(
-		f"A focus winEvent was dropped and NVDA's focus was left behind in foreground window {foregroundWindow} "
-		f"({winUser.getClassName(foregroundWindow)}), moving focus to the real focus",
-	)
-	# Imported here, as this package imports this module.
-	from . import processFocusNVDAEvent
+		self._leftBehindSince: float = 0.0
+		"""When NVDA's focus was first seen left behind while watching, or 0 if it isn't."""
 
-	processFocusNVDAEvent(obj)
+	def noteDroppedWinEvent(self) -> None:
+		"""Start or extend watching for NVDA's focus to be left behind,
+		after a focus or foreground winEvent was dropped.
+		"""
+		self._deadline = time.monotonic() + self._TIMEOUT
+
+	def _isFocusLeftBehind(self) -> bool:
+		"""Whether the real focus is visible and NVDA would accept a focus event for it,
+		but NVDA's own focus is hidden or would not be accepted.
+		"""
+		realFocusWindow: int | None = winUser.getGUIThreadInfo(0).hwndFocus
+		if (
+			not realFocusWindow
+			# Getting the focus of a hung app would block the core, as for its winEvents.
+			or winUser.isHungAppWindow(realFocusWindow)
+			or not winUser.isWindowVisible(realFocusWindow)
+			or not eventHandler.shouldAcceptEvent("gainFocus", windowHandle=realFocusWindow)
+		):
+			return False
+		focus: NVDAObjects.NVDAObject | None = eventHandler.lastQueuedFocusObject
+		return not (
+			isinstance(focus, NVDAObjects.window.Window)
+			and winUser.isWindowVisible(focus.windowHandle)
+			and eventHandler.shouldAcceptEvent("gainFocus", windowHandle=focus.windowHandle)
+		)
+
+	def recover(self) -> None:
+		"""While watching after a dropped focus winEvent,
+		once NVDA's focus has been left behind for :attr:`_LEFT_BEHIND_GRACE`, move it to the real focus.
+		Keeps the core pumping while watching.
+		"""
+		if not self._deadline:
+			return
+		now: float = time.monotonic()
+		if now > self._deadline:
+			self._deadline = self._leftBehindSince = 0.0
+			return
+		foregroundWindow: int | None = winUser.getForegroundWindow()
+		# During a switch, there can briefly be no foreground window.
+		if not foregroundWindow or not self._isFocusLeftBehind():
+			self._leftBehindSince = 0.0
+			core.requestPump()
+			return
+		# Give the app's own focus event a chance to arrive first.
+		if not self._leftBehindSince:
+			self._leftBehindSince = now
+		if now - self._leftBehindSince < self._LEFT_BEHIND_GRACE:
+			core.requestPump()
+			return
+		obj: NVDAObjects.NVDAObject | None = NVDAObjects.NVDAObject.objectWithFocus()
+		# Getting the focus can be slow, and the app may have reported its own focus meanwhile.
+		if not self._isFocusLeftBehind() or obj == eventHandler.lastQueuedFocusObject:
+			self._deadline = self._leftBehindSince = 0.0
+			return
+		# During a switch, the focus can briefly be unavailable.
+		if not obj:
+			core.requestPump()
+			return
+		self._deadline = self._leftBehindSince = 0.0
+		# As for a focus event from the app, the object can choose to ignore it.
+		if not getattr(obj, "shouldAllowUIAFocusEvent", True):
+			return
+		log.debugWarning(
+			f"A focus winEvent was dropped and NVDA's focus was left behind in foreground window {foregroundWindow} "
+			f"({winUser.getClassName(foregroundWindow)}), moving focus to the real focus",
+		)
+		processFocusNVDAEvent(obj)
