@@ -3,45 +3,51 @@
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
-from collections.abc import Callable, Generator  # noqa: I001
 import enum
-import typing
-import unittest
-from unittest.mock import MagicMock, mock_open, patch
 import io
 import logging
 import os
 import tempfile
-import yaml
+import typing
+import unittest
+from collections.abc import Callable, Generator
+from unittest.mock import MagicMock, mock_open, patch
 
 import configobj
 import configobj.validate
-from pycaw.constants import DEVICE_STATE
-
 import globalVars
 import logHandler
-
+import yaml
 from config import (
 	AggregatedSection,
 	ConfigManager,
 	featureFlag,
 )
+from config.configFlags import (
+	NVDAKey,
+	OutputMode,
+	ReportCellBorders,
+	ReportLineIndentation,
+	ReportSpellingErrors,
+	ShowMessages,
+	TetherTo,
+)
 from config.configSections import (
-	_loadCustomSections,
 	_customSections,
+	_loadCustomSections,
 )
 from config.configSpec import confspec
 from config.featureFlag import (
 	FeatureFlag,
 )
 from config.featureFlagEnums import (
-	getAvailableEnums,
 	BoolFlag,
+	getAvailableEnums,
 )
 from config.profileUpgradeSteps import (
 	_friendlyNameToEndpointId,
-	_upgradeConfigFrom_8_to_9_lineIndent,
 	_upgradeConfigFrom_8_to_9_cellBorders,
+	_upgradeConfigFrom_8_to_9_lineIndent,
 	_upgradeConfigFrom_8_to_9_showMessages,
 	_upgradeConfigFrom_8_to_9_tetherTo,
 	upgradeConfigFrom_9_to_10,
@@ -52,15 +58,7 @@ from config.profileUpgradeSteps import (
 	upgradeConfigFrom_18_to_19,
 	upgradeConfigFrom_21_to_22,
 )
-from config.configFlags import (
-	NVDAKey,
-	ShowMessages,
-	ReportLineIndentation,
-	ReportCellBorders,
-	TetherTo,
-	OutputMode,
-	ReportSpellingErrors,
-)
+from pycaw.constants import DEVICE_STATE
 from utils.displayString import (
 	DisplayStringEnum,
 )
@@ -1312,11 +1310,13 @@ class Config_profileUpgradeSteps_upgradeConfigFrom_21_to_22(unittest.TestCase):
 
 class Config_loadCustomSections(unittest.TestCase):
 	def setUp(self):
+		globalVars.appArgs.disableAddons = False
 		_customSections.clear()
 		self._origConfspecKeys = set(confspec.keys())
 		self._origBaseOnlySections = set(ConfigManager.BASE_ONLY_SECTIONS)
 
 	def tearDown(self):
+		globalVars.appArgs.disableAddons = True
 		for key in list(confspec.keys()):
 			if key not in self._origConfspecKeys:
 				del confspec[key]
@@ -1326,9 +1326,11 @@ class Config_loadCustomSections(unittest.TestCase):
 
 	def _callWithYamlData(self, data):
 		"""Call _loadCustomSections with yaml.safe_load returning data."""
-		with patch("builtins.open", mock_open()):  # noqa: SIM117
-			with patch("config.configSections.yaml.safe_load", return_value=data):
-				_loadCustomSections()
+		with (
+			patch("builtins.open", mock_open()),
+			patch("config.configSections.yaml.safe_load", return_value=data),
+		):
+			_loadCustomSections()
 
 	def test_fileNotFound_returnsWithoutAdding(self):
 		"""FileNotFoundError means nothing is loaded and customSections remains empty."""
@@ -1338,19 +1340,23 @@ class Config_loadCustomSections(unittest.TestCase):
 
 	def test_osError_logsAndReturnsWithoutAdding(self):
 		"""OSError is logged and customSections remains empty."""
-		with patch("builtins.open", side_effect=OSError):  # noqa: SIM117
-			with patch("config.configSections.log.exception") as mockLog:
-				_loadCustomSections()
+		with (
+			patch("builtins.open", side_effect=OSError),
+			patch("config.configSections.log.exception") as mockLog,
+		):
+			_loadCustomSections()
 		mockLog.assert_called_once()
 		self.assertEqual(_customSections, {})
 
 	def test_yamlError_logsAndReturnsWithoutAdding(self):
 		"""yaml.YAMLError is logged and customSections remains empty."""
 
-		with patch("builtins.open", mock_open()):  # noqa: SIM117
-			with patch("config.configSections.yaml.safe_load", side_effect=yaml.YAMLError):
-				with patch("config.configSections.log.exception") as mockLog:
-					_loadCustomSections()
+		with (
+			patch("builtins.open", mock_open()),
+			patch("config.configSections.yaml.safe_load", side_effect=yaml.YAMLError),
+			patch("config.configSections.log.exception") as mockLog,
+		):
+			_loadCustomSections()
 		mockLog.assert_called_once()
 		self.assertEqual(_customSections, {})
 
@@ -1361,20 +1367,24 @@ class Config_loadCustomSections(unittest.TestCase):
 
 	def test_nonDictContent_logsErrorAndReturnsWithoutAdding(self):
 		"""Non-dict YAML content logs an error and nothing is added."""
-		with patch("builtins.open", mock_open()):  # noqa: SIM117
-			with patch("config.configSections.yaml.safe_load", return_value=["notADict"]):
-				with patch("config.configSections.log.error") as mockLog:
-					_loadCustomSections()
+		with (
+			patch("builtins.open", mock_open()),
+			patch("config.configSections.yaml.safe_load", return_value=["notADict"]),
+			patch("config.configSections.log.error") as mockLog,
+		):
+			_loadCustomSections()
 		mockLog.assert_called_once()
 		self.assertEqual(_customSections, {})
 
 	def test_nonStringName_skipped(self):
 		"""Entries with non-string section names are skipped with a debug warning."""
 		data = {42: {"spec": {"key": "string(default='val')"}}}
-		with patch("builtins.open", mock_open()):  # noqa: SIM117
-			with patch("config.configSections.yaml.safe_load", return_value=data):
-				with patch("config.configSections.log.debugWarning") as mockLog:
-					_loadCustomSections()
+		with (
+			patch("builtins.open", mock_open()),
+			patch("config.configSections.yaml.safe_load", return_value=data),
+			patch("config.configSections.log.debugWarning") as mockLog,
+		):
+			_loadCustomSections()
 		mockLog.assert_called_once()
 		self.assertEqual(_customSections, {})
 
@@ -1395,6 +1405,59 @@ class Config_loadCustomSections(unittest.TestCase):
 		data = {"mySection": {"spec": "notADict"}}
 		self._callWithYamlData(data)
 		self.assertNotIn("mySection", _customSections)
+
+	def test_sectionWithInvalidSpec_skipped(self):
+		"""Sections with invalid specs are skipped with a debug warning."""
+		data = {"mySection": {"spec": {"key": "boolea(default=False)"}}}
+		with (
+			patch("builtins.open", mock_open()),
+			patch("config.configSections.yaml.safe_load", return_value=data),
+			patch("config.configSections.log.debugWarning") as mockLog,
+		):
+			_loadCustomSections()
+		mockLog.assert_called_once()
+		self.assertEqual(_customSections, {})
+
+	def test_sectionWithInvalidNestedValueInSpec_skipped(self):
+		"""Sections with invalid nested values in their specs are skipped with a debug warning."""
+		spec = {
+			"topKey": "string(default='top')",
+			"subA": {
+				"keyA1": "int(default=1)",
+			},
+		}
+		data = {"myNestedSection": {"spec": spec}}
+		with (
+			patch("builtins.open", mock_open()),
+			patch("config.configSections.yaml.safe_load", return_value=data),
+			patch("config.configSections.log.debugWarning") as mockLog,
+		):
+			_loadCustomSections()
+		mockLog.assert_called_once()
+		self.assertEqual(_customSections, {})
+
+	def test_featureFlagSpecWithoutDefault_valid(self):
+		"""A feature flag spec without a default value is considered valid. and is added to custom sections."""
+		spec = {"myFeatureFlag": "featureFlag(optionsEnum='BoolFlag', behaviorOfDefault='enabled')"}
+		data = {"mySection": {"spec": spec}}
+		self._callWithYamlData(data)
+		self.assertIn("mySection", _customSections)
+		self.assertEqual(_customSections["mySection"]["spec"], spec)
+
+	def test_featureFlagSpecWithDefault_invalid(self):
+		"""A feature flag spec with a default value is considered invalid and skipped."""
+		spec = {
+			"myFeatureFlag": "featureFlag(optionsEnum='BoolFlag', behaviorOfDefault='enabled', default='enabled')",
+		}
+		data = {"mySection": {"spec": spec}}
+		with (
+			patch("builtins.open", mock_open()),
+			patch("config.configSections.yaml.safe_load", return_value=data),
+			patch("config.configSections.log.debugWarning") as mockLog,
+		):
+			_loadCustomSections()
+		mockLog.assert_called_once()
+		self.assertEqual(_customSections, {})
 
 	def test_validSection_addedToCustomSections(self):
 		"""A valid section is added to customSections with isBaseOnly defaulting to False."""

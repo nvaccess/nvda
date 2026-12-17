@@ -13,7 +13,7 @@ import textInfos
 import appModuleHandler
 import speech
 import cursorManager
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 
 
 lastMSNHistoryValue = None

@@ -4,7 +4,7 @@
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 
-from comtypes import COMError  # noqa: I001
+from comtypes import COMError  # noqa: I001  # pyright: ignore[reportPrivateImportUsage]
 import comtypes.client
 import oleacc
 import time
@@ -330,11 +330,11 @@ class SymphonyIATableCell(SymphonyTableCell):
 			count = self.table.IAccessibleTable2Object.nSelectedCells
 			selection = self.table.IAccessibleObject.accSelection
 			enumObj = selection.QueryInterface(oleacc.IEnumVARIANT)
-			firstChild: int | comtypes.client.dynamic._Dispatch
+			firstChild: int | comtypes.client.dynamic._Dispatch  # pyright: ignore[reportPrivateImportUsage]
 			firstChild, _retrievedCount = enumObj.Next(1)
 			# skip over all except the last element
 			enumObj.Skip(count - 2)
-			lastChild: int | comtypes.client.dynamic._Dispatch
+			lastChild: int | comtypes.client.dynamic._Dispatch  # pyright: ignore[reportPrivateImportUsage]
 			lastChild, _retrieveCount = enumObj.Next(1)
 			# in LibreOffice 7.3.0, the IEnumVARIANT returns a child ID,
 			# in LibreOffice >= 7.4, it returns an IDispatch
@@ -342,7 +342,7 @@ class SymphonyIATableCell(SymphonyTableCell):
 				tableAccessible = self.table.IAccessibleTable2Object.QueryInterface(IA2.IAccessible2)
 				firstAccessible = tableAccessible.accChild(firstChild).QueryInterface(IA2.IAccessible2)
 				lastAccessible = tableAccessible.accChild(lastChild).QueryInterface(IA2.IAccessible2)
-			elif isinstance(firstChild, comtypes.client.dynamic._Dispatch):
+			elif isinstance(firstChild, comtypes.client.dynamic._Dispatch):  # pyright: ignore[reportPrivateImportUsage]
 				firstAccessible = firstChild.QueryInterface(IA2.IAccessible2)
 				lastAccessible = lastChild.QueryInterface(IA2.IAccessible2)
 			else:
@@ -444,7 +444,7 @@ class SymphonyDocumentTextInfo(TreeCompoundTextInfo):
 				# Translators: LibreOffice, report cursor position in the current page
 				"cursor positioned {horizontalDistance} from left edge of page, {verticalDistance} from top edge of page",
 			).format(horizontalDistance=horizontalDistanceText, verticalDistance=verticalDistanceText)
-		except (AttributeError, KeyError):
+		except AttributeError, KeyError:
 			return super()._get_locationText()
 
 
