@@ -103,16 +103,16 @@ class SC(IntEnum):
 
 	MINIMIZE = 0xF020
 	"""Minimizes the window."""
-	
+
 	MAXIMIZE = 0xF030
 	"""Maximizes the window."""
-	
+
 	CLOSE = 0xF060
 	"""Closes the window."""
-	
+
 	RESTORE = 0xF120
 	"""Restores the window to its normal position and size."""
-	
+
 	TASKLIST = 0xF130
 	"""Activates the Start menu."""
 
