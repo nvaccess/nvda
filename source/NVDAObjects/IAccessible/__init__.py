@@ -2721,7 +2721,13 @@ class MenuItem(IAccessible):
 		return super().name or self.displayText
 
 	def event_gainFocus(self):
-		if eventHandler.isPendingEvents("gainFocus"):
+		# #21053: Edge bookmark-bar folder menus can open with a pending focus
+		# event. Dropping the menu item focus event leaves browse mode active,
+		# causing Down Arrow to move out of the menu instead of to the next item.
+		if (
+			eventHandler.isPendingEvents("gainFocus")
+			and not self.appModule.appName.startswith("microsoftedge")
+		):
 			return
 		super().event_gainFocus()
 
