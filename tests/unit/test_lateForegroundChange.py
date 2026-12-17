@@ -21,6 +21,7 @@ from IAccessibleHandler._droppedFocus import DroppedFocusRecovery
 
 OLD_WINDOW: int = 100
 NEW_WINDOW: int = 200
+OTHER_WINDOW: int = 300
 
 
 class TestRecoverDroppedFocus(unittest.TestCase):
@@ -118,7 +119,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		"""
 		self.foreground = NEW_WINDOW
 		# Still attached to a hidden window.
-		self.realFocusWindow = 300
+		self.realFocusWindow = OTHER_WINDOW
 		self.recovery.noteDroppedWinEvent()
 		self._pumpPastGrace()
 		self.queueEvent.assert_not_called()

@@ -55,8 +55,7 @@ import NVDAObjects.IAccessible
 import NVDAObjects.window
 import winUser
 
-from . import internalWinEventHandler
-from ._droppedFocus import DroppedFocusRecovery
+from . import _droppedFocus, internalWinEventHandler
 from .orderedWinEventLimiter import MENU_EVENTIDS
 from .utils import getWinEventLogInfo, getWinEventName, isMSAADebugLoggingEnabled
 
@@ -73,7 +72,7 @@ NAVRELATION_EMBEDS = 0x1009
 # childID event params.
 liveNVDAObjectTable = weakref.WeakValueDictionary()
 
-_droppedFocusRecovery: DroppedFocusRecovery = DroppedFocusRecovery()
+_droppedFocusRecovery: _droppedFocus.DroppedFocusRecovery = _droppedFocus.DroppedFocusRecovery()
 """Recovers NVDA's focus after a focus or foreground winEvent is dropped."""
 
 IAccessibleRolesToNVDARoles: dict[int | str, controlTypes.Role] = {
