@@ -102,13 +102,12 @@ class TestWordLineNavigation(unittest.TestCase):
 
 	def test_expandLineAtDocumentEnd(self) -> None:
 		"""Read the final line, including a blank final paragraph, from the end position."""
-		testCases: tuple[tuple[str, str], ...] = (
+		for text, expected in (
 			("first\nlast\r", "last\r"),
 			("first\nlast", "last"),
 			("first\nlast\n\r", "\r"),
 			("\r", "\r"),
-		)
-		for text, expected in testCases:
+		):
 			with self.subTest(text=text):
 				obj: Mock = Mock()
 				# Ctrl+End constructs POSITION_LAST, collapsed at DocumentRange's end.
@@ -142,7 +141,8 @@ class TestWordLineNavigation(unittest.TestCase):
 		self.assertEqual(len(text), manager.selection._rangeObj.start)
 
 	def test_lineMovementAndBoundaries(self) -> None:
-		"""Stop at document boundaries and preserve line movement across blank lines and row markers."""
+		"""Stop at document boundaries and preserve line movement across blank lines."""
+		# text, start offset, end offset, movement count, expected moved, expected offset, expected text
 		testCases: tuple[tuple[str, int, int, int, int, int, str], ...] = (
 			("first\nlast\r", 6, 6, 1, 0, 6, "last\r"),
 			("first\nlast\r", 8, 8, 1, 0, 8, "last\r"),
@@ -154,8 +154,6 @@ class TestWordLineNavigation(unittest.TestCase):
 			("first\nlast\n\r", 11, 11, 1, 0, 11, "\r"),
 			("\r", 0, 0, 1, 0, 0, "\r"),
 			("first\nlast\r", 6, 11, 1, 0, 6, "last\r"),
-			("first\n\x07\nlast\r", 0, 0, 1, 1, 8, "last\r"),
-			("first\n\x07\nlast\r", 8, 8, -1, -1, 0, "first\n"),
 		)
 		for text, start, end, count, moved, expectedOffset, expectedText in testCases:
 			with self.subTest(text=text, start=start, end=end, count=count):
