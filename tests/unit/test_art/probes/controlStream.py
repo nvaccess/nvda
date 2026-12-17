@@ -16,6 +16,7 @@ the call.
 import msvcrt
 import os
 import sys
+from unittest.mock import patch
 
 from _art import _HOST_MARKER_ENV
 from _art.host import entrypoint
@@ -35,11 +36,8 @@ def _spyDup(fd: int) -> int:
 	return duplicate
 
 
-os.dup = _spyDup
-try:
+with patch("os.dup", new=_spyDup):
 	entrypoint._claimControlStream()
-finally:
-	os.dup = _realDup
 
 assert "logHandler" not in sys.modules, "Claiming the host stream imported NVDA core logging"
 

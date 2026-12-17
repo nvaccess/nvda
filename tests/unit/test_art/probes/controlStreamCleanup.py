@@ -22,6 +22,7 @@ import msvcrt
 import os
 import sys
 from typing import Any, Final
+from unittest.mock import patch
 
 from _art import _HOST_MARKER_ENV
 from _art.host import entrypoint
@@ -70,19 +71,17 @@ def _spyCloseHandle(handle: int) -> Any:
 	return _realCloseHandle(handle)
 
 
-os.dup = _spyDup
-entrypoint.claimHandleFromDescriptor = _failNthClaim
-entrypoint.CloseHandle = _spyCloseHandle
-try:
-	entrypoint._claimControlStream()
-except OSError:
-	propagated = True
-else:
-	propagated = False
-finally:
-	os.dup = _realDup
-	entrypoint.claimHandleFromDescriptor = _realClaim
-	entrypoint.CloseHandle = _realCloseHandle
+with (
+	patch.object(os, "dup", new=_spyDup),
+	patch.object(entrypoint, "claimHandleFromDescriptor", new=_failNthClaim),
+	patch.object(entrypoint, "CloseHandle", new=_spyCloseHandle),
+):
+	try:
+		entrypoint._claimControlStream()
+	except OSError:
+		propagated = True
+	else:
+		propagated = False
 
 assert "logHandler" not in sys.modules, "Claiming the host stream imported NVDA core logging"
 
