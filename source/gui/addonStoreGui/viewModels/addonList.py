@@ -492,7 +492,7 @@ class AddonListVM:
 				if getattr(listItemVM.model, "installDate", None):
 					listItemVM = cast(AddonListItemVM[_AddonManifestModel], listItemVM)
 					return listItemVM.model.installDate
-				return datetime.max  # noqa: DTZ901
+				return datetime.max
 			if self._sortByModelField == AddonListField.searchRank:
 				return _getSearchRank(listItemVM)
 			return strxfrm(self._getAddonFieldText(listItemVM, self._sortByModelField))
