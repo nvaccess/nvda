@@ -3798,7 +3798,7 @@ class AudioPanel(SettingsPanel):
 		whiteNoiseVolumeLabelText = _(
 			# Translators: The label for a setting in Audio settings panel
 			# to change the volume of the white noise NVDA plays after speech to keep the audio device awake
-			"Volume of the &White noise to keep audio device awake:",
+			"Volume of the &white noise to keep audio device awake:",
 		)
 		minWhiteNoiseVolume = int(
 			config.conf.getConfigValidation(("audio", "whiteNoiseVolume")).kwargs["min"],
