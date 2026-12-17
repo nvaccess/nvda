@@ -16,6 +16,7 @@ import winUser
 import wx
 from comtypes.client import PumpEvents
 from gui import _windowRestore
+from winAPI.messageWindow import WindowMessage
 from winBindings import kernel32, ole32, user32
 
 
@@ -38,7 +39,7 @@ class TestWindowRestore(unittest.TestCase):
 		return window
 
 	def _post(self, window: wx.TopLevelWindow, command: int = user32.SC.RESTORE) -> int:
-		return user32.PostMessage(window.GetHandle(), user32.WM.SYSCOMMAND, command, 0)
+		return user32.PostMessage(window.GetHandle(), WindowMessage.SYSTEM_COMMAND, command, 0)
 
 	def _peek(self, window: wx.TopLevelWindow, remove: bool = True) -> MSG:
 		message: MSG = MSG()
@@ -46,8 +47,8 @@ class TestWindowRestore(unittest.TestCase):
 			user32.PeekMessage(
 				ctypes.byref(message),
 				window.GetHandle(),
-				user32.WM.SYSCOMMAND,
-				user32.WM.SYSCOMMAND,
+				WindowMessage.SYSTEM_COMMAND,
+				WindowMessage.SYSTEM_COMMAND,
 				winUser.PM_REMOVE if remove else 0,
 			),
 		)
@@ -80,7 +81,7 @@ class TestWindowRestore(unittest.TestCase):
 			window.Bind(wx.EVT_ICONIZE, onIconize)
 			self.addCleanup(window.Unbind, wx.EVT_ICONIZE, handler=onIconize)
 			self.assertTrue(self._post(window))
-		# Wait for both windows to restore, not a fixed interval on a busy CI runner.
+		# Wait for both windows to restore.
 		ole32.CoWaitForMultipleHandles(0, 1000, 1, (HANDLE * 1)(restored), ctypes.byref(DWORD()))
 		for window in windows:
 			self.assertFalse(window.IsIconized())
@@ -110,7 +111,7 @@ class TestWindowRestore(unittest.TestCase):
 		window: wx.TopLevelWindow = self._window()
 		_windowRestore.initialize()
 		self.assertTrue(self._post(window))
-		self.assertEqual(self._peek(window, remove=False).message, user32.WM.SYSCOMMAND)
+		self.assertEqual(self._peek(window, remove=False).message, WindowMessage.SYSTEM_COMMAND)
 		self.assertTrue(window.IsIconized())
 		with patch.object(user32, "DispatchMessage", wraps=user32.DispatchMessage) as dispatch:
 			message: MSG = self._peek(window)
@@ -126,7 +127,7 @@ class TestWindowRestore(unittest.TestCase):
 			with self.subTest(command=command):
 				self.assertTrue(self._post(window, command))
 				message: MSG = self._peek(window)
-				self.assertEqual((message.message, message.wParam), (user32.WM.SYSCOMMAND, command))
+				self.assertEqual((message.message, message.wParam), (WindowMessage.SYSTEM_COMMAND, command))
 
 	def test_hiddenAndDisabledWindowsAreIgnored(self) -> None:
 		_windowRestore.initialize()
@@ -138,7 +139,7 @@ class TestWindowRestore(unittest.TestCase):
 				else:
 					window.Disable()
 				self.assertTrue(self._post(window))
-				self.assertEqual(self._peek(window).message, user32.WM.SYSCOMMAND)
+				self.assertEqual(self._peek(window).message, WindowMessage.SYSTEM_COMMAND)
 
 	def test_nestedRestorePreservesOtherWindowsWithoutRecursingOnSameWindow(self) -> None:
 		first: wx.TopLevelWindow = self._window()
@@ -175,7 +176,7 @@ class TestWindowRestore(unittest.TestCase):
 		def changeCommand(code: int, flags: int, address: int) -> int:
 			if code == user32.HC.ACTION and flags & winUser.PM_REMOVE:
 				message: MSG = MSG.from_address(address)
-				if message.hWnd == window.GetHandle() and message.message == user32.WM.SYSCOMMAND:
+				if message.hWnd == window.GetHandle() and message.message == WindowMessage.SYSTEM_COMMAND:
 					message.wParam = user32.SC.RESTORE
 			return user32.CallNextHookEx(None, code, flags, address)
 
@@ -190,7 +191,7 @@ class TestWindowRestore(unittest.TestCase):
 		message: MSG = self._peek(window)
 		self.assertEqual(
 			(message.message, message.wParam),
-			(user32.WM.SYSCOMMAND, user32.SC.RESTORE),
+			(WindowMessage.SYSTEM_COMMAND, user32.SC.RESTORE),
 		)
 		self.assertTrue(window.IsIconized())
 		self.assertIsNone(_windowRestore._hook)

@@ -69,31 +69,48 @@ PDWORD_PTR = POINTER(DWORD_PTR)
 
 
 class WH(IntEnum):
-	"""Hook types for SetWindowsHookEx."""
+	"""Hook types accepted by SetWindowsHookEx.
+
+	.. seealso::
+		https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowshookexw
+	"""
 
 	GETMESSAGE = 3
+	"""Monitors messages retrieved by GetMessage or PeekMessage.
+
+	.. seealso::
+		https://learn.microsoft.com/en-us/windows/win32/winmsg/getmsgproc
+	"""
 
 
 class HC(IntEnum):
-	"""Hook callback codes."""
+	"""Hook callback codes.
+
+	.. seealso::
+		https://learn.microsoft.com/en-us/windows/win32/winmsg/getmsgproc
+	"""
 
 	ACTION = 0
-
-
-class WM(IntEnum):
-	"""Window message identifiers."""
-
-	SYSCOMMAND = 0x0112
+	"""The hook procedure must process the message."""
 
 
 class SC(IntEnum):
-	"""System commands sent with WM_SYSCOMMAND."""
+	"""System commands sent with WM_SYSCOMMAND.
+
+	.. seealso::
+		https://learn.microsoft.com/en-us/windows/win32/menurc/wm-syscommand
+	"""
 
 	MINIMIZE = 0xF020
+	"""Minimizes the window."""
 	MAXIMIZE = 0xF030
+	"""Maximizes the window."""
 	CLOSE = 0xF060
+	"""Closes the window."""
 	RESTORE = 0xF120
+	"""Restores the window to its normal position and size."""
 	TASKLIST = 0xF130
+	"""Activates the Start menu."""
 
 
 SYSCOMMAND_MASK: int = 0xFFF0

@@ -1,5 +1,5 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2022 NV Access Limited
+# Copyright (C) 2022-2026 NV Access Limited, Cary-rowen
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
 
@@ -44,6 +44,12 @@ class WindowMessage(IntEnum):
 	WM_DISPLAYCHANGE
 
 	https://docs.microsoft.com/en-us/windows/win32/gdi/wm-displaychange
+	"""
+	SYSTEM_COMMAND = 0x0112
+	"""Requests a system command, such as minimizing or restoring a window (WM_SYSCOMMAND).
+
+	.. seealso::
+		https://learn.microsoft.com/en-us/windows/win32/menurc/wm-syscommand
 	"""
 	POWER_BROADCAST = 0x0218
 	"""

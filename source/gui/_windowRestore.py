@@ -11,6 +11,7 @@ from ctypes.wintypes import MSG
 import winUser
 import wx
 from logHandler import log
+from winAPI.messageWindow import WindowMessage
 from winBindings import kernel32, user32
 
 _hook: int | None = None
@@ -53,7 +54,7 @@ def _getMessageHook(code: int, flags: int, address: int) -> int:
 	try:
 		message: MSG = MSG.from_address(address)
 		if (
-			message.message == user32.WM.SYSCOMMAND
+			message.message == WindowMessage.SYSTEM_COMMAND
 			and message.wParam & user32.SYSCOMMAND_MASK == user32.SC.RESTORE
 		):
 			_dispatchRestore(message)
