@@ -40245,15 +40245,21 @@
     ],
     "tests/unit/test_art/test_pipeStream.py": [
       {
-        "rule": "import-not-found",
-        "startColumn": 7,
-        "endColumn": 16,
+        "rule": "invalid-argument-type",
+        "startColumn": 44,
+        "endColumn": 48,
         "lineCount": 1
       },
       {
-        "rule": "import-not-found",
-        "startColumn": 7,
-        "endColumn": 16,
+        "rule": "missing-attribute",
+        "startColumn": 18,
+        "endColumn": 32,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
+        "startColumn": 18,
+        "endColumn": 32,
         "lineCount": 1
       }
     ],
