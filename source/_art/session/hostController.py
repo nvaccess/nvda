@@ -17,14 +17,13 @@ A thread-backed version for testing is provided at ``tests/unit/test_art/threadH
 """
 
 import contextlib
-import io
 import msvcrt
 import subprocess
 import sys
 import threading
 from ctypes import WinError, byref
 from ctypes.wintypes import HANDLE
-from typing import Final, Protocol
+from typing import IO, Final, Protocol
 
 import globalVars
 import NVDAState
@@ -107,7 +106,7 @@ class SubprocessHostController:
 
 	def __init__(self) -> None:
 		"""Initializer."""
-		self._process: subprocess.Popen | None = None
+		self._process: subprocess.Popen[bytes] | None = None
 		self._stderrThread: threading.Thread | None = None
 
 	def start(self) -> Stream:
@@ -142,7 +141,7 @@ class SubprocessHostController:
 		Also currently the only way host diagnostics are visible at all.
 		Without this, unhandled exceptions simply disappear.
 		"""
-		assert self._process is not None
+		assert self._process is not None and self._process.stderr is not None
 		self._stderrThread = threading.Thread(
 			target=self._drainStderr,
 			args=(self._process.stderr,),
@@ -152,7 +151,7 @@ class SubprocessHostController:
 		self._stderrThread.start()
 
 	@staticmethod
-	def _drainStderr(stderr: io.BufferedReader) -> None:
+	def _drainStderr(stderr: IO[bytes]) -> None:
 		try:
 			for line in stderr:
 				text = line.decode("utf-8", errors="replace").rstrip()

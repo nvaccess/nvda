@@ -13,7 +13,7 @@ import subprocess
 import sys
 import threading
 import unittest
-from typing import TYPE_CHECKING
+from typing import IO, TYPE_CHECKING, cast
 from unittest.mock import MagicMock, patch
 
 import globalVars
@@ -217,7 +217,7 @@ class TestSubprocessHostController(
 	def test_hostRunsInADifferentProcess(self):
 		"""The ping is answered by another process, not this one."""
 		self.startHost()
-		self.assertIsNotNone(self.controller._process)
+		assert self.controller._process is not None
 		self.assertNotEqual(self.controller._process.pid, os.getpid())
 
 	def test_createPipePairRequiresARunningHost(self):
@@ -418,7 +418,7 @@ class TestExceptionTaxonomyAcrossProcess(unittest.TestCase):
 			cwd=globalVars.appDir,
 			creationflags=subprocess.CREATE_NO_WINDOW,
 		)
-		self.addCleanup(process.stderr.close)
+		self.addCleanup(cast(IO, process.stderr).close)
 		self.addCleanup(process.kill)
 		conn = Connection(
 			claimProcessControlStream(process),
@@ -434,7 +434,7 @@ class TestExceptionTaxonomyAcrossProcess(unittest.TestCase):
 			raise
 		# The probe writes a short diagnostic and never fills the pipe, so reading after it exits
 		# cannot deadlock.
-		diagnostic = process.stderr.read().decode(errors="replace")
+		diagnostic = cast(IO, process.stderr).read().decode(errors="replace")
 		self.assertEqual(
 			process.returncode,
 			0,
