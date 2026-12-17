@@ -776,6 +776,8 @@ class GlobalCommands(ScriptableObject):
 			case OutputMode.SPEECH_AND_BRAILLE:
 				# Translators: A state in which font attributes are both spoken and brailled.
 				status = _("Speak and braille font attributes")
+			case _:
+				pass
 		config.conf["documentFormatting"]["fontAttributeReporting"] = nextValue
 		ui.message(status)
 

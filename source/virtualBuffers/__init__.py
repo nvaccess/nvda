@@ -9,6 +9,7 @@ import ctypes
 from typing import (  # noqa: UP035
 	Optional,  # noqa: F401
 	Dict,  # noqa: F401
+	ClassVar,
 )
 import weakref
 import wx
@@ -517,7 +518,7 @@ class VirtualBuffer(browseMode.BrowseModeDocumentTreeInterceptor):
 	_focusEventMustUpdateCaretPosition = True
 
 	#: Maps root identifiers (docHandle and ID) to buffers.
-	rootIdentifiers = weakref.WeakValueDictionary()
+	rootIdentifiers: ClassVar = weakref.WeakValueDictionary()
 
 	def __init__(self, rootNVDAObject, backendName=None):
 		super().__init__(rootNVDAObject)

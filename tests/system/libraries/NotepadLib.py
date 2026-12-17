@@ -159,7 +159,7 @@ class NotepadLib:
 		@param testCase - The plaintext sample to test.
 		"""
 		spy = _NvdaLib.getSpyLib()
-		_testCaseHash = hash(testCase + _datetime.datetime.now().isoformat())  # noqa: DTZ005
+		_testCaseHash = hash(testCase + _datetime.datetime.now().isoformat())
 		uniqueTitleRegex = NotepadLib.getUniqueTestCaseTitleRegex(_testCaseHash)
 		path = self._writeTestFile(testCase, self.getUniqueTestCaseTitle(_testCaseHash))
 
