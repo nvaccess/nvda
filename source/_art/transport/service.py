@@ -38,7 +38,7 @@ class Service(rpyc.Service):
 		self._dependantServices: list[weakref.ref[Service]] = []
 
 	@classmethod
-	def exposed[R](cls, func: Callable[..., R]) -> Callable[..., R]:
+	def exposed[**P, R](cls, func: Callable[P, R]) -> Callable[P, R]:
 		"""Expose a method across the boundary.
 
 		Wraps :func:`rpyc.exposed`, additionally refusing calls on a terminated service
@@ -47,11 +47,11 @@ class Service(rpyc.Service):
 		exposedFunc = rpyc.exposed(func)
 
 		@functools.wraps(func)
-		def wrapper(*args, **kwargs):
+		def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
 			self = args[0] if args else None
-			assert isinstance(self, Service), f"{func.__qualname__} is not a Service method"
+			assert isinstance(self, Service), f"{wrapper.__qualname__} is not a Service method"
 			if self._terminated:
-				raise RuntimeError(f"Cannot call {func.__qualname__} on terminated service {self!r}")
+				raise RuntimeError(f"Cannot call {wrapper.__qualname__} on terminated service {self!r}")
 			result = exposedFunc(*args, **kwargs)
 			if isinstance(result, Service):
 				self._dependantServices.append(weakref.ref(result))
