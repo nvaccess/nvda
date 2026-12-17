@@ -8,6 +8,7 @@
 import unittest
 from collections.abc import Callable
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import eventHandler
@@ -28,13 +29,13 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		self.foreground: int = OLD_WINDOW
 		self.realFocusWindow: int = OLD_WINDOW
 		# Windows NVDA would accept a focus event for. By default, those in the foreground.
-		self.accepted: Callable[[int], bool] = lambda window: window == self.foreground
+		self.isAccepted: Callable[[int], bool] = lambda window: window == self.foreground
 		self.now: float = 1000.0
 		self.focus: NVDAObjects.window.Window = self._windowObject(OLD_WINDOW)
 		self.realFocus: object | None = object()
 		self.hungWindows: set[int] = set()
 		self.hiddenWindows: set[int] = set()
-		patches = [
+		patches: list[Any] = [
 			patch.object(winUser, "getForegroundWindow", lambda: self.foreground),
 			patch.object(winUser, "getClassName", lambda hwnd: "cls"),
 			patch.object(winUser, "isHungAppWindow", lambda hwnd: hwnd in self.hungWindows),
@@ -47,7 +48,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 			patch.object(
 				eventHandler,
 				"shouldAcceptEvent",
-				lambda eventName, windowHandle: self.accepted(windowHandle),
+				lambda eventName, windowHandle: self.isAccepted(windowHandle),
 			),
 			patch.object(_droppedFocus.time, "monotonic", lambda: self.now),
 			patch.object(NVDAObjects.NVDAObject, "objectWithFocus", lambda: self.realFocus),
@@ -61,13 +62,13 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 
 	def _startMock(self, target: object, attribute: str) -> MagicMock:
 		"""Replace an attribute with a mock until the end of the test."""
-		patcher = patch.object(target, attribute)
+		patcher: Any = patch.object(target, attribute)
 		self.addCleanup(patcher.stop)
 		return patcher.start()
 
 	@staticmethod
 	def _windowObject(windowHandle: int) -> NVDAObjects.window.Window:
-		obj = object.__new__(NVDAObjects.window.Window)
+		obj: NVDAObjects.window.Window = object.__new__(NVDAObjects.window.Window)
 		obj.windowHandle = windowHandle
 		return obj
 
@@ -144,7 +145,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		eventHandler.lastQueuedFocusObject = self._windowObject(NEW_WINDOW)
 		self._pump(0.01)
 		eventHandler.lastQueuedFocusObject = self.focus
-		step = self.recovery._LEFT_BEHIND_GRACE * 0.6
+		step: float = self.recovery._LEFT_BEHIND_GRACE * 0.6
 		self._pump(step)
 		self._pump(step)
 		# Longer than the wait since first left behind, but not since left behind again.
@@ -169,7 +170,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		"""During a switch, getting the focus can briefly fail."""
 		self.recovery.noteDroppedWinEvent()
 		self._switch()
-		realFocus = self.realFocus
+		realFocus: object | None = self.realFocus
 		self.realFocus = None
 		self._pumpPastGrace()
 		self.queueEvent.assert_not_called()
@@ -197,7 +198,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		"""Such as a menu, which isn't inside the foreground window."""
 		self.recovery.noteDroppedWinEvent()
 		self._switch()
-		self.accepted = lambda window: window in (NEW_WINDOW, OLD_WINDOW)
+		self.isAccepted = lambda window: window in (NEW_WINDOW, OLD_WINDOW)
 		self._pumpPastGrace()
 		self.queueEvent.assert_not_called()
 
@@ -205,7 +206,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		"""Such as the hidden, but topmost, window Windows focuses during alt+tab."""
 		self.recovery.noteDroppedWinEvent()
 		self._switch()
-		self.accepted = lambda window: window in (NEW_WINDOW, OLD_WINDOW)
+		self.isAccepted = lambda window: window in (NEW_WINDOW, OLD_WINDOW)
 		self.hiddenWindows.add(OLD_WINDOW)
 		self._pumpPastGrace()
 		self.queueEvent.assert_called_once_with("gainFocus", self.realFocus)
@@ -214,7 +215,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		"""Such as the topmost window Windows focuses during alt+tab, which NVDA would accept."""
 		self.recovery.noteDroppedWinEvent()
 		self._switch()
-		self.accepted = lambda window: window == NEW_WINDOW
+		self.isAccepted = lambda window: window == NEW_WINDOW
 		self.hiddenWindows.add(NEW_WINDOW)
 		self._pumpPastGrace()
 		self.queueEvent.assert_not_called()
@@ -237,7 +238,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		self.recovery.noteDroppedWinEvent()
 		self.foreground = 0
 		self.realFocusWindow = NEW_WINDOW
-		self.accepted = lambda window: window == NEW_WINDOW
+		self.isAccepted = lambda window: window == NEW_WINDOW
 		self._pumpPastGrace()
 		self.queueEvent.assert_not_called()
 		self.requestPump.assert_called()

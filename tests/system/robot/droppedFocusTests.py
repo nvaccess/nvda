@@ -12,6 +12,7 @@ These tests make that happen on purpose, so they don't depend on the timing of a
 import os as _os
 import re as _re
 import tempfile as _tempfile
+import typing as _typing
 
 import NvdaLib as _NvdaLib
 from robot.libraries.BuiltIn import BuiltIn as _BuiltIn
@@ -23,6 +24,9 @@ from SystemTestSpy.windows import GetForegroundWindowTitle as _getForegroundWind
 from SystemTestSpy.windows import GetVisibleWindowTitles as _getVisibleWindowTitles
 from SystemTestSpy.windows import GetWindowWithTitle as _getWindowWithTitle
 from SystemTestSpy.windows import Window as _Window
+
+if _typing.TYPE_CHECKING:
+	from ..libraries.SystemTestSpy.speechSpyGlobalPlugin import NVDASpyLib
 
 _builtIn: _BuiltIn = _BuiltIn()
 _process: _ProcessLib = _getLib("Process")
@@ -55,7 +59,7 @@ def _waitForSpoken(marker: str, startIndex: int, maxWaitSeconds: float) -> bool:
 	:param maxWaitSeconds: How long to wait before giving up.
 	:return: Whether NVDA said it in time.
 	"""
-	spy = _NvdaLib.getSpyLib()
+	spy: NVDASpyLib = _NvdaLib.getSpyLib()
 	success, _ = _blockUntilConditionMet(
 		getValue=lambda: spy.get_speech_at_index_until_now(startIndex),
 		giveUpAfterSeconds=maxWaitSeconds,
@@ -99,7 +103,7 @@ def _switchTo(window: _Window, dropSeconds: float = 0) -> str:
 	:param dropSeconds: How long to drop focus events for, or 0 to not drop any.
 	:return: What NVDA said within 5 seconds of the switch.
 	"""
-	spy = _NvdaLib.getSpyLib()
+	spy: NVDASpyLib = _NvdaLib.getSpyLib()
 	startIndex: int = spy.get_next_speech_index()
 	if dropSeconds:
 		spy.drop_focus_events(dropSeconds)
