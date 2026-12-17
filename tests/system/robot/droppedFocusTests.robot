@@ -29,7 +29,7 @@ default teardown
 	${screenshotName}=	create_preserved_test_output_filename	failedTest.png
 	Run Keyword If Test Failed	Take Screenshot	${screenshotName}
 	dump_speech_to_log
-	close_test_windows
+	closeTestWindows
 	quit NVDA
 
 *** Test Cases ***

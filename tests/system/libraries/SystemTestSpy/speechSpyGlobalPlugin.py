@@ -70,7 +70,7 @@ class NVDASpyLib:
 		]
 		self._lastSpeechTime_requiresLock = _timer()
 		self._originalShouldAcceptEvent: Callable[..., bool] = eventHandler.shouldAcceptEvent
-		"""NVDA's own function, for :meth:`drop_focus_events` to replace for a while."""
+		"""NVDA's own function, for :meth:`dropFocusEvents` to replace for a while."""
 		#: Lock to protect members that are written to in _onNvdaSpeech.
 		self._speechLock = threading.RLock()
 		self._lastRawText = ""
@@ -521,7 +521,7 @@ class NVDASpyLib:
 		"""@return: the next index that will be used."""
 		return self.get_last_braille_index() + 1
 
-	def drop_focus_events(self, seconds: float) -> None:
+	def dropFocusEvents(self, seconds: float) -> None:
 		"""Make NVDA drop every focus event it gets for the given time, then behave normally again.
 
 		This is what happens when Windows reports a focus or foreground change late (#20822),
@@ -532,6 +532,7 @@ class NVDASpyLib:
 		dropUntil: float = time.monotonic() + seconds
 
 		def shouldAcceptEvent(eventName: str, windowHandle: int | None = None) -> bool:
+			"""Refuse focus events until the time is up, and leave the rest to NVDA's own function."""
 			if eventName == "gainFocus" and time.monotonic() < dropUntil:
 				log.debug(f"Dropping gainFocus for window {windowHandle}, as asked by a system test")
 				return False
@@ -539,7 +540,7 @@ class NVDASpyLib:
 
 		eventHandler.shouldAcceptEvent = shouldAcceptEvent  # ty: ignore[invalid-assignment]
 
-	def set_foreground_window(self, hwnd: int) -> None:
+	def setForegroundWindow(self, hwnd: int) -> None:
 		"""Bring a window to the front from NVDA, which Windows allows unlike from the test runner.
 
 		:param hwnd: The handle of the window.

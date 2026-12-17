@@ -41,12 +41,9 @@ _SWITCHES: int = 6
 _DROP_SECONDS: float = 0.7
 """Long enough to drop every focus event of a switch, but short enough for NVDA to still be watching."""
 
-_windows: list[_Window] = []
-"""The Notepad windows opened by the test, closed in the teardown."""
-
 
 def _spoken(text: str) -> str:
-	"""Text reduced to lowercase letters and digits.
+	"""Reduce text to lowercase letters and digits.
 
 	The speech spy keeps speech as the synth gets it, so "fooBar.txt" is "foo Bar dot txt" there.
 	"""
@@ -70,18 +67,24 @@ def _waitForSpoken(marker: str, startIndex: int, maxWaitSeconds: float) -> None:
 	)
 
 
-def _startNotepad(folder: str, marker: str) -> None:
-	"""Open a new text file in Notepad, and add its window to :data:`_windows`.
+def _findWindow(marker: str) -> _Window | None:
+	"""Find the Notepad window with marker at the start of its title, if there is one."""
+	return _getWindowWithTitle(_re.compile(marker), lambda m: _builtIn.log(m, "DEBUG"))
+
+
+def _startNotepad(folder: str, marker: str) -> _Window:
+	"""Open a new text file in Notepad.
 
 	:param folder: The folder to create the file in.
 	:param marker: The name of the file, without its extension.
+	:return: The new Notepad window.
 	"""
 	path: str = _os.path.join(folder, f"{marker}.txt")
 	with open(path, "w", encoding="UTF-8") as f:
 		f.write("Plain text body\n")
 	_process.start_process(f'start notepad "{path}"', shell=True)
 	_, window = _blockUntilConditionMet(
-		getValue=lambda: _getWindowWithTitle(_re.compile(marker), lambda m: _builtIn.log(m, "DEBUG")),
+		getValue=lambda: _findWindow(marker),
 		giveUpAfterSeconds=10,
 		shouldStopEvaluator=lambda w: w is not None,
 		intervalBetweenSeconds=0.5,
@@ -89,10 +92,11 @@ def _startNotepad(folder: str, marker: str) -> None:
 	)
 	if window is None:
 		_builtIn.fatal_error(f"No window for {marker}. Visible windows: {_getVisibleWindowTitles()}")
-	_windows.append(window)
+	return window
 
 
 def _markerOf(window: _Window) -> str:
+	"""Get the marker in the title of a test window."""
 	return next(m for m in _MARKERS if m in window.title)
 
 
@@ -106,8 +110,8 @@ def _switchTo(window: _Window, dropSeconds: float = 0) -> str:
 	spy: NVDASpyLib = _NvdaLib.getSpyLib()
 	startIndex: int = spy.get_next_speech_index()
 	if dropSeconds:
-		spy.drop_focus_events(dropSeconds)
-	spy.set_foreground_window(window.hwndVal)
+		spy.dropFocusEvents(dropSeconds)
+	spy.setForegroundWindow(window.hwndVal)
 	isInForeground, _ = _blockUntilConditionMet(
 		getValue=_getForegroundHwnd,
 		giveUpAfterSeconds=3,
@@ -127,12 +131,11 @@ def _switchTo(window: _Window, dropSeconds: float = 0) -> str:
 def test_switchWithDroppedFocusEvents() -> None:
 	"""NVDA announces each window switched to, even when it drops the focus events of the switch."""
 	folder: str = _tempfile.mkdtemp()
-	for marker in _MARKERS:
-		_startNotepad(folder, marker)
-	_switchTo(_windows[0])
+	windows: list[_Window] = [_startNotepad(folder, marker) for marker in _MARKERS]
+	_switchTo(windows[0])
 	silent: list[int] = []
 	for attempt in range(_SWITCHES):
-		window: _Window = _windows[(attempt + 1) % 2]
+		window: _Window = windows[(attempt + 1) % 2]
 		speech: str = _switchTo(window, dropSeconds=_DROP_SECONDS)
 		isAnnounced: bool = _spoken(_markerOf(window)) in _spoken(speech)
 		if not isAnnounced:
@@ -142,7 +145,9 @@ def test_switchWithDroppedFocusEvents() -> None:
 		raise AssertionError(f"NVDA stayed silent after switches {silent} of {_SWITCHES}")
 
 
-def close_test_windows() -> None:
+def closeTestWindows() -> None:
 	"""Close the Notepad windows opened by the test."""
-	while _windows:
-		_closeWindow(_windows.pop())
+	for marker in _MARKERS:
+		window: _Window | None = _findWindow(marker)
+		if window is not None:
+			_closeWindow(window)

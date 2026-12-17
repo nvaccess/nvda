@@ -11,6 +11,7 @@ from winBindings import user32
 # should be used to export it.
 from .types import RelationType  # noqa: F401
 
+import functools
 import re
 import struct
 from typing import (  # noqa: UP035
@@ -71,9 +72,6 @@ NAVRELATION_EMBEDS = 0x1009
 # A place to store live IAccessible NVDAObjects, that can be looked up by their window,objectID,
 # childID event params.
 liveNVDAObjectTable = weakref.WeakValueDictionary()
-
-_droppedFocusRecovery: _droppedFocus.DroppedFocusRecovery = _droppedFocus.DroppedFocusRecovery()
-"""Recovers NVDA's focus after a focus or foreground winEvent is dropped."""
 
 IAccessibleRolesToNVDARoles: dict[int | str, controlTypes.Role] = {
 	oleacc.ROLE_SYSTEM_WINDOW: controlTypes.Role.WINDOW,
@@ -854,6 +852,12 @@ def _handleUserDesktop():
 	post_secureDesktopStateChange.notify(isSecureDesktop=False)
 
 
+@functools.cache
+def _getDroppedFocusRecovery() -> _droppedFocus.DroppedFocusRecovery:
+	"""Get the one object that recovers NVDA's focus after a focus or foreground winEvent is dropped."""
+	return _droppedFocus.DroppedFocusRecovery()
+
+
 def processForegroundWinEvent(window, objectID, childID):
 	"""checks to see if the foreground win event is not the same as the existing focus or any of its parents,
 	then converts the win event to an NVDA event (instantiating an NVDA Object) and then checks the NVDAObject
@@ -874,7 +878,7 @@ def processForegroundWinEvent(window, objectID, childID):
 		)
 	# Ignore foreground events on windows that aren't the current foreground window
 	if window != winUser.getForegroundWindow():
-		_droppedFocusRecovery.noteDroppedWinEvent()
+		_getDroppedFocusRecovery().noteDroppedWinEvent()
 		if isMSAADebugLoggingEnabled():
 			log.debug(
 				f"Dropping foreground winEvent as it does not match GetForegroundWindow. "
@@ -1100,7 +1104,7 @@ def pumpAll():
 			windowHandle=winEvent[1],
 		):
 			if winEvent[0] in (winUser.EVENT_OBJECT_FOCUS, winUser.EVENT_SYSTEM_FOREGROUND):
-				_droppedFocusRecovery.noteDroppedWinEvent()
+				_getDroppedFocusRecovery().noteDroppedWinEvent()
 			continue
 		# We want to only pass on one focus event to NVDA, but we always want to use the most recent possible one
 		if winEvent[0] in (
@@ -1145,7 +1149,7 @@ def pumpAll():
 		elif not validFocus:
 			# Other fake focus events only need to be handled if there was no valid focus event.
 			processFakeFocusWinEvent(*fakeFocusEvent)
-	_droppedFocusRecovery.recover()
+	_getDroppedFocusRecovery().recover()
 
 
 def terminate():

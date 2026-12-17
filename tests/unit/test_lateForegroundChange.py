@@ -25,7 +25,10 @@ OTHER_WINDOW: int = 300
 
 
 class TestRecoverDroppedFocus(unittest.TestCase):
+	"""Tests when :class:`DroppedFocusRecovery` moves NVDA's focus, and when it leaves it alone."""
+
 	def setUp(self) -> None:
+		"""Start with NVDA's focus and the real focus in the old window, with Windows and the clock faked."""
 		self.recovery: DroppedFocusRecovery = DroppedFocusRecovery()
 		self.foreground: int = OLD_WINDOW
 		self.realFocusWindow: int = OLD_WINDOW
@@ -69,11 +72,13 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 
 	@staticmethod
 	def _windowObject(windowHandle: int) -> NVDAObjects.window.Window:
+		"""Create an object for a window, without looking up the window."""
 		obj: NVDAObjects.window.Window = object.__new__(NVDAObjects.window.Window)
 		obj.windowHandle = windowHandle
 		return obj
 
 	def _pump(self, seconds: float = 0.0) -> None:
+		"""Let some time pass, then do what each core pump does."""
 		self.now += seconds
 		self.recovery.recover()
 
@@ -83,11 +88,12 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		self._pump(self.recovery._LEFT_BEHIND_GRACE)
 
 	def _switch(self) -> None:
-		"""Windows has moved the foreground and the real focus to the new window."""
+		"""Move the foreground and the real focus to the new window, as Windows does in a switch."""
 		self.foreground = NEW_WINDOW
 		self.realFocusWindow = NEW_WINDOW
 
 	def test_doesNothingWithoutDroppedEvents(self) -> None:
+		"""A switch without dropped winEvents is left to the app's own focus event."""
 		self._switch()
 		self._pump(0.01)
 		self.requestPump.assert_not_called()
@@ -162,6 +168,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		self._switch()
 
 		def objectWithFocus() -> object | None:
+			"""Report the app's own focus before returning."""
 			eventHandler.lastQueuedFocusObject = self._windowObject(NEW_WINDOW)
 			return self.realFocus
 
@@ -224,6 +231,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		self.queueEvent.assert_not_called()
 
 	def test_keepsFocusWithoutRealFocus(self) -> None:
+		"""There is nothing to move to when no window has the focus."""
 		self.recovery.noteDroppedWinEvent()
 		self.foreground = NEW_WINDOW
 		self.realFocusWindow = 0
@@ -231,6 +239,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		self.queueEvent.assert_not_called()
 
 	def test_keepsFocusWhenRealFocusIsHung(self) -> None:
+		"""Getting the focus of a hung app would block NVDA."""
 		self.recovery.noteDroppedWinEvent()
 		self._switch()
 		self.hungWindows.add(NEW_WINDOW)
@@ -238,6 +247,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		self.queueEvent.assert_not_called()
 
 	def test_waitsWhileThereIsNoForeground(self) -> None:
+		"""During a switch, there can briefly be no foreground window."""
 		self.recovery.noteDroppedWinEvent()
 		self.foreground = 0
 		self.realFocusWindow = NEW_WINDOW
@@ -247,6 +257,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		self.requestPump.assert_called()
 
 	def test_doesNotQueueNVDAsOwnFocus(self) -> None:
+		"""The real focus is what NVDA already has, so it isn't announced again."""
 		self.recovery.noteDroppedWinEvent()
 		self._switch()
 		self.realFocus = self.focus
@@ -254,6 +265,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		self.queueEvent.assert_not_called()
 
 	def test_stopsWatchingAfterTimeout(self) -> None:
+		"""A switch long after the dropped winEvent isn't recovered, and the core isn't kept pumping."""
 		self.recovery.noteDroppedWinEvent()
 		self._pump(self.recovery._TIMEOUT + 0.1)
 		self._switch()
@@ -264,9 +276,13 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 
 
 class TestDroppedFocusWinEvents(unittest.TestCase):
+	"""Tests that dropping a winEvent in IAccessibleHandler starts the recovery."""
+
 	def test_foregroundWinEventForBackgroundWindowStartsWatching(self) -> None:
+		"""Such as when GetForegroundWindow reports the switch late."""
+		recovery: DroppedFocusRecovery = DroppedFocusRecovery()
 		with (
-			patch.object(IAccessibleHandler, "_droppedFocusRecovery", DroppedFocusRecovery()) as recovery,
+			patch.object(IAccessibleHandler, "_getDroppedFocusRecovery", lambda: recovery),
 			patch.object(winUser, "getForegroundWindow", lambda: OLD_WINDOW),
 		):
 			self.assertFalse(

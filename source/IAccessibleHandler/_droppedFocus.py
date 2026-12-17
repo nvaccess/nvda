@@ -57,7 +57,7 @@ class DroppedFocusRecovery:
 		self._deadline = time.monotonic() + self._TIMEOUT
 
 	def _isFocusLeftBehind(self) -> bool:
-		"""Whether NVDA's focus is left behind while the real focus is elsewhere.
+		"""Check whether NVDA's focus is left behind while the real focus is elsewhere.
 
 		The real focus must be visible and NVDA would accept a focus event for it,
 		but NVDA's own focus is hidden or would not be accepted.
