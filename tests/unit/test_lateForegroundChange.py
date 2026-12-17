@@ -201,7 +201,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		self.queueEvent.assert_not_called()
 
 	def test_validatesFocusLikeAnAppsFocusEvent(self) -> None:
-		"""Check that objects can still refuse the focus, as they can for IAccessible focus events."""
+		"""Check that the focus goes through processFocusNVDAEvent, where an object can refuse it."""
 		self.recovery.noteDroppedWinEvent()
 		self._switch()
 		with patch.object(_droppedFocus, "processFocusNVDAEvent") as processFocusNVDAEvent:
@@ -243,7 +243,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		self.queueEvent.assert_not_called()
 
 	def test_keepsFocusWhenRealFocusIsHung(self) -> None:
-		"""Check that NVDA doesn't get the focus of a hung app, which would block it."""
+		"""Check that NVDA's focus is kept when the app with the real focus is hung."""
 		self.recovery.noteDroppedWinEvent()
 		self._switch()
 		self.hungWindows.add(NEW_WINDOW)
