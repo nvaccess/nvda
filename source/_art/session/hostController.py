@@ -257,6 +257,9 @@ class SubprocessHostController:
 			# so the host would never see end-of-file when core goes away.
 			CloseHandle(hostReadLocal)
 			CloseHandle(hostWriteLocal)
+			# For type checking; part of the contract of DuplicateHandle
+			assert hostRead.value is not None
+			assert hostWrite.value is not None
 			return (
 				# PipeStream takes ownership of the handles it's constructed with,
 				# so closing them when done is its responsibility.

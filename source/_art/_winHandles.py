@@ -34,6 +34,7 @@ def duplicateHandleForSelf(handle: int) -> int:
 		DUPLICATE.SAME_ACCESS,
 	):
 		raise WinError()
+	assert duplicate.value is not None  # For type checking; part of the contract of DuplicateHandle
 	return duplicate.value
 
 
