@@ -8,7 +8,7 @@
 import ctypes
 import unittest
 from collections.abc import Callable
-from ctypes.wintypes import MSG
+from ctypes.wintypes import DWORD, HANDLE, MSG
 from typing import Any
 from unittest.mock import patch
 
@@ -16,7 +16,7 @@ import winUser
 import wx
 from comtypes.client import PumpEvents
 from gui import _windowRestore
-from winBindings import kernel32, user32
+from winBindings import kernel32, ole32, user32
 
 
 class TestWindowRestore(unittest.TestCase):
@@ -66,10 +66,22 @@ class TestWindowRestore(unittest.TestCase):
 
 	def test_framesAndDialogsRestoreDuringComWait(self) -> None:
 		windows: list[wx.TopLevelWindow] = [self._window(kind) for kind in (wx.Frame, wx.Dialog)]
+		restored: int = kernel32.CreateEvent(None, False, False, None)
+		self.assertTrue(restored)
+		self.addCleanup(kernel32.CloseHandle, restored)
+
+		def onIconize(event: wx.IconizeEvent) -> None:
+			if not event.IsIconized():
+				kernel32.SetEvent(restored)
+			event.Skip()
+
 		_windowRestore.initialize()
 		for window in windows:
+			window.Bind(wx.EVT_ICONIZE, onIconize)
+			self.addCleanup(window.Unbind, wx.EVT_ICONIZE, handler=onIconize)
 			self.assertTrue(self._post(window))
-			PumpEvents(0.02)
+			# Wait for the restore event, not a fixed interval on a busy CI runner.
+			ole32.CoWaitForMultipleHandles(0, 1000, 1, (HANDLE * 1)(restored), ctypes.byref(DWORD()))
 			self.assertFalse(window.IsIconized())
 
 	def test_multipleRestoresAreDeliveredOrRemainQueued(self) -> None:
