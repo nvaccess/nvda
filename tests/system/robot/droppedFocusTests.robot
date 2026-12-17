@@ -34,5 +34,5 @@ default teardown
 
 *** Test Cases ***
 switchWithDroppedFocusEvents
-	[Documentation]	Switch between two Notepad windows while NVDA drops their focus events, and expect each window to be announced.
+	[Documentation]	NVDA announces each Notepad window switched to, even when it drops their focus events.
 	test_switchWithDroppedFocusEvents

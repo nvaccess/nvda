@@ -116,7 +116,8 @@ class DroppedFocusRecovery:
 		if not getattr(obj, "shouldAllowUIAFocusEvent", True):
 			return
 		log.debugWarning(
-			f"A focus winEvent was dropped and NVDA's focus was left behind in foreground window {foregroundWindow} "
-			f"({winUser.getClassName(foregroundWindow)}), moving focus to the real focus",
+			"A focus winEvent was dropped and NVDA's focus was left behind in foreground window "
+			f"{foregroundWindow} ({winUser.getClassName(foregroundWindow)}), "
+			"moving focus to the real focus",
 		)
 		processFocusNVDAEvent(obj)

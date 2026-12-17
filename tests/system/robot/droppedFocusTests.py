@@ -39,7 +39,7 @@ _SWITCHES: int = 6
 """How many times to switch between the two windows."""
 
 _DROP_SECONDS: float = 0.7
-"""Long enough to drop every focus event of a switch, short enough for NVDA to still be watching afterwards."""
+"""Long enough to drop every focus event of a switch, but short enough for NVDA to still be watching."""
 
 _windows: list[_Window] = []
 """The Notepad windows opened by the test, closed in the teardown."""
@@ -53,23 +53,21 @@ def _spoken(text: str) -> str:
 	return _re.sub(r"[^a-z0-9]", "", text.lower())
 
 
-def _waitForSpoken(marker: str, startIndex: int, maxWaitSeconds: float) -> bool:
-	"""Wait until NVDA says marker, in speech from startIndex on.
+def _waitForSpoken(marker: str, startIndex: int, maxWaitSeconds: float) -> None:
+	"""Wait until NVDA says marker in speech from startIndex on, or the time is up.
 
 	:param marker: The text to wait for, compared as by :func:`_spoken`.
 	:param startIndex: The index of the first speech to look in.
 	:param maxWaitSeconds: How long to wait before giving up.
-	:return: Whether NVDA said it in time.
 	"""
 	spy: NVDASpyLib = _NvdaLib.getSpyLib()
-	wasSpoken, _ = _blockUntilConditionMet(
+	_blockUntilConditionMet(
 		getValue=lambda: spy.get_speech_at_index_until_now(startIndex),
 		giveUpAfterSeconds=maxWaitSeconds,
 		shouldStopEvaluator=lambda speech: _spoken(marker) in _spoken(speech),
 		intervalBetweenSeconds=0.1,
 		errorMessage=None,
 	)
-	return wasSpoken
 
 
 def _startNotepad(folder: str, marker: str) -> None:
