@@ -21,8 +21,8 @@ from winBindings import kernel32, ole32, user32
 
 class TestWindowRestore(unittest.TestCase):
 	def setUp(self) -> None:
-		self.app: wx.App = wx.GetApp() or wx.App(False)
-		self._callbacks: list[user32.HOOKPROC] = []
+		self.app: wx.AppConsole = wx.GetApp() or wx.App(False)
+		self._callbacks: list[Callable[[int, int, int], int]] = []
 		self.addCleanup(_windowRestore.terminate)
 
 	def _window(self, windowType: type[wx.TopLevelWindow] = wx.Frame) -> wx.TopLevelWindow:
@@ -53,7 +53,7 @@ class TestWindowRestore(unittest.TestCase):
 		)
 		return message
 
-	def _installHook(self, callback: user32.HOOKPROC) -> None:
+	def _installHook(self, callback: Callable[[int, int, int], int]) -> None:
 		hook: int = user32.SetWindowsHookEx(
 			user32.WH_GETMESSAGE,
 			callback,
@@ -154,7 +154,7 @@ class TestWindowRestore(unittest.TestCase):
 		second: wx.TopLevelWindow = self._window()
 		_windowRestore.initialize()
 		dispatch: Callable[[Any], int] = user32.DispatchMessage
-		seen: list[int] = []
+		seen: list[int | None] = []
 		consumed: list[int] = []
 
 		def nestedDispatch(pointer: Any) -> int:
@@ -213,7 +213,7 @@ class TestWindowRestore(unittest.TestCase):
 			logError.assert_called_once()
 		self.assertIsNone(_windowRestore._hook)
 		_windowRestore.initialize()
-		hook: int = _windowRestore._hook
+		hook: int | None = _windowRestore._hook
 		with (
 			patch.object(user32, "UnhookWindowsHookEx", return_value=False),
 			patch.object(_windowRestore.log, "error") as logError,
