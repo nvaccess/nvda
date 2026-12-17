@@ -569,7 +569,7 @@ schemaVersion = integer(min=0, default={latestSchemaVersion})
 	enabled = boolean(default=false)
 	warnOnLoad = boolean(default=true)
 	playToggleSounds = boolean(default=true)
-[coreSpeechHistory]
+[speechHistory]
 	enabled = boolean(default=false)
 	maxSize = integer(default=500, min=2, max=5000)
 """

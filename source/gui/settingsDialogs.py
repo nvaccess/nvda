@@ -6665,7 +6665,7 @@ class PrivacyAndSecuritySettingsPanel(SettingsPanel):
 				label=_("Enable speech history"),
 			),
 		)
-		self._speechHistoryEnabledCheckbox.SetValue(config.conf["coreSpeechHistory"]["enabled"])
+		self._speechHistoryEnabledCheckbox.SetValue(config.conf["speechHistory"]["enabled"])
 		self._speechHistoryEnabledCheckbox.Bind(wx.EVT_CHECKBOX, self._onSpeechHistoryEnableChange)
 		self.bindHelpEvent("SpeechHistoryEnable", self._speechHistoryEnabledCheckbox)
 
@@ -6674,14 +6674,14 @@ class PrivacyAndSecuritySettingsPanel(SettingsPanel):
 			# to define the max size of the speech history buffer
 			"Maximum number of items to keep:",
 		)
-		minSize = int(config.conf.getConfigValidation(("coreSpeechHistory", "maxSize")).kwargs["min"])
-		maxSize = int(config.conf.getConfigValidation(("coreSpeechHistory", "maxSize")).kwargs["max"])
+		minSize = int(config.conf.getConfigValidation(("speechHistory", "maxSize")).kwargs["min"])
+		maxSize = int(config.conf.getConfigValidation(("speechHistory", "maxSize")).kwargs["max"])
 		self._speechHistoryMaxSizeEdit = speechHistoryGroup.addLabeledControl(
 			speechHistoryMaxSizeLabelText,
 			nvdaControls.SelectOnFocusSpinCtrl,
 			min=minSize,
 			max=maxSize,
-			initial=config.conf["coreSpeechHistory"]["maxSize"],
+			initial=config.conf["speechHistory"]["maxSize"],
 		)
 		self._speechHistoryMaxSizeEdit.Enable(self._speechHistoryEnabledCheckbox.IsChecked())
 		self.bindHelpEvent("SpeechHistoryMaxSize", self._speechHistoryMaxSizeEdit)
@@ -6744,11 +6744,11 @@ class PrivacyAndSecuritySettingsPanel(SettingsPanel):
 			# updateCheck queries this value whenever checking for updates, so there's no need to restart it
 
 		speechHistoryEnabled = self._speechHistoryEnabledCheckbox.GetValue()
-		config.conf["coreSpeechHistory"]["enabled"] = speechHistoryEnabled
+		config.conf["speechHistory"]["enabled"] = speechHistoryEnabled
 		if not speechHistoryEnabled:
 			speech.history.speechHistoryBuffer.clear(reportConfirmation=False)
 		maxSize = self._speechHistoryMaxSizeEdit.GetValue()
-		config.conf["coreSpeechHistory"]["maxSize"] = maxSize
+		config.conf["speechHistory"]["maxSize"] = maxSize
 		speech.history.speechHistoryBuffer.trim(maxSize)
 
 		if screenCurtain.screenCurtain is not None:

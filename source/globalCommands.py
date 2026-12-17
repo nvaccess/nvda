@@ -5612,7 +5612,7 @@ class GlobalCommands(ScriptableObject):
 				f"<p>{escape(item.text).replace('\n', '<br>')}</p>"
 				for item in speech.history.speechHistoryBuffer.items
 			)
-			if config.conf["coreSpeechHistory"]["enabled"]:
+			if config.conf["speechHistory"]["enabled"]:
 				# Translators: title for report last spoken information dialog when speech history is enabled
 				title = _("Speech history")
 			else:
@@ -5626,7 +5626,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_SPEECH,
 	)
 	def script_reviewPreviousItemInSpeechHistory(self, gesture: "inputCore.InputGesture") -> None:
-		if not config.conf["coreSpeechHistory"]["enabled"]:
+		if not config.conf["speechHistory"]["enabled"]:
 			# Translators: Reported when trying to review speech history
 			ui.message(
 				_(
@@ -5649,7 +5649,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_SPEECH,
 	)
 	def script_reviewNextItemInSpeechHistory(self, gesture: "inputCore.InputGesture") -> None:
-		if not config.conf["coreSpeechHistory"]["enabled"]:
+		if not config.conf["speechHistory"]["enabled"]:
 			# Translators: Reported when trying to review speech history
 			ui.message(
 				_(

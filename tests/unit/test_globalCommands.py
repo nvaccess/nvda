@@ -54,7 +54,7 @@ class SpeechHistoryAndLastSpokenInformation(unittest.TestCase):
 			self.buffer,
 		)
 		self.bufferPatcher.start()
-		config.conf["coreSpeechHistory"]["enabled"] = True
+		config.conf["speechHistory"]["enabled"] = True
 
 	def tearDown(self) -> None:
 		self.bufferPatcher.stop()
@@ -117,7 +117,7 @@ class SpeechHistoryAndLastSpokenInformation(unittest.TestCase):
 		)
 
 	def test_repeatLastSpokenInformation_doublePress_historyDisabled(self) -> None:
-		config.conf["coreSpeechHistory"]["enabled"] = False
+		config.conf["speechHistory"]["enabled"] = False
 		self.buffer.addSequence(["First"], None, Spri.NORMAL)
 		self.buffer.addSequence(["Second"], None, Spri.NORMAL)
 		with (
@@ -135,7 +135,7 @@ class SpeechHistoryAndLastSpokenInformation(unittest.TestCase):
 		)
 
 	def test_reviewNavigation_historyDisabled(self) -> None:
-		config.conf["coreSpeechHistory"]["enabled"] = False
+		config.conf["speechHistory"]["enabled"] = False
 		with patch.object(globalCommands.ui, "message") as message:
 			globalCommands.commands.script_reviewPreviousItemInSpeechHistory(_FakeInputGesture())
 			globalCommands.commands.script_reviewNextItemInSpeechHistory(_FakeInputGesture())

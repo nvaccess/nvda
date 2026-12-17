@@ -42,8 +42,8 @@ class TestSpeechHistoryItem(unittest.TestCase):
 class TestSpeechHistoryBuffer(unittest.TestCase):
 	def setUp(self):
 		self.buffer = SpeechHistoryBuffer()
-		config.conf["coreSpeechHistory"]["enabled"] = True
-		config.conf["coreSpeechHistory"]["maxSize"] = 3
+		config.conf["speechHistory"]["enabled"] = True
+		config.conf["speechHistory"]["maxSize"] = 3
 
 	def tearDown(self):
 		config.conf.reset()
@@ -97,7 +97,7 @@ class TestSpeechHistoryBuffer(unittest.TestCase):
 		self.assertEqual(self.buffer.currentReviewItem().text, "Three")
 
 	def test_maxSizeLimitWhenEnabled(self):
-		config.conf["coreSpeechHistory"]["maxSize"] = 2
+		config.conf["speechHistory"]["maxSize"] = 2
 		self.buffer.addSequence(["One"], None, Spri.NORMAL)
 		self.buffer.addSequence(["Two"], None, Spri.NORMAL)
 		self.buffer.addSequence(["Three"], None, Spri.NORMAL)
@@ -106,7 +106,7 @@ class TestSpeechHistoryBuffer(unittest.TestCase):
 		self.assertEqual(self.buffer.currentReviewItem().text, "Three")
 
 	def test_disabledHistoryKeepsOnlyLastItem(self):
-		config.conf["coreSpeechHistory"]["enabled"] = False
+		config.conf["speechHistory"]["enabled"] = False
 		self.buffer.addSequence(["One"], None, Spri.NORMAL)
 		self.buffer.addSequence(["Two"], None, Spri.NORMAL)
 

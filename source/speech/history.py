@@ -62,8 +62,8 @@ class SpeechHistoryBuffer:
 	def _maxLength(self) -> int:
 		import config
 
-		if config.conf["coreSpeechHistory"]["enabled"]:
-			return config.conf["coreSpeechHistory"]["maxSize"]
+		if config.conf["speechHistory"]["enabled"]:
+			return config.conf["speechHistory"]["maxSize"]
 		return 1
 
 	def _enforceMaxLength(self, maxSize: int | None = None) -> None:
