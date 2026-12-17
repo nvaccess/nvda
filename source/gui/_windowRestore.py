@@ -33,7 +33,7 @@ def _dispatchRestore(message: MSG) -> None:
 		# The caller must not dispatch this command again after the hook returns.
 		message.message = winUser.WM_NULL
 		# shortcut: COM accepts SC_TASKLIST without beeping; revisit if its dispatch policy changes.
-		message.wParam = user32.SC_TASKLIST
+		message.wParam = user32.SC.TASKLIST
 		if hwnd in _restoringWindows:
 			return
 		_restoringWindows.add(hwnd)
@@ -48,13 +48,13 @@ def _dispatchRestore(message: MSG) -> None:
 def _getMessageHook(code: int, flags: int, address: int) -> int:
 	# Let existing hooks inspect or change the message before consuming it.
 	result: int = user32.CallNextHookEx(None, code, flags, address)
-	if code != user32.HC_ACTION or not flags & winUser.PM_REMOVE or _hook is None:
+	if code != user32.HC.ACTION or not flags & winUser.PM_REMOVE or _hook is None:
 		return result
 	try:
 		message: MSG = MSG.from_address(address)
 		if (
-			message.message == user32.WM_SYSCOMMAND
-			and message.wParam & user32.SYSCOMMAND_MASK == user32.SC_RESTORE
+			message.message == user32.WM.SYSCOMMAND
+			and message.wParam & user32.SYSCOMMAND_MASK == user32.SC.RESTORE
 		):
 			_dispatchRestore(message)
 	except Exception:
@@ -72,7 +72,7 @@ def initialize() -> None:
 	if _hook is not None:
 		raise RuntimeError("GUI window restore hook already initialized")
 	hook: int | None = user32.SetWindowsHookEx(
-		user32.WH_GETMESSAGE,
+		user32.WH.GETMESSAGE,
 		_getMessageHook,
 		None,
 		kernel32.GetCurrentThreadId(),

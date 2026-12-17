@@ -67,15 +67,35 @@ LONG_PTR = c_ssize_t
 DWORD_PTR = c_size_t
 PDWORD_PTR = POINTER(DWORD_PTR)
 
-WH_GETMESSAGE: int = 3
-HC_ACTION: int = 0
 
-WM_SYSCOMMAND: int = 0x0112
-SC_MINIMIZE: int = 0xF020
-SC_MAXIMIZE: int = 0xF030
-SC_CLOSE: int = 0xF060
-SC_RESTORE: int = 0xF120
-SC_TASKLIST: int = 0xF130
+class WH(IntEnum):
+	"""Hook types for SetWindowsHookEx."""
+
+	GETMESSAGE = 3
+
+
+class HC(IntEnum):
+	"""Hook callback codes."""
+
+	ACTION = 0
+
+
+class WM(IntEnum):
+	"""Window message identifiers."""
+
+	SYSCOMMAND = 0x0112
+
+
+class SC(IntEnum):
+	"""System commands sent with WM_SYSCOMMAND."""
+
+	MINIMIZE = 0xF020
+	MAXIMIZE = 0xF030
+	CLOSE = 0xF060
+	RESTORE = 0xF120
+	TASKLIST = 0xF130
+
+
 SYSCOMMAND_MASK: int = 0xFFF0
 """Mask off the four low-order bits reserved by Windows in WM_SYSCOMMAND's wParam."""
 
