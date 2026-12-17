@@ -33,21 +33,22 @@ class Connection[LocalService_t: Service | None, RemoteService_t: Service]:
 	def __init__(
 		self,
 		stream: Stream,
-		localService: LocalService_t = None,
+		localService: LocalService_t,
 		name: str = _DEFAULT_CONNECTION_NAME,
 	) -> None:
 		"""Initializer.
 
 		:param stream: rpyc stream over which NVDA and the add-on will communicate.
-		:param localService: The service to expose to the add-on, defaults to ``None``.
+		:param localService: The service to expose to the add-on, or ``None`` for no local service.
 		:param name: Name of this connection, defaults to :const:`_DEFAULT_CONNECTION_NAME`.
 		"""
 		self._name = name
 		log.debug(f"Creating _art connection {name!r}")
-		self._localService = localService
+		# Retain the exact service type while open; close() deletes this reference.
+		self._localService: LocalService_t | None = localService
 		self._conn: rpyc.Connection | None = rpyc.connect_stream(
 			stream,
-			service=localService or rpyc.VoidService,
+			service=localService if localService is not None else rpyc.VoidService,
 			config=PROTOCOL_CONFIG,
 		)
 
