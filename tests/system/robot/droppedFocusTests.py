@@ -41,6 +41,9 @@ _SWITCHES: int = 6
 _DROP_SECONDS: float = 0.7
 """Long enough to drop every focus event of a switch, but short enough for NVDA to still be watching."""
 
+_SPEECH_SECONDS: float = 5
+"""How long NVDA gets to announce the window after a switch."""
+
 
 def _spoken(text: str) -> str:
 	"""Reduce text to lowercase letters and digits.
@@ -105,7 +108,7 @@ def _switchTo(window: _Window, dropSeconds: float = 0) -> str:
 
 	:param window: The window to switch to.
 	:param dropSeconds: How long to drop focus events for, or 0 to not drop any.
-	:return: What NVDA said within 5 seconds of the switch.
+	:return: What NVDA said after the switch.
 	"""
 	spy: NVDASpyLib = _NvdaLib.getSpyLib()
 	startIndex: int = spy.get_next_speech_index()
@@ -123,19 +126,19 @@ def _switchTo(window: _Window, dropSeconds: float = 0) -> str:
 		raise AssertionError(
 			f"Couldn't bring {window.title!r} to the front, it's {_getForegroundWindowTitle()!r}",
 		)
-	_waitForSpoken(_markerOf(window), startIndex, maxWaitSeconds=5)
+	_waitForSpoken(_markerOf(window), startIndex, maxWaitSeconds=_SPEECH_SECONDS)
 	spy.wait_for_speech_to_finish()
 	return spy.get_speech_at_index_until_now(startIndex)
 
 
 def test_switchWithDroppedFocusEvents() -> None:
-	"""NVDA announces each window switched to, even when it drops the focus events of the switch."""
+	"""Check that NVDA announces each window switched to, even when it drops the focus events for it."""
 	folder: str = _tempfile.mkdtemp()
 	windows: list[_Window] = [_startNotepad(folder, marker) for marker in _MARKERS]
 	_switchTo(windows[0])
 	silent: list[int] = []
 	for attempt in range(_SWITCHES):
-		window: _Window = windows[(attempt + 1) % 2]
+		window: _Window = windows[(attempt + 1) % len(windows)]
 		speech: str = _switchTo(window, dropSeconds=_DROP_SECONDS)
 		isAnnounced: bool = _spoken(_markerOf(window)) in _spoken(speech)
 		if not isAnnounced:
