@@ -247,7 +247,7 @@ The actual commands will not execute while in input help mode.
 |Read window |`NVDA+b` |`NVDA+b` |Reads the entire current window (useful for dialogs)|
 |Read status bar |`NVDA+end` |`NVDA+shift+end` |Reports the Status Bar if NVDA finds one. Pressing twice will spell the information. Pressing three times will copy it to the clipboard|
 |Read time |`NVDA+f12` |`NVDA+f12` |Pressing once reports the current time, pressing twice reports the date. The time and date are reported in the format specified in Windows settings for the system tray clock.|
-| Repeat last spoken information | `NVDA+x` | `NVDA+x` | Repeats the last information spoken by NVDA. Pressing twice shows it in a browseable window. |
+| Repeat last spoken information | `NVDA+x` | `NVDA+x` | Repeats the last information spoken by NVDA. Pressing twice shows it in a browseable window |
 | Copy last spoken information | `NVDA+control+x` | `NVDA+control+x` | Copies the last information spoken by NVDA to the clipboard |
 |Report text formatting |`NVDA+f` |`NVDA+f` |Reports text formatting. Pressing twice shows the information in a window|
 |Report link destination |`NVDA+k` |`NVDA+k` |Pressing once speaks the destination URL of the link at the current caret or focus position. Pressing twice shows it in a window for more careful review|
@@ -686,7 +686,7 @@ When the menu comes up, You can use the arrow keys to navigate the menu, and the
 |Starts or restarts NVDA |Control+alt+n |Control+alt+n |none |Starts or restarts NVDA from the Desktop, if this Windows shortcut is enabled during NVDA's installation process. This is a Windows specific shortcut and therefore it cannot be reassigned in the input gestures dialog.|
 |Stop speech |Control |control |2-finger tap |Instantly stops speaking|
 |Pause Speech |shift |shift |none |Instantly pauses speech. Pressing it again will continue speaking where it left off (if pausing is supported by the current synthesizer)|
-| Repeat last spoken information | `NVDA+x` | `NVDA+x` | None | Repeats the last information spoken by NVDA. Pressing twice shows it in a browseable window/ |
+| Repeat last spoken information | `NVDA+x` | `NVDA+x` | None | Repeats the last information spoken by NVDA. Pressing twice shows it in a browseable window |
 | Copy last spoken information | `NVDA+control+x` | `NVDA+control+x` | None | Copies the last information spoken by NVDA to the clipboard |
 |NVDA Menu |NVDA+n |NVDA+n |2-finger double-tap |Pops up the NVDA menu to allow you to access preferences, tools, help, etc.|
 |Toggle Input Help Mode |NVDA+1 |NVDA+1 |none |Pressing any key in this mode will report the key, and the description of any NVDA command associated with it|
@@ -743,8 +743,7 @@ Speech history lets you review, repeat, or copy text that NVDA has recently spok
 This is useful if you missed or misheard a spoken message, or if you want to refer back to previous speech output without repeating the original action.
 It can also serve as an alternative to using the review cursor when you want to copy text where the caret cannot be moved.
 
-You can view the entire speech history in a browseable window and navigate through it.
-Alternatively, review commands allow you to step through individual items without opening a dialog, so the system caret and review cursor do not move.
+Review commands allow you to step through individual items without opening a dialog, so the system caret and review cursor do not move.
 
 The following commands are available when speech history is enabled:
 
@@ -759,8 +758,9 @@ The following commands are available when speech history is enabled:
 
 <!-- KC:endInclude -->
 
-Speech history is disabled by default for privacy reasons.
-To enable or configure it, go to the Speech history section in [Privacy and Security settings](#PrivacyAndSecuritySettings).
+By default, speech history is configured to keep only the last spoken information in memory for privacy reasons.
+It may be configured to be completely disabled, i.e. no past spoken information kept in memory, or to keep more spoken items in memory.
+To configure it, go to the Speech history section in [Privacy and Security settings](#PrivacyAndSecuritySettings).
 To be able to step through speech history items without opening a browseable window, you also need to assign gestures to the review commands in the [Input Gestures dialog](#InputGestures).
 
 At any time, you can [clear the speech history](#SpeechHistoryClear) in [Privacy and Security settings](#PrivacyAndSecuritySettings).

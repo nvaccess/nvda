@@ -5584,7 +5584,7 @@ class GlobalCommands(ScriptableObject):
 
 	@script(
 		description=_(
-			# Translators: Description for the command to repeat last speech
+			# Translators: Input help for the command to repeat last speech
 			"Repeat the last spoken information. Pressing twice shows it in a browsable message.",
 		),
 		gesture="kb:NVDA+x",
@@ -5614,7 +5614,7 @@ class GlobalCommands(ScriptableObject):
 			ui.browseableMessage(currentItem.text, title, isHtml=True, copyButton=True, closeButton=True)
 
 	@script(
-		# Translators: Description for the command to review previous speech history item
+		# Translators: Input help mode message for the command  to review previous speech history item
 		description=_("Review the previous item in speech history"),
 		category=SCRCAT_SPEECH,
 	)
@@ -5622,7 +5622,7 @@ class GlobalCommands(ScriptableObject):
 		self._reviewOtherItemInSpeechHistory(backward=True)
 
 	@script(
-		# Translators: Description for the command to review next speech history item
+		# Translators: Input help mode message for the command to review next speech history item
 		description=_("Review the next item in speech history"),
 		category=SCRCAT_SPEECH,
 	)
@@ -5631,9 +5631,9 @@ class GlobalCommands(ScriptableObject):
 
 	def _reviewOtherItemInSpeechHistory(self, backward: bool):
 		if not config.conf["speechHistory"]["enabled"]:
-			# Translators: Reported when trying to review speech history
 			ui.message(
 				_(
+					# Translators: Reported when trying to review speech history
 					"Speech history is disabled. To use it, enable it in the Privacy and Security category of NVDA Settings.",
 				),
 			)
@@ -5658,8 +5658,8 @@ class GlobalCommands(ScriptableObject):
 
 	@script(
 		description=_(
-			# Translators: Description of the command to copy the last spoken information.
-			"Copy the last spoken information to the clipboard.",
+			# Translators: Input help mode message for the command to copy the last spoken information.
+			"Copies the last spoken information to the clipboard.",
 		),
 		gesture="kb:NVDA+control+x",
 		category=SCRCAT_SPEECH,
@@ -5668,7 +5668,7 @@ class GlobalCommands(ScriptableObject):
 		try:
 			item = speech.history.speechHistoryBuffer.currentReviewItem()
 		except LookupError:
-			# Translators: Reported when calling command to review speech history items
+			# Translators: Reported when calling command to copy the last spoken information.
 			ui.message(_("Nothing to copy"))
 			return
 		api.copyToClip(item.text, notify=True)

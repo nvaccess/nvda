@@ -12,9 +12,10 @@
 * Two new unassigned commands have been added to open the NVDA Settings dialog in the Math and in the Document Navigation categories. (#21158, @CyrilleB79)
 * Small Caps has been added to Document Formatting settings.
 Currently this setting is only supported in Microsoft Word. (#20922, @burrm)
-* Added a speech history feature, disabled by default, which can be enabled and configured in the Privacy and Security category of NVDA's settings. (#18400, @CyrilleB79)
+* Added a speech history feature, which can be configured in the Privacy and Security category of NVDA's settings. (#18400, @CyrilleB79)
+  * By default, only the last spoken item is kept in memory, as in previous NVDA versions.
   * New unassigned commands allow reviewing the previous and next spoken items in the history without moving the focus.
-  * Pressing `NVDA+x` repeats the currently reviewed item, and pressing it twice displays the entire speech history in a browseable window.
+  * Pressing `NVDA+x` repeats the currently reviewed item, and pressing it twice displays it in a browseable window.
   * Pressing `NVDA+control+x` copies the currently reviewed item to the clipboard.
 
 ### Changes
