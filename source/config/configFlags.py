@@ -52,6 +52,26 @@ class NVDAKey(DisplayStringIntFlag):
 
 
 @unique
+class PowerStatusNotification(DisplayStringIntEnum):
+	"""How to notify the user when external power is connected or disconnected."""
+
+	SPEECH = 0
+	SOUND = 1
+	SPEECH_AND_SOUND = 2
+
+	@property
+	def _displayStringLabels(self) -> dict[PowerStatusNotification, str]:
+		return {
+			# Translators: A choice for power status notifications in General settings.
+			PowerStatusNotification.SPEECH: _("Speech"),
+			# Translators: A choice for power status notifications in General settings.
+			PowerStatusNotification.SOUND: _("Sound"),
+			# Translators: A choice for power status notifications in General settings.
+			PowerStatusNotification.SPEECH_AND_SOUND: _("Speech and sound"),
+		}
+
+
+@unique
 class TypingEcho(DisplayStringIntEnum):
 	"""Enumeration containing the possible config values for typing echo (characters and words).
 

@@ -1,7 +1,7 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2022-2025 NV Access Limited, Rui Batista, Cyrille Bougot
-# This file is covered by the GNU General Public License.
-# See the file COPYING for more details.
+# Copyright (C) 2022-2026 NV Access Limited, Rui Batista, Cyrille Bougot, Cary-rowen
+# This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
+# For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 """
 Tracking was introduced so that NVDA has a mechanism to announce changes to the power state.
@@ -11,7 +11,8 @@ we notify the user of the power status.
 The power status can also be reported using script_say_battery_status.
 """
 
-import ctypes  # noqa: I001
+import ctypes
+import os
 from enum import (
 	Enum,
 	IntEnum,
@@ -20,12 +21,16 @@ from enum import (
 	unique,
 )
 
-from logHandler import log
+import braille
+import config
+import globalVars
+import nvwave
 import ui
 import winBindings.kernel32
-from winBindings.kernel32 import SYSTEM_POWER_STATUS as SystemPowerStatus
 import winKernel
-
+from config.configFlags import PowerStatusNotification
+from logHandler import log
+from winBindings.kernel32 import SYSTEM_POWER_STATUS as SystemPowerStatus
 
 BATTERY_LIFE_TIME_UNKNOWN = 0xFFFFFFFF
 
@@ -143,10 +148,32 @@ def _reportPowerStatus(context: _ReportContext) -> None:
 	global _powerState
 	systemPowerStatus = _getPowerStatus()
 	speechSequence = _getSpeechForBatteryStatus(systemPowerStatus, context, _powerState)
-	if speechSequence:
-		ui.message(" ".join(speechSequence))
 	if systemPowerStatus is not None:
 		_powerState = systemPowerStatus.ACLineStatus
+	if not speechSequence:
+		return
+
+	notification: PowerStatusNotification = PowerStatusNotification.SPEECH
+	if (
+		context == _ReportContext.AC_STATUS_CHANGE
+		and systemPowerStatus is not None
+		and not systemPowerStatus.BatteryFlag & BatteryFlag.NO_SYSTEM_BATTERY
+		and systemPowerStatus.ACLineStatus in (PowerState.AC_ONLINE, PowerState.AC_OFFLINE)
+	):
+		notification = PowerStatusNotification(config.conf["general"]["powerStatusNotification"])
+	if notification != PowerStatusNotification.SPEECH:
+		sound: str = "powerConnected.wav" if _powerState == PowerState.AC_ONLINE else "powerDisconnected.wav"
+		try:
+			nvwave.playWaveFile(os.path.join(globalVars.appDir, "waves", sound))
+		except Exception:  # noqa: BLE001
+			# Logging an error could try to play another sound.
+			log.debugWarning("Unable to play power status sound", exc_info=True)
+
+	message: str = " ".join(speechSequence)
+	if notification == PowerStatusNotification.SOUND:
+		braille.handler.message(message)
+	else:
+		ui.message(message)
 
 
 def _getPowerStatus() -> SystemPowerStatus | None:
