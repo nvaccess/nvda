@@ -5626,22 +5626,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_SPEECH,
 	)
 	def script_reviewPreviousItemInSpeechHistory(self, gesture: "inputCore.InputGesture") -> None:
-		if not config.conf["speechHistory"]["enabled"]:
-			# Translators: Reported when trying to review speech history
-			ui.message(
-				_(
-					"Speech history is disabled. To use it, enable it in the Privacy and Security category of NVDA Settings.",
-				),
-			)
-			return
-		with speech.history.speechHistoryBuffer.ignoreSpeech():
-			try:
-				item = speech.history.speechHistoryBuffer.reviewPrevious()
-			except LookupError:
-				# Translators: Reported when calling command to review speech history items
-				ui.message(_("No previous item"))
-				return
-			ui.message(item.text)
+		self._reviewOtherItemInSpeechHistory(backward=True)
 
 	@script(
 		# Translators: Description for the command to review next speech history item
@@ -5649,6 +5634,9 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_SPEECH,
 	)
 	def script_reviewNextItemInSpeechHistory(self, gesture: "inputCore.InputGesture") -> None:
+			self._reviewOtherItemInSpeechHistory(backward=False)
+
+	def _reviewOtherItemInSpeechHistory(self, backward: bool):
 		if not config.conf["speechHistory"]["enabled"]:
 			# Translators: Reported when trying to review speech history
 			ui.message(
@@ -5659,12 +5647,21 @@ class GlobalCommands(ScriptableObject):
 			return
 		with speech.history.speechHistoryBuffer.ignoreSpeech():
 			try:
-				item = speech.history.speechHistoryBuffer.reviewNext()
+				if backward:
+					item = speech.history.speechHistoryBuffer.reviewPrevious()
+				else:
+					item = speech.history.speechHistoryBuffer.reviewNext()
 			except LookupError:
-				# Translators: Reported when calling command to review speech history items
-				ui.message(_("No next item"))
+				if backward:
+					# Translators: Reported when calling command to review speech history items
+					ui.message(_("No previous item"))
+				else:
+					# Translators: Reported when calling command to review speech history items
+					ui.message(_("No next item"))
 				return
-			ui.message(item.text)
+			with speech.history.speechHistoryBuffer.ignoreSpeech():
+				speech.speak(item.seq, symbolLevel=item.symbLevel)
+			braille.handler.message(item.text)
 
 	@script(
 		description=_(
