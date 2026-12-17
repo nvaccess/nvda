@@ -21,6 +21,7 @@ Currently this setting is only supported in Microsoft Word. (#20922, @burrm)
 
 ### Changes
 
+* Help menu documents, including the User Guide, Commands Quick Reference and What's New, now follow the system's dark color scheme. (#14555)
 * While installing or updating NVDA, the progress dialog now reports the actual progress, the current step and the estimated remaining time, following the progress bar output settings. (#2313, @LeonarddeR)
 * The "Maximum number of characters on one line" browse mode setting can now be set from 0 to 1000 characters, instead of 10 to 250. (#20478, @think-tank0)
   * Setting it to 0 means lines are no longer split by length.
@@ -73,6 +74,11 @@ Please refer to [the developer guide](https://download.nvaccess.org/documentatio
   which can be `None`.
   `SoundSplitState` remains available from `audio` without Sound Split dependencies. (#19537)
 * The WTS API binding exposes `WTSAPI32_AVAILABLE`; its function bindings remain callable and raise `OSError` when the API is unavailable. (#19537)
+* Updated components:
+  * ty to 1.4.0. (#19393, @LeonarddeR)
+    * NVDA no longer disables any ty rules.
+      Existing diagnostics are recorded in `ty-baseline.json`, so only new diagnostics fail the check.
+* pyright is no longer used for static type checking. (#19393, @LeonarddeR)
 
 #### Deprecations
 
