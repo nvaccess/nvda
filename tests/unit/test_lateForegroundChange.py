@@ -114,8 +114,9 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 		self.queueEvent.assert_called_once()
 
 	def test_movesFocusWhenFocusWindowIsAttachedLate(self) -> None:
-		"""The foreground was already right, but the focus window wasn't part of it yet,
-		as when Chromium moves a document window into its new top-level window.
+		"""The foreground was already right, but the focus window wasn't part of it yet.
+
+		This happens when Chromium moves a document window into its new top-level window.
 		"""
 		self.foreground = NEW_WINDOW
 		# Still attached to a hidden window.
@@ -129,6 +130,7 @@ class TestRecoverDroppedFocus(unittest.TestCase):
 
 	def test_waitsForAppsOwnFocusEvent(self) -> None:
 		"""Apps often report their own focus a little late, such as through UI Automation.
+
 		Don't announce the focus a second time before then.
 		"""
 		self.recovery.noteDroppedWinEvent()

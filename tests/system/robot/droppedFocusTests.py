@@ -4,6 +4,7 @@
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 """Tests that NVDA follows a window switch even when it drops the focus events for it (#20822).
+
 Windows can report a focus or foreground change late, so NVDA drops the focus events that come with it.
 These tests make that happen on purpose, so they don't depend on the timing of a particular Windows version.
 """
@@ -46,6 +47,7 @@ _windows: list[_Window] = []
 
 def _spoken(text: str) -> str:
 	"""Text reduced to lowercase letters and digits.
+
 	The speech spy keeps speech as the synth gets it, so "fooBar.txt" is "foo Bar dot txt" there.
 	"""
 	return _re.sub(r"[^a-z0-9]", "", text.lower())
@@ -60,14 +62,14 @@ def _waitForSpoken(marker: str, startIndex: int, maxWaitSeconds: float) -> bool:
 	:return: Whether NVDA said it in time.
 	"""
 	spy: NVDASpyLib = _NvdaLib.getSpyLib()
-	success, _ = _blockUntilConditionMet(
+	wasSpoken, _ = _blockUntilConditionMet(
 		getValue=lambda: spy.get_speech_at_index_until_now(startIndex),
 		giveUpAfterSeconds=maxWaitSeconds,
 		shouldStopEvaluator=lambda speech: _spoken(marker) in _spoken(speech),
 		intervalBetweenSeconds=0.1,
 		errorMessage=None,
 	)
-	return success
+	return wasSpoken
 
 
 def _startNotepad(folder: str, marker: str) -> None:
@@ -108,14 +110,14 @@ def _switchTo(window: _Window, dropSeconds: float = 0) -> str:
 	if dropSeconds:
 		spy.drop_focus_events(dropSeconds)
 	spy.set_foreground_window(window.hwndVal)
-	success, _ = _blockUntilConditionMet(
+	isInForeground, _ = _blockUntilConditionMet(
 		getValue=_getForegroundHwnd,
 		giveUpAfterSeconds=3,
 		shouldStopEvaluator=lambda hwnd: hwnd == window.hwndVal,
 		intervalBetweenSeconds=0.1,
 		errorMessage=None,
 	)
-	if not success:
+	if not isInForeground:
 		raise AssertionError(
 			f"Couldn't bring {window.title!r} to the front, it's {_getForegroundWindowTitle()!r}",
 		)

@@ -523,6 +523,7 @@ class NVDASpyLib:
 
 	def drop_focus_events(self, seconds: float) -> None:
 		"""Make NVDA drop every focus event it gets for the given time, then behave normally again.
+
 		This is what happens when Windows reports a focus or foreground change late (#20822),
 		so tests can check that NVDA still ends up on the real focus afterwards.
 

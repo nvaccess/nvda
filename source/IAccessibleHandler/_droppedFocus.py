@@ -39,6 +39,7 @@ class DroppedFocusRecovery:
 
 	_LEFT_BEHIND_GRACE: float = 0.5
 	"""How long NVDA's focus must stay left behind before recovering, in seconds.
+
 	Apps often report their own focus a little later, such as through UI Automation.
 	Recovering before then would announce the focus twice.
 	"""
@@ -52,13 +53,13 @@ class DroppedFocusRecovery:
 		"""When NVDA's focus was first seen left behind while watching, or 0 if it isn't."""
 
 	def noteDroppedWinEvent(self) -> None:
-		"""Start or extend watching for NVDA's focus to be left behind,
-		after a focus or foreground winEvent was dropped.
-		"""
+		"""Start or extend the watch, after a focus or foreground winEvent was dropped."""
 		self._deadline = time.monotonic() + self._TIMEOUT
 
 	def _isFocusLeftBehind(self) -> bool:
-		"""Whether the real focus is visible and NVDA would accept a focus event for it,
+		"""Whether NVDA's focus is left behind while the real focus is elsewhere.
+
+		The real focus must be visible and NVDA would accept a focus event for it,
 		but NVDA's own focus is hidden or would not be accepted.
 		"""
 		realFocusWindow: int | None = winUser.getGUIThreadInfo(0).hwndFocus
@@ -78,8 +79,9 @@ class DroppedFocusRecovery:
 		)
 
 	def recover(self) -> None:
-		"""While watching after a dropped focus winEvent,
-		once NVDA's focus has been left behind for :attr:`_LEFT_BEHIND_GRACE`, move it to the real focus.
+		"""Move NVDA's focus to the real focus if it stays left behind while watching.
+
+		It must have been left behind for :attr:`_LEFT_BEHIND_GRACE` first.
 		Keeps the core pumping while watching.
 		"""
 		if not self._deadline:
