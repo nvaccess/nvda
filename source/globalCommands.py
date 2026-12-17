@@ -5585,8 +5585,7 @@ class GlobalCommands(ScriptableObject):
 	@script(
 		description=_(
 			# Translators: Description for the command to repeat last speech
-			"Repeats the last spoken information. "
-			"Pressing twice shows it in a browseable window; if speech history is enabled, the whole history is shown instead.",
+			"Repeat the last spoken information. Pressing twice shows it in a browsable message.",
 		),
 		gesture="kb:NVDA+x",
 		category=SCRCAT_SPEECH,
@@ -5606,19 +5605,13 @@ class GlobalCommands(ScriptableObject):
 				speech.speak(currentItem.seq, symbolLevel=currentItem.symbLevel)
 			braille.handler.message(currentItem.text)
 		elif repeats == 1:
-			from html import escape
-
-			content = "<hr>".join(
-				f"<p>{escape(item.text).replace('\n', '<br>')}</p>"
-				for item in speech.history.speechHistoryBuffer.items
-			)
 			if config.conf["speechHistory"]["enabled"]:
 				# Translators: title for report last spoken information dialog when speech history is enabled
-				title = _("Speech history")
+				title = _("Currently reviewed item")
 			else:
 				# Translators: title for report last spoken information dialog when speech history is disabled
 				title = _("Last spoken information")
-			ui.browseableMessage(content, title, isHtml=True, copyButton=True, closeButton=True)
+			ui.browseableMessage(currentItem.text, title, isHtml=True, copyButton=True, closeButton=True)
 
 	@script(
 		# Translators: Description for the command to review previous speech history item
