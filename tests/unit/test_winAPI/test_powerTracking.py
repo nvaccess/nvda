@@ -34,7 +34,7 @@ class TestPowerStatusNotifications(unittest.TestCase):
 		self.enterContext(patch.object(_powerTracking.config, "conf", {"general": self.generalConfig}))
 		self.enterContext(patch.object(_powerTracking, "_powerState", PowerState.AC_OFFLINE))
 		self.getStatus = self.enterContext(
-			patch.object(_powerTracking, "_getPowerStatus", return_value=self.status)
+			patch.object(_powerTracking, "_getPowerStatus", return_value=self.status),
 		)
 		self.output = MagicMock()
 		self.enterContext(patch("nvwave.playWaveFile", self.output.sound))
@@ -54,7 +54,7 @@ class TestPowerStatusNotifications(unittest.TestCase):
 			if mode != PowerStatusNotification.SPEECH:
 				expected.append(call.sound(os.path.join(globalVars.appDir, "waves", sound)))
 			expected.append(
-				call.braille(message) if mode == PowerStatusNotification.SOUND else call.message(message)
+				call.braille(message) if mode == PowerStatusNotification.SOUND else call.message(message),
 			)
 		self.assertEqual(self.output.mock_calls, expected)
 
@@ -68,7 +68,9 @@ class TestPowerStatusNotifications(unittest.TestCase):
 		],
 	)
 	def test_statusReportsRemainSpoken(
-		self, context: _ReportContext, status: SystemPowerStatus | None
+		self,
+		context: _ReportContext,
+		status: SystemPowerStatus | None,
 	) -> None:
 		self.getStatus.return_value = status
 		_powerTracking._reportPowerStatus(context)
