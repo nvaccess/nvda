@@ -5634,7 +5634,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_SPEECH,
 	)
 	def script_reviewNextItemInSpeechHistory(self, gesture: "inputCore.InputGesture") -> None:
-			self._reviewOtherItemInSpeechHistory(backward=False)
+		self._reviewOtherItemInSpeechHistory(backward=False)
 
 	def _reviewOtherItemInSpeechHistory(self, backward: bool):
 		if not config.conf["speechHistory"]["enabled"]:
