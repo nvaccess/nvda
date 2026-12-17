@@ -14,7 +14,7 @@ from pycaw.constants import DEVICE_STATE, EDataFlow
 
 try:
 	from pycaw.utils import AudioUtilities
-except (ImportError, OSError):
+except ImportError, OSError:
 	log.warning("Audio device enumeration is unavailable.", exc_info=True)
 	AudioUtilities = None
 

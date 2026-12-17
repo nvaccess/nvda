@@ -783,6 +783,8 @@ NVDA provides the following key commands in relation to the system caret:
 |---|---|---|---|
 |Say all |NVDA+downArrow |NVDA+a |Starts reading from the current position of the system caret, moving it along as it goes|
 |Read current line |NVDA+upArrow |NVDA+l |Reads the line where the system caret is currently situated. Pressing twice spells the line. Pressing three times spells the line using character descriptions.|
+| Read from the beginning of the line up to the caret | None | None | Reads text from the beginning of the line up to the caret position. Pressing twice spells this text. Pressing three times spells this text using character descriptions. |
+| Read from the caret to the end of the line | None | None | Reads text from the caret position to the end of the line. Pressing twice spells this text. Pressing three times spells this text using character descriptions. |
 |Read current text selection |NVDA+Shift+upArrow |NVDA+shift+s |Reads any currently selected text|
 |Report text formatting |NVDA+f |NVDA+f |Reports the formatting of the text where the caret is currently situated. Pressing twice shows the information in browse mode|
 |Report language |none |none |Reports text language. Pressing twice shows the information in a window|
@@ -900,6 +902,8 @@ The following commands are available for reviewing text:
 |Move to start of selection in review |`NVDA+alt+home` |`NVDA+alt+home` |None |Moves the review cursor to the first character of the selected text|
 |Move to end of selection in review |`NVDA+alt+end` |`NVDA+alt+end` |None |Moves the review cursor to the last character of the selected text|
 |Say all with review |numpadPlus |NVDA+shift+a |3-finger flick down (text mode) |Reads from the current position of the review cursor, moving it as it goes|
+| Read from the beginning of the line up to the review cursor | None | None | None | Reads the text from the beginning of the line up to the review cursor. Pressing twice spells this text. Pressing three times spells this text using character descriptions. |
+| Read from the review cursor to the end of the line | None | None | None | Reads the text from the review cursor to the end of the line. Pressing twice spells this text. Pressing three times spells this text using character descriptions. |
 |Select then Copy from review cursor |NVDA+f9 |NVDA+f9 |none |Starts the select then copy process from the current position of the review cursor. The actual action is not performed until you tell NVDA where the end of the text range is|
 |Select then Copy to review cursor |NVDA+f10 |NVDA+f10 |none |On the first press, text is selected from the position previously set as start marker up to and including the review cursor's current position. If the system caret can reach the text, it will be moved to the selected text. After pressing this key stroke a second time, the text will be copied to the Windows clipboard|
 |Move to marked start for copy in review |NVDA+shift+f9 |NVDA+shift+f9 |none |Moves the review cursor to the position previously set start marker for copy|
@@ -2352,6 +2356,23 @@ Therefore, if you change the description of a particular emoji, your custom desc
 You can add, edit or remove symbol descriptions in NVDA's [punctuation/symbol pronunciation dialog](#SymbolPronunciation).
 
 To toggle Unicode Consortium data inclusion from anywhere, please assign a custom gesture using the [Input Gestures dialog](#InputGestures).
+
+##### Count repeated symbols from {#RepeatedSymbolCount}
+
+When the same symbol is repeated this many times or more, NVDA speaks a count instead of each symbol.
+For example, with the default of 4, "😭😭😭😭" is spoken as "4 loudly crying face".
+This applies to all symbols, not only emoji.
+Set this to 0 to turn counting off, so each symbol is spoken every time.
+
+| . {.hideHeaderRow} |.|
+|---|---|
+| Options | 0, or 2 to 100 |
+| Default | 4 |
+
+| Option | Behaviour |
+|---|---|
+| 0 | Counting is off. Each symbol is spoken every time. |
+| 2 to 100 | Runs of the same symbol this long or longer are spoken as a count. |
 
 ##### Capital pitch change percentage {#SpeechSettingsCapPitchChange}
 
@@ -4493,7 +4514,7 @@ For example, if you replace "bird" with "frog" using start of word matching, it 
 For example, if you replace "bird" with "frog" using end of word matching, it would match "bluebird" and "songbird", but not "birds" or the standalone word "bird".
 * Regular expression: The pattern is treated as a regular expression, which is a pattern containing special symbols that allow you to match on more than one character at a time, or match on just numbers, or just letters, as a few examples.
 Regular expressions are not covered in this user guide.
-For an introductory tutorial, please refer to [Python's Regular Expression Guide](https://docs.python.org/3.13/howto/regex.html).
+For an introductory tutorial, please refer to [Python's Regular Expression Guide](https://docs.python.org/3.15/howto/regex.html).
 Also consider [the advanced setting to enable a more modern engine](#SpeechDictsUseModernRegex), especially when dealing with non-Latin scripts, such as Hebrew and Arabic.
 * Unix shell-style wildcards: The pattern uses Unix shell-style wildcards for matching.
 For example:

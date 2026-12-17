@@ -371,7 +371,7 @@ class BrailleDisplayDriver(braille.display.driver.BrailleDisplayDriver, Scriptab
 			log.debug("This ALVA display doesn't reveal clock information")
 			return
 		try:
-			displayDateTime = datetime.datetime(  # noqa: DTZ001
+			displayDateTime = datetime.datetime(
 				year=year,
 				month=time[2],
 				day=time[3],
@@ -535,7 +535,7 @@ class InputGesture(braille.display.gesture.BrailleDisplayGesture, braille.input.
 			else:
 				try:
 					keyName = ALVA_KEYS[group][number]
-				except (KeyError, IndexError):
+				except KeyError, IndexError:
 					log.debugWarning("Unknown key with group %d and number %d" % (group, number))  # noqa: UP031
 					return
 				names.append(keyName)

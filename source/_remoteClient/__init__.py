@@ -12,11 +12,11 @@ from .configuration import getRemoteConfig
 if TYPE_CHECKING:
 	from .client import RemoteClient
 
-_remoteClient: "RemoteClient | None" = None
+_remoteClient: RemoteClient | None = None
 _hasLoggedRemoteClientLoadError: bool = False
 
 
-def _getRemoteClientClass() -> "tuple[type[RemoteClient] | None, Exception | None]":
+def _getRemoteClientClass() -> tuple[type[RemoteClient] | None, Exception | None]:
 	try:
 		from .client import RemoteClient
 	except (AttributeError, ImportError, OSError) as e:
