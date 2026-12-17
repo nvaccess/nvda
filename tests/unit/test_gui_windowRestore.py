@@ -71,7 +71,7 @@ class TestWindowRestore(unittest.TestCase):
 		self.addCleanup(kernel32.CloseHandle, restored)
 
 		def onIconize(event: wx.IconizeEvent) -> None:
-			if not event.IsIconized():
+			if not any(window.IsIconized() for window in windows):
 				kernel32.SetEvent(restored)
 			event.Skip()
 
@@ -80,19 +80,9 @@ class TestWindowRestore(unittest.TestCase):
 			window.Bind(wx.EVT_ICONIZE, onIconize)
 			self.addCleanup(window.Unbind, wx.EVT_ICONIZE, handler=onIconize)
 			self.assertTrue(self._post(window))
-			# Wait for the restore event, not a fixed interval on a busy CI runner.
-			ole32.CoWaitForMultipleHandles(0, 1000, 1, (HANDLE * 1)(restored), ctypes.byref(DWORD()))
-			self.assertFalse(window.IsIconized())
-
-	def test_multipleRestoresAreDeliveredOrRemainQueued(self) -> None:
-		windows: list[wx.TopLevelWindow] = [self._window(kind) for kind in (wx.Frame, wx.Dialog)]
-		_windowRestore.initialize()
+		# Wait for both windows to restore, not a fixed interval on a busy CI runner.
+		ole32.CoWaitForMultipleHandles(0, 1000, 1, (HANDLE * 1)(restored), ctypes.byref(DWORD()))
 		for window in windows:
-			self.assertTrue(self._post(window))
-		PumpEvents(0.02)
-		for window in windows:
-			if window.IsIconized():
-				self._peek(window)
 			self.assertFalse(window.IsIconized())
 
 	def test_restorePostedAfterComStartsRetrievingMessages(self) -> None:
@@ -126,6 +116,7 @@ class TestWindowRestore(unittest.TestCase):
 			message: MSG = self._peek(window)
 			dispatch.assert_called_once()
 		self.assertEqual(message.message, winUser.WM_NULL)
+		self.assertEqual(message.wParam, user32.SC_TASKLIST)
 		self.assertFalse(window.IsIconized())
 
 	def test_otherSystemCommandsArePreserved(self) -> None:
