@@ -56,6 +56,7 @@ class Test_getFormatFieldSpeech(unittest.TestCase):
 		)
 
 	def test_links(self):
+		assert config.conf is not None
 		formatConfig = dict.fromkeys(config.conf["documentFormatting"], False)
 		formatConfig["reportLinks"] = True
 
