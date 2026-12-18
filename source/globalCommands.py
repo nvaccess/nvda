@@ -5732,10 +5732,10 @@ class GlobalCommands(ScriptableObject):
 				return
 		if self._selectionMode:
 			# Translators: Announced when touch selection mode is turned on.
-			ui.message(_("Selection on"))
+			ui.message(_("Selection mode on"))
 		else:
 			# Translators: Announced when touch selection mode is turned off.
-			ui.message(_("Selection off"))
+			ui.message(_("Selection mode off"))
 
 	@script(
 		# Translators: Input help mode message for the touch copy command.
