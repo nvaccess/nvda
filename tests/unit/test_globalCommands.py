@@ -109,9 +109,8 @@ class SpeechHistoryAndLastSpokenInformation(unittest.TestCase):
 			globalCommands.commands.script_repeatLastSpokenInformation(_FakeInputGesture())
 
 		browseableMessage.assert_called_once_with(
-			"<p>First &lt;tag&gt;</p><hr><p>Second</p>",
-			"Speech history",
-			isHtml=True,
+			"Second",
+			"Currently reviewed item",
 			copyButton=True,
 			closeButton=True,
 		)
@@ -127,9 +126,8 @@ class SpeechHistoryAndLastSpokenInformation(unittest.TestCase):
 			globalCommands.commands.script_repeatLastSpokenInformation(_FakeInputGesture())
 
 		browseableMessage.assert_called_once_with(
-			"<p>Second</p>",
+			"Second",
 			"Last spoken information",
-			isHtml=True,
 			copyButton=True,
 			closeButton=True,
 		)
@@ -147,10 +145,15 @@ class SpeechHistoryAndLastSpokenInformation(unittest.TestCase):
 	def test_reviewNavigation_previousAndNext(self) -> None:
 		self.buffer.addSequence(["First"], None, Spri.NORMAL)
 		self.buffer.addSequence(["Second"], None, Spri.NORMAL)
-		with patch.object(globalCommands.ui, "message") as message:
+		with (
+			patch.object(globalCommands.ui, "message") as message,
+			patch.object(globalCommands.speech, "speak") as speak,
+			patch.object(globalCommands.braille.handler, "message") as brailleMessage,
+		):
 			# Move to previous ("First")
 			globalCommands.commands.script_reviewPreviousItemInSpeechHistory(_FakeInputGesture())
-			message.assert_called_with("First")
+			speak.assert_called_with(["First"], symbolLevel=None)
+			brailleMessage.assert_called_with("First")
 
 			# At start of history -> error message
 			globalCommands.commands.script_reviewPreviousItemInSpeechHistory(_FakeInputGesture())
@@ -158,7 +161,8 @@ class SpeechHistoryAndLastSpokenInformation(unittest.TestCase):
 
 			# Move to next ("Second")
 			globalCommands.commands.script_reviewNextItemInSpeechHistory(_FakeInputGesture())
-			message.assert_called_with("Second")
+			speak.assert_called_with(["Second"], symbolLevel=None)
+			brailleMessage.assert_called_with("Second")
 
 			# At end of history -> error message
 			globalCommands.commands.script_reviewNextItemInSpeechHistory(_FakeInputGesture())

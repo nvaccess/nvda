@@ -5611,7 +5611,7 @@ class GlobalCommands(ScriptableObject):
 			else:
 				# Translators: title for report last spoken information dialog when speech history is disabled
 				title = _("Last spoken information")
-			ui.browseableMessage(currentItem.text, title, isHtml=True, copyButton=True, closeButton=True)
+			ui.browseableMessage(currentItem.text, title, copyButton=True, closeButton=True)
 
 	@script(
 		# Translators: Input help mode message for the command  to review previous speech history item
