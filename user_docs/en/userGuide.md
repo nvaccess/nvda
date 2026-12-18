@@ -643,6 +643,39 @@ If the command does not have a mode listed, it will work in any mode.
 To switch between touch modes, perform a 3-finger tap.
 <!-- KC:endInclude -->
 
+#### Touch Selection Mode {#TouchSelectionMode}
+
+NVDA provides a selection mode that allows you to select text or items using touch gestures.
+
+<!-- KC:beginInclude -->
+To toggle touch selection mode, triple-tap the touchscreen.
+<!-- KC:endInclude -->
+
+NVDA will announce "Selection mode on" or "Selection mode off" to confirm.
+When selection mode is active, the following text mode flick gestures extend the selection rather than only moving the review cursor:
+
+| Name | Touch | Description |
+|---|---|---|
+| Extend selection to previous character | flick left (text mode) | Extends the selection one character to the left |
+| Extend selection to next character | flick right (text mode) | Extends the selection one character to the right |
+| Extend selection to previous word | 2-finger flick left (text mode) | Extends the selection one word to the left |
+| Extend selection to next word | 2-finger flick right (text mode) | Extends the selection one word to the right |
+| Extend selection to previous line | flick up (text mode) | Extends the selection one line up |
+| Extend selection to next line | flick down (text mode) | Extends the selection one line down |
+
+The following clipboard commands are available from any touch mode:
+
+<!-- KC:beginInclude -->
+
+| Name | Touch | Description |
+|---|---|---|
+| Copy selected text | flick right then left | Copies the selected text to the clipboard |
+| Cut selected text | flick left then right | Cuts the selected text to the clipboard |
+| Paste text | flick down then up | Pastes text from the clipboard |
+| Select all text | flick up then down | Selects all text |
+
+<!-- KC:endInclude -->
+
 #### Touch keyboard {#TouchKeyboard}
 
 The touch keyboard is used to enter text and commands from a touchscreen.

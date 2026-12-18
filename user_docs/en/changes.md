@@ -104,6 +104,11 @@ The NVDA interface is now translated to Turkmen and Azerbaijani.
 ### New Features
 <!-- Note we are in a feature freeze, only features related to API breaking changes should be listed here -->
 
+* A touch selection mode has been added for touchscreens.
+  Triple-tap the screen to toggle selection mode on or off.
+  When active, text mode review flick gestures extend the text selection rather than only moving the review cursor.
+  Gestures are also available to copy, cut, paste, and select all text. (#11857, @kefaslungu)
+
 ### Changes
 
 * Update CLDR to version 49.0. (#21093, @OzancanKaratas)
