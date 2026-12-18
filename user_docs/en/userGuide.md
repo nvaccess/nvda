@@ -2926,6 +2926,10 @@ Playing a small amount of white noise instead of silence may keep these devices 
 The value ranges from 0 to 100.
 The default is 0, which disables the white noise.
 
+If the end of speech is still cut off, your audio driver or its audio enhancements may be the cause.
+For example, on some laptops with Realtek audio drivers, disabling Windows audio enhancements for the output device in the Windows Sound settings has fixed the problem.
+Updating your audio driver may also help.
+
 #### Privacy and Security {#PrivacyAndSecuritySettings}
 
 This category allows you to adjust settings that affect your privacy and security while using NVDA.
