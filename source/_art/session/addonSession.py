@@ -19,7 +19,6 @@ import queue
 import threading
 import time
 import types
-from collections.abc import Callable, Generator
 from typing import TYPE_CHECKING, Final, NamedTuple, Self, assert_never, dataclass_transform, override
 
 import rpyc
@@ -27,11 +26,13 @@ import rpyc.core.consts
 from logHandler import log
 
 from ..transport import Connection
-from .hostController import HostController
 from .rootService import CoreRootService
 
 if TYPE_CHECKING:
+	from collections.abc import Callable, Generator
+
 	from ..host.rootService import HostRootService
+	from .hostController import HostController
 
 #: Name of core's end of the control connection, used in logging.
 CONTROL_CONNECTION_NAME: Final[str] = "core control connection [{name}]"
@@ -581,6 +582,7 @@ class AddonSession[HostPipeEnd]:
 					self._conn = self._connectHost(deadline)
 				except _DeadlineExpiredError as e:
 					self._fail(StartTimeoutFailure(timeout), stopHost=False)
+					assert self._failure is not None
 					raise HostLaunchError(self._failure) from e
 			print("start: Starting control connection service thread...")
 			try:
@@ -591,6 +593,7 @@ class AddonSession[HostPipeEnd]:
 				).start()
 			except Exception as e:
 				self._fail(StartupOperationFailure(StartupOperation.START_CONNECTION_LOOP, e))
+				assert self._failure is not None
 				raise HostLaunchError(self._failure) from e
 			self._waitForReady(deadline)
 		except HostLaunchError:
@@ -601,6 +604,7 @@ class AddonSession[HostPipeEnd]:
 				if isinstance(e, _DeadlineExpiredError)
 				else StartupOperationFailure(StartupOperation.COORDINATE_STARTUP, e),
 			)
+			assert self._failure is not None
 			raise HostLaunchError(self._failure) from e
 
 	_HOST_CONNECTER_NAME: Final[str] = "host launch"
@@ -652,13 +656,15 @@ class AddonSession[HostPipeEnd]:
 			except Exception as e:
 				self._cleanupClaimed = False
 				self._fail(StartupOperationFailure(StartupOperation.START_LAUNCH_WORKER, e))
+				assert self._failure is not None
 				raise HostLaunchError(self._failure) from e
 			self._waitForStartupStep(lambda: bool(outcome), deadline)
 		result = outcome[0]
-		if type(result) is tuple:
+		if isinstance(result, tuple):
 			operation, error = result
 			self._fail(StartupOperationFailure(operation, error))
-			raise HostLaunchError(self._failure) from error  # ty: ignore[invalid-raise]
+			assert self._failure is not None
+			raise HostLaunchError(self._failure) from error
 		return result
 
 	_ROOT_FETCHER_NAME: Final[str] = "host root service lookup"
@@ -688,12 +694,14 @@ class AddonSession[HostPipeEnd]:
 				).start()
 			except Exception as e:
 				self._fail(StartupOperationFailure(StartupOperation.START_ROOT_LOOKUP_WORKER, e))
+				assert self._failure is not None
 				raise HostLaunchError(self._failure) from e
 			self._waitForStartupStep(
 				lambda: bool(outcome) or self._state in (SessionState.FAILING, SessionState.FAILED),
 				deadline,
 			)
 			if self._state in (SessionState.FAILING, SessionState.FAILED):
+				assert self._failure is not None
 				raise HostLaunchError(self._failure)
 		result = outcome[0]
 		if isinstance(result, Exception):
@@ -709,6 +717,7 @@ class AddonSession[HostPipeEnd]:
 					)
 			else:
 				self._fail(StartupOperationFailure(StartupOperation.FETCH_HOST_ROOT, result))
+			assert self._failure is not None
 			raise HostLaunchError(self._failure) from result
 		return result
 
@@ -740,6 +749,7 @@ class AddonSession[HostPipeEnd]:
 						self._startWatchdog()
 					except Exception as e:
 						self._fail(StartupOperationFailure(StartupOperation.START_HEARTBEAT_MONITOR, e))
+						assert self._failure is not None
 						raise HostLaunchError(self._failure) from e
 					print("start: Started successfully")
 					self._setState(SessionState.READY)
@@ -750,14 +760,17 @@ class AddonSession[HostPipeEnd]:
 		# such as if a failure is detected during shutdown.
 		# Thus, we act on a request to stop without ``_stateChanged`` held.
 		if state in (SessionState.FAILING, SessionState.FAILED):
+			assert self._failure is not None
 			raise HostLaunchError(self._failure)
 		if failure is not None:
 			self._fail(HostReportedStartupFailure(failure))
+			assert self._failure is not None
 			raise HostLaunchError(self._failure)
 		# The session was stopped while starting, and ``stop`` is waiting for this thread to stop the host.
 		self._stopHost()
 		with self._stateChanged:
 			if self._state in (SessionState.FAILING, SessionState.FAILED):
+				assert self._failure is not None
 				raise HostLaunchError(self._failure)
 		raise HostLaunchError("Add-on session was stopped while starting")
 
@@ -981,11 +994,12 @@ class AddonSession[HostPipeEnd]:
 				case SessionState.STOPPED:
 					return
 				case SessionState.FAILING | SessionState.FAILED:
+					assert self._failure is not None
 					raise HostShutdownError(self._failure)
 				case _ as unreachable:
 					assert False, f"{unreachable} should not be possible, logic error?"
 
-	def retryCleanup(self):
+	def retryCleanup(self) -> bool:
 		with self._stateChanged:
 			if self._state is not SessionState.FAILING or self._cleanupClaimed:
 				raise RuntimeError("Session is ineligible for cleanup retry")
