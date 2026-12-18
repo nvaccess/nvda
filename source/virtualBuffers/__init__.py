@@ -9,6 +9,7 @@ import ctypes
 from typing import (  # noqa: UP035
 	Optional,  # noqa: F401
 	Dict,  # noqa: F401
+	ClassVar,
 )
 import weakref
 import wx
@@ -146,7 +147,7 @@ class VirtualBufferQuickNavItem(browseMode.TextInfoQuickNavItem):
 					)["level"],
 				):
 					return True
-			except (KeyError, ValueError, TypeError):
+			except KeyError, ValueError, TypeError:
 				return False
 		return super().isChild(parent)
 
@@ -296,7 +297,7 @@ class VirtualBufferTextInfo(browseMode.BrowseModeDocumentTextInfo, textInfos.off
 				int(attrs.get("controlIdentifier_docHandle")),
 				int(attrs.get("controlIdentifier_ID")),
 			)
-		except (LookupError, ValueError):
+		except LookupError, ValueError:
 			log.debugWarning("unable to get offsets used to fetch content")
 			return placeholder
 		else:
@@ -431,7 +432,7 @@ class VirtualBufferTextInfo(browseMode.BrowseModeDocumentTextInfo, textInfos.off
 					continue
 				try:
 					start, end = self._getOffsetsFromFieldIdentifier(int(docHandle), int(ID))
-				except (LookupError, ValueError):
+				except LookupError, ValueError:
 					continue
 				textList.append(self.obj.makeTextInfo(textInfos.offsets.Offsets(start, end)).text)
 			attrs["table-%sheadertext" % axis] = "\n".join(textList)  # noqa: UP031
@@ -517,7 +518,7 @@ class VirtualBuffer(browseMode.BrowseModeDocumentTreeInterceptor):
 	_focusEventMustUpdateCaretPosition = True
 
 	#: Maps root identifiers (docHandle and ID) to buffers.
-	rootIdentifiers = weakref.WeakValueDictionary()
+	rootIdentifiers: ClassVar = weakref.WeakValueDictionary()
 
 	def __init__(self, rootNVDAObject, backendName=None):
 		super().__init__(rootNVDAObject)

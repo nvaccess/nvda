@@ -21,6 +21,9 @@ from enum import IntEnum
 from locale import strxfrm
 from typing import (
 	Any,
+	TYPE_CHECKING,
+	cast,
+	ClassVar,
 )
 
 import audio
@@ -41,8 +44,7 @@ import logHandler
 from _magnifier import getMagnifier
 from _magnifier.commands import toggleMagnifier
 import _magnifier.config as magnifierConfig
-from _magnifier.utils.types import Filter, FullScreenMode, MagnifierTrackingType
-from _magnifier.fullscreenMagnifier import FullScreenMagnifier
+from _magnifier.utils.types import Filter, FullScreenMode, MagnifiedView, MagnifierTrackingType
 import queueHandler
 import requests
 import speech
@@ -109,6 +111,9 @@ from autoSettingsUtils.utils import UnsupportedConfigParameterError
 from . import nvdaControls
 from .dpiScalingHelper import DpiScalingHelperMixinWithoutInit
 
+if TYPE_CHECKING:
+	from _magnifier.fullscreenMagnifier import FullScreenMagnifier
+
 #: The size that settings panel text descriptions should be wrapped at.
 # Ensure self.scaleSize is used to adjust for OS scaling adjustments.
 PANEL_DESCRIPTION_WIDTH = 544
@@ -140,9 +145,9 @@ class SettingsDialog(
 		pass
 
 	class MultiInstanceErrorWithDialog(MultiInstanceError):
-		dialog: "SettingsDialog"
+		dialog: SettingsDialog
 
-		def __init__(self, dialog: "SettingsDialog", *args: object) -> None:
+		def __init__(self, dialog: SettingsDialog, *args: object) -> None:
 			self.dialog = dialog
 			super().__init__(*args)
 
@@ -151,7 +156,7 @@ class SettingsDialog(
 		DESTROYED = 1
 
 	# holds instances of SettingsDialogs as keys, and state as the value
-	_instances = weakref.WeakKeyDictionary()
+	_instances: ClassVar = weakref.WeakKeyDictionary()
 	title = ""
 	helpId = "NVDASettings"
 	shouldSuspendConfigProfileTriggers = True
@@ -1076,7 +1081,7 @@ class GeneralSettingsPanel(SettingsPanel):
 		if self.startAfterLogonCheckBox.IsEnabled() and self._hasStartAfterLogonChanged:
 			try:
 				config.setStartAfterLogon(self.startAfterLogonCheckBox.GetValue())
-			except (OSError, TypeError):
+			except OSError, TypeError:
 				log.exception("Unable to set start after sign-in")
 				if not core._hasShutdownBeenTriggered:
 					gui.message.MessageDialog(
@@ -1094,7 +1099,7 @@ class GeneralSettingsPanel(SettingsPanel):
 		if self.startOnLogonScreenCheckBox.IsEnabled() and self._hasStartOnLogonScreenChanged:
 			try:
 				config.setStartOnLogonScreen(self.startOnLogonScreenCheckBox.GetValue())
-			except (OSError, RuntimeError, TypeError):
+			except OSError, RuntimeError, TypeError:
 				log.exception("Unable to set start during sign-in")
 				if not core._hasShutdownBeenTriggered:
 					gui.message.MessageDialog(
@@ -1817,6 +1822,8 @@ class VoiceSettingsPanel(AutoSettingsMixin, SettingsPanel):
 
 		self._appendSymbolDictionariesList(settingsSizerHelper)
 
+		self._appendRepeatedSymbolsThreshold(settingsSizerHelper)
+
 		self._appendDelayedCharacterDescriptions(settingsSizerHelper)
 
 		self._appendSpeechDictionariesList(settingsSizerHelper)
@@ -1958,6 +1965,21 @@ class VoiceSettingsPanel(AutoSettingsMixin, SettingsPanel):
 			config.conf["speech"]["delayedCharacterDescriptions"],
 		)
 
+	def _appendRepeatedSymbolsThreshold(self, settingsSizerHelper: guiHelper.BoxSizerHelper) -> None:
+		validation = config.conf.getConfigValidation(("speech", "symbolRepeatAnnounceThreshold"))
+		# Translators: This is the label for a spin box in the speech settings panel.
+		# Runs of the same symbol at least this long are spoken as a count, such as "4 star".
+		# 0 turns counting off.
+		repeatedSymbolsLabelText = _("Count repeated symbols from (0 = off)")
+		self.repeatedSymbolsThresholdEdit = settingsSizerHelper.addLabeledControl(
+			repeatedSymbolsLabelText,
+			nvdaControls.SelectOnFocusSpinCtrl,
+			min=int(validation.kwargs["min"]),
+			max=int(validation.kwargs["max"]),
+			initial=config.conf["speech"]["symbolRepeatAnnounceThreshold"],
+		)
+		self.bindHelpEvent("RepeatedSymbolCount", self.repeatedSymbolsThresholdEdit)
+
 	def onAutoLanguageSwitchingChange(self, evt: wx.CommandEvent):
 		"""Take action when the autoLanguageSwitching checkbox is pressed."""
 		self.reportNotSupportedLanguageCombo.Enable(self.autoLanguageSwitchingCheckbox.IsChecked())
@@ -1977,6 +1999,7 @@ class VoiceSettingsPanel(AutoSettingsMixin, SettingsPanel):
 		config.conf["speech"]["trustVoiceLanguage"] = self.trustVoiceLanguageCheckbox.IsChecked()
 		self.unicodeNormalizationCombo.saveCurrentValueToConf()
 		self.sayAllReadingUnitCombo.saveCurrentValueToConf()
+		config.conf["speech"]["symbolRepeatAnnounceThreshold"] = self.repeatedSymbolsThresholdEdit.Value
 		config.conf["speech"]["reportNormalizedForCharacterNavigation"] = (
 			self.reportNormalizedForCharacterNavigationCheckBox.IsChecked()
 		)
@@ -2043,6 +2066,15 @@ class VoiceSettingsPanel(AutoSettingsMixin, SettingsPanel):
 		)
 
 	def isValid(self) -> bool:
+		if self.repeatedSymbolsThresholdEdit.Value == 1:
+			self._validationErrorMessageBox(
+				# Translators: Message shown when the repeated symbols count is set to 1.
+				message=_("Count repeated symbols from must be 0 (off), or 2 or more."),
+				# Translators: Same as the label for the repeated symbols spin box, without the final colon.
+				option=_("Count repeated symbols from (0 = off)"),
+				category=self.Parent.title,
+			)
+			return False
 		enabledSpeechModes = self.speechModesList.CheckedItems
 		if len(enabledSpeechModes) < 2:
 			log.debugWarning("Too few speech modes enabled.")
@@ -2819,7 +2851,7 @@ class MathSettingsPanel(SettingsPanel):
 		"""
 		try:
 			return list(enumClass).index(enumClass(configValue))
-		except (ValueError, KeyError):
+		except ValueError, KeyError:
 			# If the config value is not found, default to the first option
 			return 0
 
@@ -2836,7 +2868,7 @@ class MathSettingsPanel(SettingsPanel):
 		"""
 		try:
 			return list(enumClass)[selectionIndex].value
-		except (IndexError, AttributeError):
+		except IndexError, AttributeError:
 			# If the selection is invalid, return the first option's value
 			return list(enumClass)[0].value  # noqa: RUF015
 
@@ -5305,7 +5337,7 @@ class BrailleDisplaySelectionDialog(SettingsDialog):
 				selectedPort = config.conf["braille"][displayName].get("port")
 				portNames = [p[0] for p in self.possiblePorts]
 				selection = portNames.index(selectedPort)
-			except (KeyError, ValueError):
+			except KeyError, ValueError:
 				# Display name not in config or port not valid
 				selection = 0
 			self.portsList.SetSelection(selection)
@@ -6288,8 +6320,8 @@ class MagnifierPanel(SettingsPanel):
 			magnifier.zoomLevel = roundedZoom
 			magnifier._panStep = selectedPanStep
 			magnifier.filterType = selectedFilter
-			if isinstance(magnifier, FullScreenMagnifier):
-				magnifier._fullscreenMode = selectedMode
+			if magnifier._MAGNIFIED_VIEW == MagnifiedView.FULLSCREEN:
+				cast("FullScreenMagnifier", magnifier)._fullscreenMode = selectedMode
 
 	def _onImmediateSettingChange(self, evt: wx.CommandEvent):
 		"""Handle immediate updates for non-enable magnifier settings."""
@@ -6475,8 +6507,8 @@ class MagnifierPanel(SettingsPanel):
 			magnifier.zoomLevel = self._zoomInitially
 			magnifier._panStep = self._panStepInitially
 			magnifier.filterType = self._filterInitially
-			if isinstance(magnifier, FullScreenMagnifier):
-				magnifier._fullscreenMode = self._trackingModeInitially
+			if magnifier._MAGNIFIED_VIEW == MagnifiedView.FULLSCREEN:
+				cast("FullScreenMagnifier", magnifier)._fullscreenMode = self._trackingModeInitially
 
 		if self._magnifierEnabledInitially != magnifierConfig.getEnabled():
 			toggleMagnifier()
@@ -6578,6 +6610,16 @@ class PrivacyAndSecuritySettingsPanel(SettingsPanel):
 		self._screenCurtainEnabledCheckbox.Bind(wx.EVT_CHECKBOX, self._ensureScreenCurtainEnableState)
 		self._screenCurtainEnabledCheckbox.Enable(isScreenCurtainAvailable)
 		self.bindHelpEvent("ScreenCurtainEnable", self._screenCurtainEnabledCheckbox)
+		if not isScreenCurtainAvailable:
+			screenCurtainGroup.addItem(
+				wx.StaticText(
+					self,
+					label=_(
+						# Translators: Explanation shown when Screen Curtain cannot be used.
+						"Screen Curtain is unavailable because the Windows Magnification API could not be initialized.",
+					),
+				),
+			)
 
 		self._screenCurtainWarnOnLoadCheckbox = screenCurtainGroup.addItem(
 			wx.CheckBox(

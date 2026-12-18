@@ -11,6 +11,7 @@ from winBindings import user32
 # should be used to export it.
 from .types import RelationType  # noqa: F401
 
+import functools
 import re
 import struct
 from typing import (  # noqa: UP035
@@ -32,7 +33,7 @@ from ctypes import (
 	create_unicode_buffer,
 )
 from ctypes.wintypes import HANDLE
-from comtypes import IUnknown, IServiceProvider, COMError
+from comtypes import IUnknown, IServiceProvider, COMError  # pyright: ignore[reportPrivateImportUsage]
 import comtypes.client
 import winBindings.kernel32
 import winBindings.ole32
@@ -55,7 +56,7 @@ import NVDAObjects.IAccessible
 import NVDAObjects.window
 import winUser
 
-from . import internalWinEventHandler
+from . import _droppedFocus, internalWinEventHandler
 from .orderedWinEventLimiter import MENU_EVENTIDS
 from .utils import getWinEventLogInfo, getWinEventName, isMSAADebugLoggingEnabled
 
@@ -270,7 +271,7 @@ def getStatesSetFromIAccessible2States(IAccessible2States: int) -> set[State]:
 	)
 
 
-def getStatesSetFromIAccessibleAttrs(attrs: "textInfos.ControlField") -> set[State]:
+def getStatesSetFromIAccessibleAttrs(attrs: textInfos.ControlField) -> set[State]:
 	# States are serialized (in XML) with an attribute per state.
 	# The value for the state is used in the attribute name.
 	# The attribute value is always 1.
@@ -283,7 +284,7 @@ def getStatesSetFromIAccessibleAttrs(attrs: "textInfos.ControlField") -> set[Sta
 	)
 
 
-def getStatesSetFromIAccessible2Attrs(attrs: "textInfos.ControlField") -> set[State]:
+def getStatesSetFromIAccessible2Attrs(attrs: textInfos.ControlField) -> set[State]:
 	# States are serialized (in XML) with an attribute per state.
 	# The value for the state is used in the attribute name.
 	# The attribute value is always 1.
@@ -382,7 +383,7 @@ def accessibleChildren(ia, startIndex, numChildren):
 	# new profiles dialogs
 	try:
 		rawChildren = oleacc.AccessibleChildren(ia, startIndex, numChildren)
-	except (OSError, COMError):
+	except OSError, COMError:
 		log.debugWarning("AccessibleChildren failed", exc_info=True)
 		return []
 	children = []
@@ -392,8 +393,8 @@ def accessibleChildren(ia, startIndex, numChildren):
 			# Filtering these out here makes life easier for the caller.
 			continue
 		elif (
-			isinstance(child, comtypes.client.lazybind.Dispatch)  # noqa: SIM101
-			or isinstance(child, comtypes.client.dynamic._Dispatch)
+			isinstance(child, comtypes.client.lazybind.Dispatch)  # noqa: SIM101  # pyright: ignore[reportPrivateImportUsage]
+			or isinstance(child, comtypes.client.dynamic._Dispatch)  # pyright: ignore[reportPrivateImportUsage]
 			or isinstance(child, IUnknown)
 		):
 			child = (normalizeIAccessible(child), 0)
@@ -407,8 +408,8 @@ def accFocus(ia):
 	try:
 		res = ia.accFocus
 		if (
-			isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101
-			or isinstance(res, comtypes.client.dynamic._Dispatch)
+			isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101  # pyright: ignore[reportPrivateImportUsage]
+			or isinstance(res, comtypes.client.dynamic._Dispatch)  # pyright: ignore[reportPrivateImportUsage]
 			or isinstance(res, IUnknown)
 		):
 			new_ia = normalizeIAccessible(res)
@@ -443,8 +444,8 @@ def accHitTest(ia, x, y):
 	except COMError:
 		return None
 	if (
-		isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101
-		or isinstance(res, comtypes.client.dynamic._Dispatch)
+		isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101  # pyright: ignore[reportPrivateImportUsage]
+		or isinstance(res, comtypes.client.dynamic._Dispatch)  # pyright: ignore[reportPrivateImportUsage]
 		or isinstance(res, IUnknown)
 	):
 		return accHitTest(normalizeIAccessible(res), x, y), 0
@@ -459,8 +460,8 @@ def accChild(ia, child):
 		if not res:
 			return (ia, child)
 		elif (
-			isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101
-			or isinstance(res, comtypes.client.dynamic._Dispatch)
+			isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101  # pyright: ignore[reportPrivateImportUsage]
+			or isinstance(res, comtypes.client.dynamic._Dispatch)  # pyright: ignore[reportPrivateImportUsage]
 			or isinstance(res, IUnknown)
 		):
 			return normalizeIAccessible(res), 0
@@ -474,8 +475,8 @@ def accParent(ia, child):
 		if not child:
 			res = ia.accParent
 			if (
-				isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101
-				or isinstance(res, comtypes.client.dynamic._Dispatch)
+				isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101  # pyright: ignore[reportPrivateImportUsage]
+				or isinstance(res, comtypes.client.dynamic._Dispatch)  # pyright: ignore[reportPrivateImportUsage]
 				or isinstance(res, IUnknown)
 			):
 				new_ia = normalizeIAccessible(res)
@@ -505,8 +506,8 @@ def accNavigate(pacc, childID, direction):
 			pacc = parentRes[0]
 		return pacc, res
 	elif (
-		isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101
-		or isinstance(res, comtypes.client.dynamic._Dispatch)
+		isinstance(res, comtypes.client.lazybind.Dispatch)  # noqa: SIM101  # pyright: ignore[reportPrivateImportUsage]
+		or isinstance(res, comtypes.client.dynamic._Dispatch)  # pyright: ignore[reportPrivateImportUsage]
 		or isinstance(res, IUnknown)
 	):
 		return normalizeIAccessible(res, 0), 0
@@ -851,6 +852,12 @@ def _handleUserDesktop():
 	post_secureDesktopStateChange.notify(isSecureDesktop=False)
 
 
+@functools.cache
+def _getDroppedFocusRecovery() -> _droppedFocus.DroppedFocusRecovery:
+	"""Get the one object that recovers NVDA's focus after a focus or foreground winEvent is dropped."""
+	return _droppedFocus.DroppedFocusRecovery()
+
+
 def processForegroundWinEvent(window, objectID, childID):
 	"""checks to see if the foreground win event is not the same as the existing focus or any of its parents,
 	then converts the win event to an NVDA event (instantiating an NVDA Object) and then checks the NVDAObject
@@ -871,6 +878,7 @@ def processForegroundWinEvent(window, objectID, childID):
 		)
 	# Ignore foreground events on windows that aren't the current foreground window
 	if window != winUser.getForegroundWindow():
+		_getDroppedFocusRecovery().noteDroppedWinEvent()
 		if isMSAADebugLoggingEnabled():
 			log.debug(
 				f"Dropping foreground winEvent as it does not match GetForegroundWindow. "
@@ -1095,6 +1103,8 @@ def pumpAll():
 			internalWinEventHandler.winEventIDsToNVDAEventNames[winEvent[0]],
 			windowHandle=winEvent[1],
 		):
+			if winEvent[0] in (winUser.EVENT_OBJECT_FOCUS, winUser.EVENT_SYSTEM_FOREGROUND):
+				_getDroppedFocusRecovery().noteDroppedWinEvent()
 			continue
 		# We want to only pass on one focus event to NVDA, but we always want to use the most recent possible one
 		if winEvent[0] in (
@@ -1139,6 +1149,7 @@ def pumpAll():
 		elif not validFocus:
 			# Other fake focus events only need to be handled if there was no valid focus event.
 			processFakeFocusWinEvent(*fakeFocusEvent)
+	_getDroppedFocusRecovery().recover()
 
 
 def terminate():

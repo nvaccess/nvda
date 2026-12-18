@@ -9,9 +9,9 @@ ci:
   # https://stackoverflow.com/questions/70778806/pre-commit-not-using-virtual-environment .
   # Can't run licenseCheck as it relies on telemetry,
   # which CI blocks.
-  # Pyright and ty do not seem to work in pre-commit CI,
-  # as they need our python environment ([tool.ty.environment] points at .venv).
-  skip: [checkPo, scons-source, checkPot, unitTest, licenseCheck, pyright, ty]
+  # ty does not seem to work in pre-commit CI,
+  # as it needs our python environment ([tool.ty.environment] points at .venv).
+  skip: [checkPo, scons-source, checkPot, unitTest, licenseCheck, ty]
   autofix_prs: false
   autoupdate_schedule: quarterly
   autoupdate_commit_msg: "Pre-commit auto-update"
@@ -19,7 +19,7 @@ ci:
   submodules: true
 
 default_language_version:
-  python: python3.13
+  python: python3.15
 
 repos:
 - repo: https://github.com/pre-commit-ci/pre-commit-ci-config
@@ -46,7 +46,8 @@ repos:
       # XLIFF files can be moved here from exclude when pre-commit/identify#558 is released.
       exclude_types: ["pofile", "ttf"]
       # Same applies for XLIFF, NVDA dictionary (.dic) files and Spline Font Database (.SFD) files, but these aren't recognised by the Identify library.
-      exclude: "\\.(dic|sfd|xliff)$"
+      # The generated ty baseline is excluded as well.
+      exclude: "(\\.(dic|sfd|xliff)|^ty-baseline\\.json)$"
     # Checks python syntax
     - id: check-ast
     # Checks for filenames that will conflict on case insensitive filesystems (the majority of Windows filesystems, most of the time)
@@ -114,7 +115,7 @@ repos:
 
 - repo: https://github.com/astral-sh/ruff-pre-commit
   # Matches Ruff version in pyproject.
-  rev: v0.16.3
+  rev: v0.17.7
   hooks:
     - id: ruff
       name: lint with ruff
@@ -125,18 +126,18 @@ repos:
       groups: [autofix]
 
 - repo: https://github.com/astral-sh/uv-pre-commit
-  rev: 0.13.5
+  rev: 0.13.15
   hooks:
     - id: uv-lock
       name: Verify uv lock file
       groups: [autofix]
       # Override python interpreter from .python-versions as that is too strict for pre-commit.ci
-      args: ["-p3.13"]
+      args: ["-p3.15"]
     - id: uv-lock
       name: Verify uv lock file (synthDriverHost32)
       groups: [autofix]
       files: ^runtime-builders/synthDriverHost32/
-      args: ["--project", "runtime-builders/synthDriverHost32", "-p3.13"]
+      args: ["--project", "runtime-builders/synthDriverHost32", "-p3.15"]
 
 - repo: https://github.com/DavidAnson/markdownlint-cli2
   rev: v0.23.2
@@ -146,20 +147,16 @@ repos:
     groups: [autofix]
     args: ["--fix"]
 
-- repo: https://github.com/astral-sh/ty-pre-commit
-  # Matches ty version in pyproject.
-  rev: v0.0.73
+- repo: local
   hooks:
     - id: ty
       name: type check with ty
-      # The upstream hook sets always_run, making every commit
-      # (even ones without python changes) pay for a full ty check.
-      always_run: false
+      # The baseline update only runs after a clean check, so it can only remove entries.
+      entry: cmd.exe /c "uv run ty check --fix && uv run ty check --update-baseline"
+      language: system
+      pass_filenames: false
       types: [python]
       exclude: "(sconscript|sconstruct)$"
-
-- repo: local
-  hooks:
     - id: checkPo
       name: Check po files
       entry: miscDeps/tools/l10nUtil.exe checkPo
@@ -191,9 +188,3 @@ repos:
       entry: ./runlicensecheck.bat
       language: script
       pass_filenames: false
-    - id: pyright
-      name: type check with pyright
-      entry: uv run pyright
-      language: system
-      types: [python]
-      exclude: "(sconscript|sconstruct)$"

@@ -1,7 +1,7 @@
 # A part of NonVisual Desktop Access (NVDA)
 # Copyright (C) 2006-2026 NV Access Limited, Aleksey Sadovoy, Christopher Toth, Joseph Lee, Peter Vágner,
 # Derek Riemer, Babbage B.V., Zahari Yurukov, Łukasz Golonka, Cyrille Bougot, Julien Cochuyt, Wang Chong,
-# Leonard de Ruijter
+# Leonard de Ruijter, Andrew Johnson
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
@@ -12,7 +12,6 @@ from typing import (
 	TYPE_CHECKING,
 	Any,
 	Literal,
-	Optional,
 )
 import comtypes
 import sys
@@ -156,17 +155,31 @@ def doStartupDialogs():
 	if config.conf.baseConfigError:
 		import wx
 
-		gui.messageBox(
-			_(
+		message: str | None = None
+		if NVDAState.shouldWriteToDisk():
+			message = _(
 				# Translators: A message informing the user that there are errors in the configuration file.
 				"Your configuration file contains errors. "
 				"Your configuration has been reset to factory defaults.\n"
 				"More details about the errors can be found in the log file.",
-			),
-			# Translators: The title of the dialog to tell users that there are errors in the configuration file.
-			_("Configuration File Error"),
-			wx.OK | wx.ICON_EXCLAMATION,
-		)
+			)
+		elif globalVars.appArgs.launcher:
+			message = _(
+				# Translators: A message informing the user that their configuration file could not be loaded,
+				# for example when running an NVDA installer which is older than the installed copy of NVDA.
+				# This copy of NVDA uses factory defaults, but the configuration file on disk is not changed.
+				"Your configuration file could not be loaded, "
+				"possibly because it was saved by a newer version of NVDA. "
+				"This copy of NVDA is using factory defaults.\n"
+				"More details about the errors can be found in the log file.",
+			)
+		if message is not None:
+			gui.messageBox(
+				message,
+				# Translators: The title of the dialog to tell users that there are errors in the configuration file.
+				_("Configuration File Error"),
+				wx.OK | wx.ICON_EXCLAMATION,
+			)
 	if config.conf["general"]["showWelcomeDialogAtStartup"]:
 		from gui.startupDialogs import WelcomeDialog
 
@@ -430,7 +443,7 @@ def _setInitialFocus():
 		log.exception("Error retrieving initial focus")
 
 
-def getWxLangOrNone() -> Optional["wx.LanguageInfo"]:
+def getWxLangOrNone() -> wx.LanguageInfo | None:
 	import wx
 
 	lang = languageHandler.getLanguage()
@@ -620,7 +633,7 @@ def _doLoseFocus():
 			log.exception("Lose focus error")
 
 
-def _setUpWxApp() -> "wx.App":
+def _setUpWxApp() -> wx.App:
 	import wx  # noqa: I001
 
 	import config
@@ -674,6 +687,16 @@ def _setUpWxApp() -> "wx.App":
 	app.Bind(wx.EVT_END_SESSION, onEndSession)
 
 	return app
+
+
+def _getInitialBrailleMessage() -> str:
+	import screenCurtain
+
+	if screenCurtain.screenCurtain is not None and screenCurtain.screenCurtain.enabled:
+		# Translators: This is shown on a braille display (if one is connected) when NVDA starts with the screen curtain enabled.
+		return _("NVDA started with screen curtain enabled")
+	# Translators: This is shown on a braille display (if one is connected) when NVDA starts.
+	return _("NVDA started")
 
 
 def main():
@@ -954,14 +977,8 @@ def main():
 			warnForNonEmptyDirectory=warnForNonEmptyDirectory,
 		)
 	elif not globalVars.appArgs.minimal:
-		if screenCurtain.screenCurtain.enabled:
-			# Translators: This is shown on a braille display (if one is connected) when NVDA starts with the screen curtain enabled.
-			initialMessage = _("NVDA started with screen curtain enabled")
-		else:
-			# Translators: This is shown on a braille display (if one is connected) when NVDA starts.
-			initialMessage = _("NVDA started")
 		try:
-			braille.handler.message(initialMessage)
+			braille.handler.message(_getInitialBrailleMessage())
 		except:  # noqa: E722
 			log.error("", exc_info=True)  # noqa: G201
 		if globalVars.appArgs.launcher:

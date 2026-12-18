@@ -3,7 +3,7 @@
 # See the file COPYING for more details.
 # Copyright (C) 2018-2021 NV Access Limited, Leonard de Ruijter
 
-from comtypes import COMError  # noqa: I001
+from comtypes import COMError  # noqa: I001  # pyright: ignore[reportPrivateImportUsage]
 import winVersion
 import UIAHandler
 import UIAHandler.constants
@@ -28,6 +28,7 @@ import ui
 from logHandler import log
 from . import UIA
 import re
+from collections.abc import Generator
 
 
 class ExcelCustomProperties:
@@ -396,7 +397,7 @@ class ExcelCell(ExcelObject):
 		for more details about the approach used.
 		"""
 
-		def modGenerator(x: int) -> tuple[int, int]:
+		def modGenerator(x: int) -> Generator[int]:
 			"""Generate digits from L{x} in base alphabet, least significants
 			bits first.
 

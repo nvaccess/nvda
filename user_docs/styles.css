@@ -4,7 +4,9 @@ body {
   font-family: "Helvetica", "Arial", sans-serif;
   line-height: 1.5;
   padding: 4em 1em;
+  background-color: #fff;
   color: #333;
+  color-scheme: light;
 }
 
 :lang(ar) body *, :lang(fa) body * {
@@ -89,4 +91,40 @@ dl > dd {
 
 thead:has(tr > th.hideHeaderRow) {
   display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background-color: #1c1b1f;
+    color: #e8e6ea;
+    color-scheme: dark;
+  }
+
+  h1 {
+    color: #fff;
+    background-color: #472F5F; /* NVDA purple */
+  }
+
+  h2, h3, h4, a, th {
+    color: #d7b4ef;
+  }
+
+  strong {
+    color: #fff;
+  }
+
+  table, td, th {
+    border-color: #6e6874;
+  }
+
+  code,
+  pre {
+    background: #2a2730;
+    border-bottom-color: #3f3a46;
+    color: #f3e9f8;
+  }
+
+  pre {
+    border-left-color: #9a78b8;
+  }
 }
