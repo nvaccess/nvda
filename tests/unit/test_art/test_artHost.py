@@ -13,8 +13,8 @@ import subprocess
 import sys
 import threading
 import unittest
-from typing import IO, TYPE_CHECKING, cast, override
 import weakref
+from typing import IO, TYPE_CHECKING, cast, override
 from unittest.mock import MagicMock, patch
 
 import globalVars
@@ -113,19 +113,19 @@ class TestRootServices(unittest.TestCase):
 class TestHostRootShutdown(unittest.TestCase):
 	"""Host shutdown finalizes services before releasing the control connection."""
 
-	def setUp(self):
+	def setUp(self) -> None:
 		self.service = HostRootService()
 		self.conn = MagicMock(spec_set=("closed", "close"))
 		self.conn.closed = False
 		self.service.on_connect(self.conn)
 		self.addCleanup(self.service.terminate)
 
-	def assertFinalizedBeforeClose(self):
+	def assertFinalizedBeforeClose(self) -> None:
 		self.assertTrue(self.service.terminated)
 		self.assertTrue(self.child.terminated, "Connection closed before dependent service finalization")
 		self.assertIsNone(self.service._conn)
 
-	def test_shutdownFinalizesDependentServiceBeforeClosingConnection(self):
+	def test_shutdownFinalizesDependentServiceBeforeClosingConnection(self) -> None:
 		"""The shutdown entry point runs the service cascade before closing its connection."""
 		self.child = Service()
 		# Register the child as an exposed service would, retaining a strong reference for the test.
@@ -136,7 +136,7 @@ class TestHostRootShutdown(unittest.TestCase):
 		self.assertTrue(self.child.terminated)
 		self.assertIsNone(self.service._conn)
 
-	def test_shutdownClosesConnectionWhenTerminationRaises(self):
+	def test_shutdownClosesConnectionWhenTerminationRaises(self) -> None:
 		"""A termination exception is propagated after connection cleanup is attempted."""
 		error = OSError("service termination failed")
 		with (
@@ -149,7 +149,7 @@ class TestHostRootShutdown(unittest.TestCase):
 		self.conn.close.assert_called_once_with()
 		self.assertIsNone(self.service._conn)
 
-	def test_shutdownSkipsClosingAnAlreadyClosedConnection(self):
+	def test_shutdownSkipsClosingAnAlreadyClosedConnection(self) -> None:
 		"""An already-closed connection does not prevent service termination."""
 		self.conn.closed = True
 		self.service.shutdown()
