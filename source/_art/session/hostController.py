@@ -22,7 +22,6 @@ import os
 import subprocess
 import sys
 import threading
-from collections.abc import Sequence
 from ctypes import WinError, byref
 from ctypes.wintypes import HANDLE
 from typing import IO, TYPE_CHECKING, Final, Protocol
@@ -44,6 +43,8 @@ from .._winHandles import duplicateHandleForSelf, duplicateHandleIntoProcess
 from ..transport import PipeStream
 
 if TYPE_CHECKING:
+	from collections.abc import Sequence
+
 	from rpyc.core.stream import Stream
 
 #: The module run to boot a host process.
@@ -69,7 +70,8 @@ def interpreterCommand(*arguments: str) -> list[str]:
 	:param arguments: Arguments to the interpreter.
 	:returns: The command line.
 	"""
-	return [sys._base_executable, *arguments]
+	# sys._base_executable is internal, but seems to be widely used and the only (good) way of getting what we want.
+	return [sys._base_executable, *arguments]  # ty: ignore[missing-attribute]
 
 
 def _interpreterEnvironment() -> dict[str, str] | None:
