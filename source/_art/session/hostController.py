@@ -23,12 +23,14 @@ import sys
 import threading
 from ctypes import WinError, byref
 from ctypes.wintypes import HANDLE
-from typing import IO, Final, Protocol
+from typing import IO, TYPE_CHECKING, Final, Protocol
 
 import globalVars
 import NVDAState
 from logHandler import log
-from rpyc.core.stream import Stream
+
+if TYPE_CHECKING:
+	from rpyc.core.stream import Stream
 from winBindings.kernel32 import (
 	DUPLICATE,
 	GENERIC,

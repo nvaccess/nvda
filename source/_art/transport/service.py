@@ -7,11 +7,15 @@
 
 import functools
 import weakref
-from collections.abc import Callable
 from typing import TYPE_CHECKING
 
+if TYPE_CHECKING:
+	from collections.abc import Callable
+
 import rpyc
-from rpyc.core.stream import Stream
+
+if TYPE_CHECKING:
+	from rpyc.core.stream import Stream
 
 from .._log import log
 

@@ -6,8 +6,10 @@
 """Pipe streams shared by both sides of the ART boundary."""
 
 import threading
-from contextlib import AbstractContextManager
-from typing import override
+from typing import TYPE_CHECKING, override
+
+if TYPE_CHECKING:
+	from contextlib import AbstractContextManager
 
 from rpyc.core.stream import Win32PipeStream
 

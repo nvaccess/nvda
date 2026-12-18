@@ -19,9 +19,10 @@ import logging
 import os
 import sys
 import traceback
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
-from rpyc.core.stream import Stream
+if TYPE_CHECKING:
+	from rpyc.core.stream import Stream
 from winBindings.kernel32 import CloseHandle
 
 from .. import _HOST_MARKER_ENV

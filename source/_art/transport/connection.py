@@ -9,10 +9,12 @@ rpyc connection wrapper used by the Add-on Runtime transport.
 
 import threading
 import weakref
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 import rpyc
-from rpyc.core.stream import Stream
+
+if TYPE_CHECKING:
+	from rpyc.core.stream import Stream
 
 from .._log import log
 from .config import PROTOCOL_CONFIG
