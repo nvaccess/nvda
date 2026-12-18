@@ -375,8 +375,8 @@ class UpdateChecker(garbageHandler.TrackedObject):
 
 	def _bg(self):
 		assert state is not None
-		lastCheckDate = datetime.fromtimestamp(state["lastCheck"])  # noqa: DTZ006
-		nowDate = datetime.now()  # noqa: DTZ005
+		lastCheckDate = datetime.fromtimestamp(state["lastCheck"])
+		nowDate = datetime.now()
 		if (lastCheckDate.year, lastCheckDate.month) != (nowDate.year, nowDate.month):
 			# reset unique ID once a month
 			state["id"] = uuid4().hex
