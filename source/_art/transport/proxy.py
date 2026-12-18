@@ -30,7 +30,7 @@ class Proxy[Service_t: Service]:
 	The proxy owns any connections on which it depends and closes them when it is destroyed.
 	"""
 
-	def __init__(self, remoteService: Service_t, *args, **kwargs) -> None:
+	def __init__(self, remoteService: Service_t, *args: object, **kwargs: object) -> None:
 		super().__init__(*args, **kwargs)
 		self._remoteService = remoteService
 		self._heldConnections: list[Connection] = []
@@ -61,7 +61,7 @@ class Proxy[Service_t: Service]:
 		self._holdConnection(conn)
 		return conn.remoteService
 
-	def __del__(self):
+	def __del__(self) -> None:
 		for conn in self._heldConnections:
 			if not conn.closed:
 				try:

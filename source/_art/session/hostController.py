@@ -256,7 +256,10 @@ class SubprocessHostController:
 			# so the host would never see end-of-file when core goes away.
 			CloseHandle(hostReadLocal)
 			CloseHandle(hostWriteLocal)
-			# For type checking; part of the contract of DuplicateHandle
+			# For type checking; part of the contract of CreatePipe.
+			assert coreRead.value is not None
+			assert coreWrite.value is not None
+			# For type checking; part of the contract of DuplicateHandle.
 			assert hostRead.value is not None
 			assert hostWrite.value is not None
 			return (

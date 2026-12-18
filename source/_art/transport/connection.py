@@ -139,5 +139,5 @@ class Connection[LocalService_t: Service | None, RemoteService_t: Service]:
 			if not conn.closed:
 				log.debugWarning(f"Error closing connection {name!r}", exc_info=True)
 
-	def __del__(self):
+	def __del__(self) -> None:
 		self.close()

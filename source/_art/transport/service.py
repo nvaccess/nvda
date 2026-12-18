@@ -111,6 +111,6 @@ class Service(rpyc.Service):
 					log.debugWarning("Error terminating dependant service", exc_info=True)
 		self._dependantServices.clear()
 
-	def __del__(self):
+	def __del__(self) -> None:
 		if not self._terminated:
 			self.terminate()

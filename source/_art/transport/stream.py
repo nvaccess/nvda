@@ -7,7 +7,7 @@
 
 import threading
 from contextlib import AbstractContextManager
-from typing import Any, override
+from typing import override
 
 from rpyc.core.stream import Win32PipeStream
 
@@ -27,7 +27,7 @@ class PipeStream(Win32PipeStream):
 
 	__slots__ = ("_closeLock",)
 
-	def __init__(self, incoming: Any, outgoing: Any) -> None:
+	def __init__(self, incoming: int, outgoing: int) -> None:
 		self._closeLock: AbstractContextManager[object, None] = threading.Lock()
 		super().__init__(incoming, outgoing)
 
