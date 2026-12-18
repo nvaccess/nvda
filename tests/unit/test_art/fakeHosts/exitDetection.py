@@ -27,11 +27,22 @@ import os
 import sys
 import time
 from typing import TYPE_CHECKING
+from unittest.mock import patch
 
 from _art.host import entrypoint
 
 if TYPE_CHECKING:
+	from collections.abc import Callable
+
 	from rpyc.core.stream import Stream
+
+
+def _matchesSignature[**P, R](original: Callable[P, R]) -> Callable[[Callable[P, R]], Callable[P, R]]:
+	def check(replacement: Callable[P, R]) -> Callable[P, R]:
+		return replacement
+
+	return check
+
 
 #: How long a lingering host stays up, in seconds; far longer than any test should take to kill it.
 _LINGER_SECONDS: float = 600.0
@@ -45,7 +56,7 @@ def _exitBeforeServe(stream: Stream, status: str) -> None:
 	from _art.host.rootService import HostRootService
 	from _art.transport import Connection
 
-	conn = Connection(stream, HostRootService, name=entrypoint.CONTROL_CONNECTION_NAME)
+	conn = Connection(stream, HostRootService(), name=entrypoint.CONTROL_CONNECTION_NAME)
 	entrypoint._signalReadiness(conn)
 	os._exit(int(status))
 
@@ -108,6 +119,11 @@ _BEHAVIOURS = {
 }
 
 
+@_matchesSignature(entrypoint.run)
+def run(stream: Stream) -> None:
+	return _BEHAVIOURS[sys.argv[1]](stream, *sys.argv[2:])
+
+
 if __name__ == "__main__":
-	entrypoint.run = lambda stream: _BEHAVIOURS[sys.argv[1]](stream, *sys.argv[2:])
-	sys.exit(entrypoint.main())
+	with patch.object(entrypoint, "run", new=run):
+		sys.exit(entrypoint.main())
