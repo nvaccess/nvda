@@ -35,12 +35,12 @@ _DEBUGWARNING_LEVEL: Final[int] = 15
 if os.environ.get(_HOST_MARKER_ENV):
 	# The isolated host: log to our own stdlib logger, never NVDA's.
 	import logging
-	from typing import TYPE_CHECKING, TypedDict
+	from typing import TYPE_CHECKING, TypedDict, Unpack
 
 	if TYPE_CHECKING:
 		from collections.abc import Mapping
 		from types import TracebackType
-		from typing import Unpack
+
 	logging.addLevelName(_DEBUGWARNING_LEVEL, "DEBUGWARNING")
 
 	class _KwargsT(TypedDict, total=False, extra_items=object):

@@ -28,9 +28,6 @@ from typing import IO, TYPE_CHECKING, Final, Protocol
 import globalVars
 import NVDAState
 from logHandler import log
-
-if TYPE_CHECKING:
-	from rpyc.core.stream import Stream
 from winBindings.kernel32 import (
 	DUPLICATE,
 	GENERIC,
@@ -43,6 +40,9 @@ from winBindings.kernel32 import (
 
 from .._winHandles import duplicateHandleForSelf, duplicateHandleIntoProcess
 from ..transport import PipeStream
+
+if TYPE_CHECKING:
+	from rpyc.core.stream import Stream
 
 #: The module run to boot a host process.
 _HOST_ENTRYPOINT_MODULE: Final[str] = "_art.host.entrypoint"

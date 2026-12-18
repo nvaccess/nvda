@@ -7,12 +7,11 @@
 
 from typing import TYPE_CHECKING, Final
 
-if TYPE_CHECKING:
-	from rpyc.core.stream import Stream
-
 from .._log import log
 
 if TYPE_CHECKING:
+	from rpyc.core.stream import Stream
+
 	from .connection import Connection
 	from .service import Service
 

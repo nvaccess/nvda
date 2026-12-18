@@ -21,12 +21,13 @@ import sys
 import traceback
 from typing import TYPE_CHECKING, Final
 
-if TYPE_CHECKING:
-	from rpyc.core.stream import Stream
 from winBindings.kernel32 import CloseHandle
 
 from .. import _HOST_MARKER_ENV
 from .._winHandles import claimHandleFromDescriptor
+
+if TYPE_CHECKING:
+	from rpyc.core.stream import Stream
 
 #: Name of the host's end of the control connection, used in logging.
 CONTROL_CONNECTION_NAME: Final[str] = "ART host control"

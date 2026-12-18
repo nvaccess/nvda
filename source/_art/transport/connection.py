@@ -13,12 +13,12 @@ from typing import TYPE_CHECKING, Final
 
 import rpyc
 
-if TYPE_CHECKING:
-	from rpyc.core.stream import Stream
-
 from .._log import log
 from .config import PROTOCOL_CONFIG
 from .service import Service
+
+if TYPE_CHECKING:
+	from rpyc.core.stream import Stream
 
 _DEFAULT_CONNECTION_NAME: Final[str] = "connection"
 

@@ -8,11 +8,11 @@
 import unittest
 from typing import TYPE_CHECKING, override
 
-if TYPE_CHECKING:
-	from collections.abc import Callable
-
 import rpyc
 from _art.transport import Connection, PipeStream, Service
+
+if TYPE_CHECKING:
+	from collections.abc import Callable
 
 
 @rpyc.service

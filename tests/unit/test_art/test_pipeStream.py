@@ -11,16 +11,15 @@ from contextlib import ExitStack, contextmanager
 from typing import TYPE_CHECKING
 from unittest.mock import Mock, call, patch
 
-if TYPE_CHECKING:
-	from collections.abc import Callable, Generator
-
-	from pywintypes import HANDLEType
-
-	type _Handle = int | HANDLEType
-
 import win32file
 import win32pipe
 from _art.transport.stream import PipeStream
+
+if TYPE_CHECKING:
+	from collections.abc import Callable, Generator
+
+	from _art.transport.stream import _Handle
+
 
 _TIMEOUT = 3.0
 

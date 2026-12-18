@@ -9,17 +9,15 @@ import functools
 import weakref
 from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-	from collections.abc import Callable
-
 import rpyc
-
-if TYPE_CHECKING:
-	from rpyc.core.stream import Stream
 
 from .._log import log
 
 if TYPE_CHECKING:
+	from collections.abc import Callable
+
+	from rpyc.core.stream import Stream
+
 	from .connection import Connection
 
 
