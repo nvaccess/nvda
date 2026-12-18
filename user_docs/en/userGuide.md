@@ -2936,6 +2936,21 @@ Setting the value too high may cause the battery of the sound output device to d
 
 You can set the time to zero in order to disable this feature.
 
+##### Volume of the white noise to keep audio device awake {#WhiteNoiseVolume}
+
+This edit box sets the volume of white noise that NVDA plays to keep the audio device awake after speech.
+This setting is only available when [time to keep audio device awake after speech](#AudioAwakeTime) is set to a value greater than 0.
+
+Some devices ignore audio below a certain volume, so they sleep even though NVDA is playing silence.
+Playing a small amount of white noise instead of silence may keep these devices awake.
+
+The value ranges from 0 to 100.
+The default is 0, which disables the white noise.
+
+If the end of speech is still cut off, your audio driver or its audio enhancements may be the cause.
+For example, on some laptops with Realtek audio drivers, disabling Windows audio enhancements for the output device in the Windows Sound settings has fixed the problem.
+Updating your audio driver may also help.
+
 #### Privacy and Security {#PrivacyAndSecuritySettings}
 
 This category allows you to adjust settings that affect your privacy and security while using NVDA.
