@@ -2920,7 +2920,7 @@ You can set the time to zero in order to disable this feature.
 This edit box sets the volume of white noise that NVDA plays to keep the audio device awake after speech.
 This setting is only available when [time to keep audio device awake after speech](#AudioAwakeTime) is set to a value greater than 0.
 
-Some devices ignore audio below a certain volume, so sleep even though NVDA is playing silence.
+Some devices ignore audio below a certain volume, so they sleep even though NVDA is playing silence.
 Playing a small amount of white noise instead of silence may keep these devices awake.
 
 The value ranges from 0 to 100.
