@@ -6,14 +6,16 @@
 """The root service core exposes to the host over the control connection."""
 
 import threading
-from collections.abc import Callable
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import rpyc
 from logHandler import log
 
 from ..exceptions import PermissionNotGrantedError
 from ..transport import Service
+
+if TYPE_CHECKING:
+	from collections.abc import Callable
 
 
 @rpyc.service
