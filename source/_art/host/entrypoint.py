@@ -20,8 +20,10 @@ import os
 import sys
 import traceback
 from typing import TYPE_CHECKING, Final
+
 import rpyc
 from winBindings.kernel32 import CloseHandle
+
 from .. import _HOST_MARKER_ENV
 from .._winHandles import claimHandleFromDescriptor
 
