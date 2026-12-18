@@ -8,12 +8,13 @@
 import contextlib
 import threading
 from typing import TYPE_CHECKING
-from collections.abc import Callable
 
 from _art.host import entrypoint
 from _art.transport.stream import PipeStream
 
 if TYPE_CHECKING:
+	from collections.abc import Callable
+
 	from rpyc.core.stream import Stream
 
 
@@ -106,7 +107,8 @@ class ThreadHostController:
 			return
 		with contextlib.suppress(Exception):
 			self._hostStream.close()
-		self._thread.join()
+		if self._thread is not None:
+			self._thread.join()
 
 	def createPipePair(self) -> tuple[Stream, Stream]:
 		"""Manufacture a pipe pair for a dependent connection.
