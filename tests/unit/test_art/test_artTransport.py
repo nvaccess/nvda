@@ -6,7 +6,10 @@
 """Unit tests for the ``_art.transport`` package (the rpyc-over-pipes transport core)."""
 
 import unittest
-from typing import override
+from typing import TYPE_CHECKING, override
+
+if TYPE_CHECKING:
+	from collections.abc import Callable
 
 import rpyc
 from _art.transport import Connection, PipeStream, Service
@@ -21,22 +24,22 @@ class _ChildService(Service):
 
 @rpyc.service
 class _EchoService(Service):
-	def __init__(self):
+	def __init__(self) -> None:
 		super().__init__()
 		self.children: list[_ChildService] = []
 		self.notExposedValue = "secret"
 
 	@Service.exposed
-	def echo(self, value):
+	def echo[T](self, value: T) -> T:
 		return value
 
 	@Service.exposed
-	def applyCallback(self, callback, value):
+	def applyCallback[V, R](self, callback: Callable[[V], R], value: V) -> R:
 		# The callback lives in the peer; invoking it round-trips back over the connection.
 		return callback(value)
 
 	@Service.exposed
-	def makeChild(self):
+	def makeChild(self) -> _ChildService:
 		child = _ChildService()
 		self.children.append(child)
 		return child
@@ -49,7 +52,7 @@ class TestArtTransport(unittest.TestCase):
 	"""Exercise the transport over an in-process duplex pipe pair."""
 
 	@override
-	def setUp(self):
+	def setUp(self) -> None:
 		serverStream, clientStream = PipeStream.create_pair()
 		self.serverService = _EchoService()
 		self.serverConn = Connection(serverStream, self.serverService, name="test server")
@@ -59,35 +62,35 @@ class TestArtTransport(unittest.TestCase):
 		self.remote = self.clientConn.remoteService
 
 	@override
-	def tearDown(self):
+	def tearDown(self) -> None:
 		self.clientConn.close()
 		self.serverConn.close()
 
-	def test_roundTrip(self):
+	def test_roundTrip(self) -> None:
 		"""An exposed method called across the boundary returns its result."""
 		self.assertEqual(self.remote.echo("hello"), "hello")
 		self.assertEqual(self.remote.echo(42), 42)
 
-	def test_bidirectionalCallback(self):
+	def test_bidirectionalCallback(self) -> None:
 		"""A callable passed to the peer can be invoked back across the connection."""
 		result = self.remote.applyCallback(lambda x: x * 2, 21)
 		self.assertEqual(result, 42)
 
-	def test_nonExposedAttributesAreBlocked(self):
+	def test_nonExposedAttributesAreBlocked(self) -> None:
 		"""Only ``@Service.exposed`` members are reachable from the peer."""
 		with self.assertRaises(AttributeError):
 			self.remote.notExposedMethod()
 		with self.assertRaises(AttributeError):
 			_ = self.remote.notExposedValue
 
-	def test_terminatedServiceRefusesCalls(self):
+	def test_terminatedServiceRefusesCalls(self) -> None:
 		"""Calls on a terminated service raise (and the exception deserializes)."""
 		self.assertEqual(self.remote.echo("alive"), "alive")
 		self.serverService.terminate()
 		with self.assertRaises(RuntimeError):
 			self.remote.echo("dead")
 
-	def test_dependantServiceSharesLifetime(self):
+	def test_dependantServiceSharesLifetime(self) -> None:
 		"""A service returned over the boundary is terminated with its parent."""
 		childRef = self.remote.makeChild()
 		self.assertEqual(childRef.ping(), "pong")

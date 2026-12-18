@@ -21,7 +21,7 @@ Reports what it saw on standard error, and exits non-zero if the unwind was inco
 import msvcrt
 import os
 import sys
-from typing import Any, Final
+from typing import Final
 from unittest.mock import patch
 
 from _art import _HOST_MARKER_ENV
@@ -65,7 +65,7 @@ def _failNthClaim(fd: int) -> int:
 	return handle
 
 
-def _spyCloseHandle(handle: int) -> Any:
+def _spyCloseHandle(handle: int) -> int:
 	"""Stand in for ``CloseHandle``, recording what the unwind releases before releasing it."""
 	released.append(handle)
 	return _realCloseHandle(handle)

@@ -47,7 +47,7 @@ class TestRootServices(unittest.TestCase):
 	"""
 
 	@override
-	def setUp(self):
+	def setUp(self) -> None:
 		coreStream, hostStream = PipeStream.create_pair()
 		self.coreService = CoreRootService()
 		self.hostService = HostRootService()
@@ -57,19 +57,19 @@ class TestRootServices(unittest.TestCase):
 		self.hostConn.bgEventLoop(daemon=True)
 
 	@override
-	def tearDown(self):
+	def tearDown(self) -> None:
 		self.hostConn.close()
 		self.coreConn.close()
 
-	def test_corePingsHost(self):
+	def test_corePingsHost(self) -> None:
 		"""Core can confirm the host is serving."""
 		self.assertEqual(self.coreConn.remoteService.ping(), "pong")
 
-	def test_hostPingsCore(self):
+	def test_hostPingsCore(self) -> None:
 		"""The host can confirm core is serving, over the same connection."""
 		self.assertEqual(self.hostConn.remoteService.ping(), "pong")
 
-	def test_hostReachesCoreThroughItsRootService(self):
+	def test_hostReachesCoreThroughItsRootService(self) -> None:
 		"""Host-side code reaches core via ``HostRootService.coreRoot``.
 
 		This is the route every capability request will take, so it is worth proving that the
@@ -77,22 +77,22 @@ class TestRootServices(unittest.TestCase):
 		"""
 		self.assertEqual(self.hostService.coreRoot.ping(), "pong")
 
-	def test_coreRootIsNotExposedAcrossTheBoundary(self):
+	def test_coreRootIsNotExposedAcrossTheBoundary(self) -> None:
 		"""``coreRoot`` is for host-side code only; core must not reach it back over the wire."""
 		with self.assertRaises(AttributeError):
 			_ = self.coreConn.remoteService.coreRoot
 
-	def test_loadComponentIsNotImplementedYet(self):
+	def test_loadComponentIsNotImplementedYet(self) -> None:
 		"""Component loading refuses clearly until there is a manifest to drive it."""
 		with self.assertRaises(NotImplementedError):
 			self.coreConn.remoteService.loadComponent("someFeature")
 
-	def test_requestCapabilityIsDeniedByDefault(self):
+	def test_requestCapabilityIsDeniedByDefault(self) -> None:
 		"""Nothing is granted until there is a broker; denial is the safe default."""
 		with self.assertRaises(PermissionNotGrantedError):
 			self.hostConn.remoteService.requestCapability("audio")
 
-	def test_capabilityErrorsKeepTheirTypeAcrossTheBoundary(self):
+	def test_capabilityErrorsKeepTheirTypeAcrossTheBoundary(self) -> None:
 		"""An add-on can catch a denial by its base class, not just its exact type.
 
 		The failure taxonomy exists to be caught across the boundary, which only works while
@@ -131,7 +131,7 @@ class HostControllerConformanceMixin[T: HostController[object]](_TestCaseBase):
 		raise NotImplementedError
 
 	@override
-	def setUp(self):
+	def setUp(self) -> None:
 		self.controller: T = self.makeController()
 		self.addCleanup(self.controller.terminate)
 		self.conn: Connection[CoreRootService, HostRootService] | None = None
@@ -145,29 +145,29 @@ class HostControllerConformanceMixin[T: HostController[object]](_TestCaseBase):
 		self.conn.bgEventLoop(daemon=True)
 		return self.conn
 
-	def test_pingRoundTrip(self):
+	def test_pingRoundTrip(self) -> None:
 		"""A host started by this controller answers a ping."""
 		conn = self.startHost()
 		self.assertEqual(conn.remoteService.ping(), "pong")
 
-	def test_pollBeforeStartIsRefused(self):
+	def test_pollBeforeStartIsRefused(self) -> None:
 		"""Polling a host that was never started is an error, not a silent ``None``."""
 		with self.assertRaises(RuntimeError):
 			self.controller.poll()
 
-	def test_waitBeforeStartIsRefused(self):
+	def test_waitBeforeStartIsRefused(self) -> None:
 		"""Waiting on a host that was never started is an error, not a silent ``None``."""
 		with self.assertRaises(RuntimeError):
 			self.controller.wait(_PROCESS_TIMEOUT)
 
-	def test_pollIsNoneWhileTheHostRuns(self):
+	def test_pollIsNoneWhileTheHostRuns(self) -> None:
 		"""A running host has no exit status yet."""
 		conn = self.startHost()
 		# Ping first, so we know the host is genuinely up rather than merely not yet started.
 		self.assertEqual(conn.remoteService.ping(), "pong")
 		self.assertIsNone(self.controller.poll())
 
-	def test_terminateStopsTheHost(self):
+	def test_terminateStopsTheHost(self) -> None:
 		"""After ``terminate``, the host finishes and reports an exit status."""
 		conn = self.startHost()
 		self.assertEqual(conn.remoteService.ping(), "pong")
@@ -175,14 +175,14 @@ class HostControllerConformanceMixin[T: HostController[object]](_TestCaseBase):
 		self.assertIsNotNone(self.controller.wait(_PROCESS_TIMEOUT))
 		self.assertIsNotNone(self.controller.poll())
 
-	def test_terminateIsSafeOnAStoppedHost(self):
+	def test_terminateIsSafeOnAStoppedHost(self) -> None:
 		"""Terminating twice is not an error."""
 		self.startHost()
 		self.controller.terminate()
 		self.controller.wait(_PROCESS_TIMEOUT)
 		self.controller.terminate()
 
-	def test_startingTwiceIsRefused(self):
+	def test_startingTwiceIsRefused(self) -> None:
 		"""A controller drives one host, not a series of them."""
 		self.startHost()
 		with self.assertRaises(RuntimeError):
@@ -196,7 +196,7 @@ class TestThreadHostController(HostControllerConformanceMixin[ThreadHostControll
 	def makeController(self) -> ThreadHostController:
 		return ThreadHostController()
 
-	def test_createPipePairGivesTwoUsableEnds(self):
+	def test_createPipePairGivesTwoUsableEnds(self) -> None:
 		"""A dependent connection can be built over the pair, in this process."""
 		self.startHost()
 		coreEnd, hostEnd = self.controller.createPipePair()
@@ -219,18 +219,18 @@ class TestSubprocessHostController(
 	def makeController(self) -> SubprocessHostController:
 		return SubprocessHostController()
 
-	def test_hostRunsInADifferentProcess(self):
+	def test_hostRunsInADifferentProcess(self) -> None:
 		"""The ping is answered by another process, not this one."""
 		self.startHost()
 		assert self.controller._process is not None
 		self.assertNotEqual(self.controller._process.pid, os.getpid())
 
-	def test_createPipePairRequiresARunningHost(self):
+	def test_createPipePairRequiresARunningHost(self) -> None:
 		"""There is nothing to duplicate handles into before the host starts."""
 		with self.assertRaises(RuntimeError):
 			self.controller.createPipePair()
 
-	def test_createPipePairDuplicatesHandlesIntoTheHost(self):
+	def test_createPipePairDuplicatesHandlesIntoTheHost(self) -> None:
 		"""Core gets a stream, and the host gets two handle values valid in its own process.
 
 		The host does not consume these until dependent connections exist, so this checks only
@@ -246,7 +246,7 @@ class TestSubprocessHostController(
 		self.assertNotEqual(writeHandle, 0)
 		coreEnd.close()
 
-	def test_stderrIsForwardedToTheLog(self):
+	def test_stderrIsForwardedToTheLog(self) -> None:
 		"""Whatever the host writes to standard error is surfaced in NVDA's log.
 
 		Leaving the host's standard error unconnected is what makes an unhandled traceback vanish
@@ -259,14 +259,14 @@ class TestSubprocessHostController(
 		self.assertIn("ValueError: boom", logged)
 		self.assertIn("Traceback", logged)
 
-	def test_drainSurvivesUndecodableOutput(self):
+	def test_drainSurvivesUndecodableOutput(self) -> None:
 		"""A host writing non-UTF-8 bytes must not kill the drain thread."""
 		stderr = io.BytesIO(b"\xff\xfe not valid utf-8\n")
 		with patch("_art.session.hostController.log", new=MagicMock()) as mockLog:
 			SubprocessHostController._drainStderr(stderr)
 		self.assertTrue(mockLog.warning.called)
 
-	def test_drainClosesItsEndOfThePipe(self):
+	def test_drainClosesItsEndOfThePipe(self) -> None:
 		"""A finished drain must close core's read end.
 
 		An open but undrained pipe blocks the host's next write forever;
@@ -284,7 +284,7 @@ class TestSubprocessHostController(
 class TestHostStandardStreams(unittest.TestCase):
 	"""The entry point's defence of the control connection, and its diagnostic channel."""
 
-	def test_strayStdoutDoesNotCorruptTheControlStream(self):
+	def test_strayStdoutDoesNotCorruptTheControlStream(self) -> None:
 		"""Output written to standard output after boot must not reach the wire.
 
 		The control connection is carried on the host's standard output, so a stray ``print`` is
@@ -322,7 +322,7 @@ class TestControlStreamHandleOwnership(unittest.TestCase):
 	than failing, so these tests assert on ownership rather than on an error.
 	"""
 
-	def test_claimingADescriptorLeavesOneOwner(self):
+	def test_claimingADescriptorLeavesOneOwner(self) -> None:
 		"""The descriptor is released, and its handle survives for the caller to use."""
 		readFd, writeFd = os.pipe()
 		self.addCleanup(os.close, writeFd)
@@ -337,7 +337,7 @@ class TestControlStreamHandleOwnership(unittest.TestCase):
 		self.addCleanup(os.close, claimed)
 		self.assertEqual(os.read(claimed, len(message)), message)
 
-	def test_bootReleasesTheDescriptorsItDuplicates(self):
+	def test_bootReleasesTheDescriptorsItDuplicates(self) -> None:
 		"""``_claimControlStream`` gives its descriptors to the stream and keeps none back.
 
 		Reading a handle out of a descriptor does not transfer ownership.
@@ -363,7 +363,7 @@ class TestControlStreamHandleOwnership(unittest.TestCase):
 			f"Host boot kept a claim on its control descriptors: {stderr.decode(errors='replace')}",
 		)
 
-	def assertFailedBootStrandsNothing(self, failingClaim: int):
+	def assertFailedBootStrandsNothing(self, failingClaim: int) -> None:
 		"""Fail the ``failingClaim``-th descriptor claim during boot, and assert the unwind is complete.
 
 		Runs in a child process for the same reason as
@@ -387,14 +387,14 @@ class TestControlStreamHandleOwnership(unittest.TestCase):
 			f"Failed host boot did not unwind cleanly: {stderr.decode(errors='replace')}",
 		)
 
-	def test_failingTheFirstClaimClosesBothDescriptors(self):
+	def test_failingTheFirstClaimClosesBothDescriptors(self) -> None:
 		"""A boot that fails before claiming anything still owns both descriptors, and closes both.
 
 		Nothing has become a handle yet, so this is the case that says the descriptor half of the unwind runs.
 		"""
 		self.assertFailedBootStrandsNothing(1)
 
-	def test_failingTheSecondClaimReleasesTheDescriptorAndTheHandle(self):
+	def test_failingTheSecondClaimReleasesTheDescriptorAndTheHandle(self) -> None:
 		"""A boot that fails after one claim owns a descriptor and a handle, and releases both.
 
 		This is the only point where the boot path holds a descriptor and a handle,
@@ -413,7 +413,7 @@ class TestExceptionTaxonomyAcrossProcess(unittest.TestCase):
 	The check runs in a child process that deliberately avoids importing the taxonomy before the boundary call.
 	"""
 
-	def test_deniedCapabilityArrivesAsItsRealClass(self):
+	def test_deniedCapabilityArrivesAsItsRealClass(self) -> None:
 		"""A denial raised by core is catchable by its taxonomy classes in a fresh host."""
 		process = subprocess.Popen(
 			[sys.executable, getProbePath("exceptionTaxonomy.py")],
@@ -423,7 +423,7 @@ class TestExceptionTaxonomyAcrossProcess(unittest.TestCase):
 			cwd=globalVars.appDir,
 			creationflags=subprocess.CREATE_NO_WINDOW,
 		)
-		self.addCleanup(cast(IO[bytes], process.stderr).close)
+		self.addCleanup(cast("IO[bytes]", process.stderr).close)
 		self.addCleanup(process.kill)
 		conn = Connection(
 			claimProcessControlStream(process),
@@ -439,7 +439,7 @@ class TestExceptionTaxonomyAcrossProcess(unittest.TestCase):
 			raise
 		# The probe writes a short diagnostic and never fills the pipe, so reading after it exits
 		# cannot deadlock.
-		diagnostic = cast(IO[bytes], process.stderr).read().decode(errors="replace")
+		diagnostic = cast("IO[bytes]", process.stderr).read().decode(errors="replace")
 		self.assertEqual(
 			process.returncode,
 			0,
@@ -456,7 +456,7 @@ class TestHostLoggingIsolation(unittest.TestCase):
 	so it can only be observed in a process that boots as the host does.
 	"""
 
-	def test_hostDoesNotImportLogHandler(self):
+	def test_hostDoesNotImportLogHandler(self) -> None:
 		"""A host process reaches the transport without ``logHandler`` becoming resident."""
 		process = subprocess.run(
 			[sys.executable, getProbePath("logIsolation.py")],
@@ -477,7 +477,7 @@ class TestHostLoggingIsolation(unittest.TestCase):
 class TestHostRootServiceDisconnect(unittest.TestCase):
 	"""The host root service cleans up when core drops the control connection."""
 
-	def test_onDisconnectClearsConnectionAndTerminates(self):
+	def test_onDisconnectClearsConnectionAndTerminates(self) -> None:
 		"""After ``on_disconnect``, ``coreRoot`` is unavailable again and the service is terminated."""
 		service = HostRootService()
 		conn = MagicMock()
@@ -495,7 +495,7 @@ class TestHostRootServiceDisconnect(unittest.TestCase):
 class TestThreadHostControllerFailureReporting(unittest.TestCase):
 	"""The thread-backed controller must not report a crashed host thread as a clean exit."""
 
-	def test_finishedThreadWithoutAStatusIsAFailure(self):
+	def test_finishedThreadWithoutAStatusIsAFailure(self) -> None:
 		"""A finished host thread that recorded no status died abnormally; poll reports failure, not 0."""
 		controller = ThreadHostController()
 		finished = threading.Thread(target=lambda: None)

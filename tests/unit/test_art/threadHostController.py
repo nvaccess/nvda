@@ -7,10 +7,13 @@
 
 import contextlib
 import threading
+from typing import TYPE_CHECKING
 
 from _art.host import entrypoint
 from _art.transport.stream import PipeStream
-from rpyc.core.stream import Stream
+
+if TYPE_CHECKING:
+	from rpyc.core.stream import Stream
 
 
 class ThreadHostController:
