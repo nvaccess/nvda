@@ -35,7 +35,7 @@ from comInterfaces.UIAutomationClient import *
 from comtypes import (
 	CLSCTX_INPROC_SERVER,
 	CoCreateInstance,
-	COMError,  # pyright: ignore[reportPrivateImportUsage]
+	COMError,
 	COMObject,
 	IUnknown,
 	byref,
