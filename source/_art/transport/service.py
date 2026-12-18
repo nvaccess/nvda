@@ -7,15 +7,17 @@
 
 import functools
 import weakref
-from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 import rpyc
-from rpyc.core.stream import Stream
 
 from .._log import log
 
 if TYPE_CHECKING:
+	from collections.abc import Callable
+
+	from rpyc.core.stream import Stream
+
 	from .connection import Connection
 
 
@@ -34,11 +36,11 @@ class Service(rpyc.Service):
 
 	def __init__(self) -> None:
 		super().__init__()
-		self._dependentConnections: list[Connection] = []
+		self._dependentConnections: list[Connection[Service | None, Service]] = []
 		self._dependantServices: list[weakref.ref[Service]] = []
 
 	@classmethod
-	def exposed[R](cls, func: Callable[..., R]) -> Callable[..., R]:
+	def exposed[**P, R](cls, func: Callable[P, R]) -> Callable[P, R]:
 		"""Expose a method across the boundary.
 
 		Wraps :func:`rpyc.exposed`, additionally refusing calls on a terminated service
@@ -47,11 +49,11 @@ class Service(rpyc.Service):
 		exposedFunc = rpyc.exposed(func)
 
 		@functools.wraps(func)
-		def wrapper(*args, **kwargs):
+		def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
 			self = args[0] if args else None
-			assert isinstance(self, Service), f"{func.__qualname__} is not a Service method"
+			assert isinstance(self, Service), f"{wrapper.__qualname__} is not a Service method"
 			if self._terminated:
-				raise RuntimeError(f"Cannot call {func.__qualname__} on terminated service {self!r}")
+				raise RuntimeError(f"Cannot call {wrapper.__qualname__} on terminated service {self!r}")
 			result = exposedFunc(*args, **kwargs)
 			if isinstance(result, Service):
 				self._dependantServices.append(weakref.ref(result))
@@ -59,12 +61,12 @@ class Service(rpyc.Service):
 
 		return wrapper
 
-	def _addDependentConnection(
+	def _addDependentConnection[L: Service | None, R: Service](
 		self,
 		stream: Stream,
-		localService: Service | None = None,
+		localService: L,
 		name: str | None = None,
-	) -> Connection:
+	) -> Connection[L, R]:
 		"""Open a connection bound to this service's lifetime.
 
 		The connection is closed automatically when this service is terminated.
@@ -79,7 +81,7 @@ class Service(rpyc.Service):
 
 		if name is None:
 			name = f"dependent connection of {type(self).__name__}"
-		conn = Connection(stream, localService, name=name)
+		conn = Connection[L, R](stream, localService, name=name)
 		self._dependentConnections.append(conn)
 		conn.bgEventLoop(daemon=True)
 		return conn
@@ -111,6 +113,6 @@ class Service(rpyc.Service):
 					log.debugWarning("Error terminating dependant service", exc_info=True)
 		self._dependantServices.clear()
 
-	def __del__(self):
+	def __del__(self) -> None:
 		if not self._terminated:
 			self.terminate()

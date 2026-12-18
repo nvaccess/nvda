@@ -189,6 +189,11 @@ exclude = [
 	"./source/userConfig/addons/*",
 ]
 
+[tool.ty.analysis]
+# As pywin32 is a C extension, types-pywin32 needs to be installed for ty to recognise it.
+# However, its type stubs aren't very accurate, so just ignore import-not-found for pywin32 modules.
+allowed-unresolved-imports = ["win32file", "win32pipe"]
+
 [tool.ty.terminal]
 output-format = "concise"
 

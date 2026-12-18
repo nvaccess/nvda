@@ -5,12 +5,15 @@
 
 """The root service the host exposes to core over the control connection."""
 
-from typing import Literal
+from typing import TYPE_CHECKING, Literal, override
 
 import rpyc
 
 from .._log import log
 from ..transport import Service
+
+if TYPE_CHECKING:
+	from ..session.rootService import CoreRootService
 
 
 @rpyc.service
@@ -25,6 +28,7 @@ class HostRootService(Service):
 		super().__init__()
 		self._conn: rpyc.Connection | None = None
 
+	@override
 	def on_connect(self, conn: rpyc.Connection) -> None:
 		"""Record the connection so :attr:`coreRoot` can reach core.
 
@@ -33,6 +37,7 @@ class HostRootService(Service):
 		super().on_connect(conn)
 		self._conn = conn
 
+	@override
 	def on_disconnect(self, conn: rpyc.Connection) -> None:
 		"""Tear the service down when core drops the control connection.
 
@@ -52,7 +57,7 @@ class HostRootService(Service):
 		self.terminate()
 
 	@property
-	def coreRoot(self) -> rpyc.Service:
+	def coreRoot(self) -> CoreRootService:
 		"""Core's root service, through which capabilities are requested.
 
 		:raises RuntimeError: If the control connection has not been established.

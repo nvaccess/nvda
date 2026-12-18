@@ -9,14 +9,16 @@ rpyc connection wrapper used by the Add-on Runtime transport.
 
 import threading
 import weakref
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 import rpyc
-from rpyc.core.stream import Stream
 
 from .._log import log
 from .config import PROTOCOL_CONFIG
 from .service import Service
+
+if TYPE_CHECKING:
+	from rpyc.core.stream import Stream
 
 _DEFAULT_CONNECTION_NAME: Final[str] = "connection"
 
@@ -33,21 +35,22 @@ class Connection[LocalService_t: Service | None, RemoteService_t: Service]:
 	def __init__(
 		self,
 		stream: Stream,
-		localService: LocalService_t = None,
+		localService: LocalService_t,
 		name: str = _DEFAULT_CONNECTION_NAME,
 	) -> None:
 		"""Initializer.
 
 		:param stream: rpyc stream over which NVDA and the add-on will communicate.
-		:param localService: The service to expose to the add-on, defaults to ``None``.
+		:param localService: The service to expose to the add-on, or ``None`` for no local service.
 		:param name: Name of this connection, defaults to :const:`_DEFAULT_CONNECTION_NAME`.
 		"""
 		self._name = name
 		log.debug(f"Creating _art connection {name!r}")
-		self._localService = localService
+		# Retain the exact service type while open; close() deletes this reference.
+		self._localService: LocalService_t | None = localService
 		self._conn: rpyc.Connection | None = rpyc.connect_stream(
 			stream,
-			service=localService or rpyc.VoidService,
+			service=localService if localService is not None else rpyc.VoidService,
 			config=PROTOCOL_CONFIG,
 		)
 
@@ -94,7 +97,10 @@ class Connection[LocalService_t: Service | None, RemoteService_t: Service]:
 		return thread
 
 	@staticmethod
-	def _bgEventLoop(connRef: weakref.ref[Connection], name: str) -> None:
+	def _bgEventLoop[L: Service | None, R: Service](
+		connRef: weakref.ref[Connection[L, R]],
+		name: str,
+	) -> None:
 		# Hold only a weak reference while waiting for work,
 		# so the serving thread never keeps the Connection (and hence the child process) alive on its own.
 		conn = connRef()
@@ -138,5 +144,5 @@ class Connection[LocalService_t: Service | None, RemoteService_t: Service]:
 			if not conn.closed:
 				log.debugWarning(f"Error closing connection {name!r}", exc_info=True)
 
-	def __del__(self):
+	def __del__(self) -> None:
 		self.close()

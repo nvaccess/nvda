@@ -1,0 +1,6 @@
+extend = "../../pyproject.toml"
+[lint]
+extend-select = [
+	"ANN",  # flake8-annotations
+	"TC",  # flake8-type-checking
+]

@@ -35,17 +35,34 @@ _DEBUGWARNING_LEVEL: Final[int] = 15
 if os.environ.get(_HOST_MARKER_ENV):
 	# The isolated host: log to our own stdlib logger, never NVDA's.
 	import logging
+	from typing import TYPE_CHECKING, TypedDict, Unpack
+
+	if TYPE_CHECKING:
+		from collections.abc import Mapping
+		from types import TracebackType
 
 	logging.addLevelName(_DEBUGWARNING_LEVEL, "DEBUGWARNING")
 
-	class _HostLogger(logging.LoggerAdapter):
+	class _KwargsT(TypedDict, total=False, extra_items=object):
+		exc_info: (
+			bool
+			| tuple[type[BaseException], BaseException, TracebackType | None]
+			| tuple[None, None, None]
+			| BaseException
+			| None
+		)
+		stack_info: bool
+		stacklevel: int
+		extra: Mapping[str, object] | None
+
+	class _HostLogger(logging.LoggerAdapter[logging.Logger]):
 		"""A stdlib logger extended with the NVDA ``Logger`` methods ART's shared code uses.
 
 		Only ``debugWarning`` is needed today.
 		Extend this if shared code starts calling more NVDA-specific logging methods.
 		"""
 
-		def debugWarning(self, msg: object, *args: object, **kwargs: object) -> None:
+		def debugWarning(self, msg: object, *args: object, **kwargs: Unpack[_KwargsT]) -> None:
 			"""Log ``msg`` at NVDA's ``DEBUGWARNING`` level."""
 			self.log(_DEBUGWARNING_LEVEL, msg, *args, **kwargs)
 

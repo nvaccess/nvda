@@ -18,5 +18,5 @@ class TestWarningLevels(unittest.TestCase):
 	If further levels are copied, cases should be added for them, too.
 	"""
 
-	def test_debugWarningMatchesNVDA(self):
+	def test_debugWarningMatchesNVDA(self) -> None:
 		self.assertEqual(_log._DEBUGWARNING_LEVEL, Logger.DEBUGWARNING)

@@ -17,19 +17,17 @@ A thread-backed version for testing is provided at ``tests/unit/test_art/threadH
 """
 
 import contextlib
-import io
 import msvcrt
 import subprocess
 import sys
 import threading
 from ctypes import WinError, byref
 from ctypes.wintypes import HANDLE
-from typing import Final, Protocol
+from typing import IO, TYPE_CHECKING, Final, Protocol
 
 import globalVars
 import NVDAState
 from logHandler import log
-from rpyc.core.stream import Stream
 from winBindings.kernel32 import (
 	DUPLICATE,
 	GENERIC,
@@ -42,6 +40,9 @@ from winBindings.kernel32 import (
 
 from .._winHandles import duplicateHandleForSelf, duplicateHandleIntoProcess
 from ..transport import PipeStream
+
+if TYPE_CHECKING:
+	from rpyc.core.stream import Stream
 
 #: The module run to boot a host process.
 _HOST_ENTRYPOINT_MODULE: Final[str] = "_art.host.entrypoint"
@@ -107,7 +108,7 @@ class SubprocessHostController:
 
 	def __init__(self) -> None:
 		"""Initializer."""
-		self._process: subprocess.Popen | None = None
+		self._process: subprocess.Popen[bytes] | None = None
 		self._stderrThread: threading.Thread | None = None
 
 	def start(self) -> Stream:
@@ -142,7 +143,7 @@ class SubprocessHostController:
 		Also currently the only way host diagnostics are visible at all.
 		Without this, unhandled exceptions simply disappear.
 		"""
-		assert self._process is not None
+		assert self._process is not None and self._process.stderr is not None
 		self._stderrThread = threading.Thread(
 			target=self._drainStderr,
 			args=(self._process.stderr,),
@@ -152,7 +153,7 @@ class SubprocessHostController:
 		self._stderrThread.start()
 
 	@staticmethod
-	def _drainStderr(stderr: io.BufferedReader) -> None:
+	def _drainStderr(stderr: IO[bytes]) -> None:
 		try:
 			for line in stderr:
 				text = line.decode("utf-8", errors="replace").rstrip()
@@ -257,6 +258,12 @@ class SubprocessHostController:
 			# so the host would never see end-of-file when core goes away.
 			CloseHandle(hostReadLocal)
 			CloseHandle(hostWriteLocal)
+			# For type checking; part of the contract of CreatePipe.
+			assert coreRead.value is not None
+			assert coreWrite.value is not None
+			# For type checking; part of the contract of DuplicateHandle.
+			assert hostRead.value is not None
+			assert hostWrite.value is not None
 			return (
 				# PipeStream takes ownership of the handles it's constructed with,
 				# so closing them when done is its responsibility.
@@ -267,7 +274,7 @@ class SubprocessHostController:
 			CloseHandle(targetProcess)
 
 
-def claimProcessControlStream(process: subprocess.Popen) -> Stream:
+def claimProcessControlStream[T: str | bytes](process: subprocess.Popen[T]) -> PipeStream:
 	"""Take sole ownership of a child's standard input and output as a control stream.
 
 	Using ``PipeStream(process.stdout, process.stdin)`` sets up a double free:

@@ -16,13 +16,14 @@ uses in-process streams to carry the control connection.
 """
 
 import sys
-from collections.abc import Callable
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 from _art.host import entrypoint
 
 if TYPE_CHECKING:
+	from collections.abc import Callable
+
 	from rpyc.core.stream import Stream
 
 

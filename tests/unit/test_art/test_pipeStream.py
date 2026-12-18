@@ -8,22 +8,33 @@
 import threading
 import unittest
 from contextlib import ExitStack, contextmanager
+from typing import TYPE_CHECKING
 from unittest.mock import Mock, call, patch
 
 import win32file
 import win32pipe
 from _art.transport.stream import PipeStream
 
+if TYPE_CHECKING:
+	from collections.abc import Callable, Generator
+
+	from _art.transport.stream import _Handle
+
+
 _TIMEOUT = 3.0
 
 
 @contextmanager
-def _mockHandleOperation(handles, name, sideEffect=None):
+def _mockHandleOperation(
+	handles: tuple[_Handle, _Handle],
+	name: str,
+	sideEffect: Callable[[_Handle], None] | BaseException | None = None,
+) -> Generator[Mock]:
 	"""Mock only this fixture's handles; other ART threads may still be unwinding."""
 	original = getattr(win32file, name)
 	operation = Mock(side_effect=sideEffect)
 
-	def dispatch(handle, *args):
+	def dispatch(handle: _Handle, *args: object) -> object:
 		if handle in handles:
 			return operation(handle, *args)
 		return original(handle, *args)
@@ -44,7 +55,7 @@ class _ObservedLock:
 			self.contended.set()
 			self.lock.acquire()
 
-	def __exit__(self, *args) -> None:
+	def __exit__(self, *args: object) -> None:
 		self.lock.release()
 
 
@@ -59,7 +70,7 @@ class TestPipeStream(unittest.TestCase):
 			return PipeStream(int(incoming), int(outgoing))
 		return PipeStream(incoming, outgoing)
 
-	def test_repeatedClose(self):
+	def test_repeatedClose(self) -> None:
 		for integerHandles in (False, True):
 			with self.subTest(integerHandles=integerHandles):
 				stream = self.makeStream(integerHandles)
@@ -70,7 +81,7 @@ class TestPipeStream(unittest.TestCase):
 				self.assertTrue(stream.closed)
 				self.assertEqual(close.call_args_list, [call(handle) for handle in handles])
 
-	def test_overlappingClose(self):
+	def test_overlappingClose(self) -> None:
 		# Pause at either native close. The outgoing pause also proves that a
 		# second close cannot return while the first is still releasing that handle.
 		for integerHandles in (False, True):
@@ -78,7 +89,12 @@ class TestPipeStream(unittest.TestCase):
 				with self.subTest(integerHandles=integerHandles, pausedHandle=pausedHandle):
 					self.checkOverlappingClose(integerHandles, pausedHandle)
 
-	def checkOverlappingClose(self, integerHandles: bool, pausedHandle: int, ioOperation=None):
+	def checkOverlappingClose(
+		self,
+		integerHandles: bool,
+		pausedHandle: int,
+		ioOperation: str | None = None,
+	) -> None:
 		stream = self.makeStream(integerHandles)
 		handles = (stream.incoming, stream.outgoing)
 		assert isinstance(stream._closeLock, threading.Lock)
@@ -87,15 +103,15 @@ class TestPipeStream(unittest.TestCase):
 		insideClose = threading.Event()
 		releaseClose = threading.Event()
 		secondFinished = threading.Event()
-		errors = []
+		errors: list[str | BaseException] = []
 
-		def nativeClose(handle):
+		def nativeClose(handle: _Handle) -> None:
 			if handle == handles[pausedHandle]:
 				insideClose.set()
 				if not releaseClose.wait(_TIMEOUT):
 					errors.append("Timed out waiting to release native close")
 
-		def secondClose():
+		def secondClose() -> None:
 			try:
 				if ioOperation is None:
 					stream.close()
@@ -144,13 +160,13 @@ class TestPipeStream(unittest.TestCase):
 			self.assertTrue(stream.closed)
 			self.assertEqual(close.call_args_list, [call(handle) for handle in handles])
 
-	def test_ioFailureOverlapsClose(self):
+	def test_ioFailureOverlapsClose(self) -> None:
 		for integerHandles in (False, True):
 			for operation in ("ReadFile", "WriteFile"):
 				with self.subTest(integerHandles=integerHandles, operation=operation):
 					self.checkOverlappingClose(integerHandles, 0, operation)
 
-	def test_createPairUsesArtStreams(self):
+	def test_createPairUsesArtStreams(self) -> None:
 		first, second = PipeStream.create_pair()
 		self.addCleanup(first.close)
 		self.addCleanup(second.close)

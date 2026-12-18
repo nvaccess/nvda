@@ -7,11 +7,11 @@
 
 from typing import TYPE_CHECKING, Final
 
-from rpyc.core.stream import Stream
-
 from .._log import log
 
 if TYPE_CHECKING:
+	from rpyc.core.stream import Stream
+
 	from .connection import Connection
 	from .service import Service
 
@@ -30,24 +30,24 @@ class Proxy[Service_t: Service]:
 	The proxy owns any connections on which it depends and closes them when it is destroyed.
 	"""
 
-	def __init__(self, remoteService: Service_t, *args, **kwargs) -> None:
+	def __init__(self, remoteService: Service_t, *args: object, **kwargs: object) -> None:
 		super().__init__(*args, **kwargs)
 		self._remoteService = remoteService
-		self._heldConnections: list[Connection] = []
+		self._heldConnections: list[Connection[Service | None, Service]] = []
 
-	def _holdConnection(self, conn: Connection) -> None:
+	def _holdConnection[L: Service | None, R: Service](self, conn: Connection[L, R]) -> None:
 		"""Keep ``conn`` alive for at least as long as this proxy.
 
 		:param con: Connection to keep alive.
 		"""
 		self._heldConnections.append(conn)
 
-	def _connectDependentService(
+	def _connectDependentService[L: Service | None, R: Service](
 		self,
 		stream: Stream,
-		localService: Service | None = None,
+		localService: L,
 		name: str = _DEFAULT_DEPENDENT_SERVICE_NAME,
-	) -> Service:
+	) -> R:
 		"""Connect to a side-channel service and tie it to this proxy's lifetime.
 
 		:param stream: Stream over which the service will communicate.
@@ -56,12 +56,12 @@ class Proxy[Service_t: Service]:
 		"""
 		from .connection import Connection
 
-		conn = Connection(stream, localService, name)
+		conn = Connection[L, R](stream, localService, name)
 		conn.bgEventLoop(daemon=True)
 		self._holdConnection(conn)
 		return conn.remoteService
 
-	def __del__(self):
+	def __del__(self) -> None:
 		for conn in self._heldConnections:
 			if not conn.closed:
 				try:
