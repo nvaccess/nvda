@@ -195,16 +195,15 @@ def toggleIntegerValue(
 class GlobalCommands(ScriptableObject):
 	"""Commands that are available at all times, regardless of the current focus."""
 
-	#: Tracks whether touch text-mode selection is active.
-	#: See :func:`touchHandler.touchSelection` and the scripts below.
-	_selectionMode: bool = False
-
 	def __init__(self) -> None:
 		super().__init__()
 		self._reviewCopyStartMarker: textInfos.TextInfo | None = None
 		self._reviewCopyStartMarkerObj: documentBase.TextContainerObject | None = None
 		self._reviewSelectThenCopyRange: textInfos.TextInfo | None = None
 		self._pendingBrailleAutoScroll: wx.CallLater | None = None
+		#: Tracks whether touch selection mode is active.
+		#: See :func:`touchHandler.touchSelection` and the scripts below.
+		self._selectionMode: bool = False
 
 	def _clearReviewCopyStartMarker(self) -> None:
 		self._reviewCopyStartMarker = None
@@ -5616,11 +5615,12 @@ class GlobalCommands(ScriptableObject):
 		api.copyToClip(lastSpeechText, notify=True)
 
 	@script(
-		# Translators: Input help mode message for the touch text-mode selection toggle command.
-		description=_("Toggle text selection mode on or off"),
+		# Translators: Input help mode message for the touch selection toggle command.
+		description=_("Toggle selection mode on or off"),
+		category=SCRCAT_TOUCH,
 		gesture="ts:triple_tap",
 	)
-	def script_toggleSelectionMode(self, gesture: inputCore.InputGesture):
+	def script_toggleSelectionMode(self, gesture: inputCore.InputGesture) -> None:
 		self._selectionMode = not self._selectionMode
 		if self._selectionMode:
 			review = api.getReviewPosition()
@@ -5631,9 +5631,12 @@ class GlobalCommands(ScriptableObject):
 				# Translators: Announced when selection mode cannot activate because there is no system caret.
 				ui.message(_("No caret"))
 				return
-		# Translators: Announced when touch text selection mode is turned on.
-		# Translators: Announced when touch text selection mode is turned off.
-		ui.message(_("Selection on") if self._selectionMode else _("Selection off"))
+		if self._selectionMode:
+			# Translators: Announced when touch selection mode is turned on.
+			ui.message(_("Selection on"))
+		else:
+			# Translators: Announced when touch selection mode is turned off.
+			ui.message(_("Selection off"))
 
 	@script(
 		# Translators: Input help mode message for the touch copy command.
@@ -5641,7 +5644,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_TOUCH,
 		gesture="ts:flickRightThenLeft",
 	)
-	def script_touch_copy(self, gesture: inputCore.InputGesture):
+	def script_touch_copy(self, gesture: inputCore.InputGesture) -> None:
 		keyboardHandler.KeyboardInputGesture.fromName("control+c").send()
 
 	@script(
@@ -5650,7 +5653,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_TOUCH,
 		gesture="ts:flickLeftThenRight",
 	)
-	def script_touch_cut(self, gesture: inputCore.InputGesture):
+	def script_touch_cut(self, gesture: inputCore.InputGesture) -> None:
 		keyboardHandler.KeyboardInputGesture.fromName("control+x").send()
 
 	@script(
@@ -5659,7 +5662,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_TOUCH,
 		gesture="ts:flickDownThenUp",
 	)
-	def script_touch_paste(self, gesture: inputCore.InputGesture):
+	def script_touch_paste(self, gesture: inputCore.InputGesture) -> None:
 		keyboardHandler.KeyboardInputGesture.fromName("control+v").send()
 
 	@script(
@@ -5668,7 +5671,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_TOUCH,
 		gesture="ts:flickUpThenDown",
 	)
-	def script_touch_selectAll(self, gesture: inputCore.InputGesture):
+	def script_touch_selectAll(self, gesture: inputCore.InputGesture) -> None:
 		keyboardHandler.KeyboardInputGesture.fromName("control+a").send()
 
 
