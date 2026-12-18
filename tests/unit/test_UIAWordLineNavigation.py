@@ -6,6 +6,7 @@
 """Word line navigation with a UIA provider that wraps when expanding at document end."""
 
 import unittest
+from typing import cast
 from unittest.mock import Mock, patch
 
 import cursorManager
@@ -33,18 +34,18 @@ class _LineRange:
 			self.lines.append((startOffset, startOffset + len(line)))
 			startOffset += len(line)
 
-	def clone(self) -> "_LineRange":
+	def clone(self) -> _LineRange:
 		"""Return an independent range with the same endpoints."""
 		return _LineRange(self.text, self.start, self.end)
 
-	def CompareEndpoints(self, endpoint: int, other: "_LineRange", otherEndpoint: int) -> int:
+	def CompareEndpoints(self, endpoint: int, other: _LineRange, otherEndpoint: int) -> int:
 		"""Compare endpoint offsets using the UIA method's naming and semantics."""
 		return self._getEndpoint(endpoint) - other._getEndpoint(otherEndpoint)
 
 	def _getEndpoint(self, endpoint: int) -> int:
 		return self.start if endpoint == UIAHandler.TextPatternRangeEndpoint_Start else self.end
 
-	def MoveEndpointByRange(self, endpoint: int, other: "_LineRange", otherEndpoint: int) -> None:
+	def MoveEndpointByRange(self, endpoint: int, other: _LineRange, otherEndpoint: int) -> None:
 		"""Set an endpoint, collapsing the range if the endpoints would cross."""
 		value: int = other._getEndpoint(otherEndpoint)
 		if endpoint == UIAHandler.TextPatternRangeEndpoint_Start:
@@ -113,10 +114,10 @@ class TestWordLineNavigation(unittest.TestCase):
 				# Ctrl+End constructs POSITION_LAST, collapsed at DocumentRange's end.
 				obj.UIATextPattern.documentRange = _LineRange(text, 0, len(text))
 				info: WordDocumentTextInfo = WordDocumentTextInfo(obj, textInfos.POSITION_LAST)
-				self.assertEqual(len(text), info._rangeObj.start)
+				self.assertEqual(len(text), cast(_LineRange, info._rangeObj).start)
 				info.expand(textInfos.UNIT_LINE)
 				self.assertEqual(expected, info.text)
-				self.assertEqual(len(text), info._rangeObj.end)
+				self.assertEqual(len(text), cast(_LineRange, info._rangeObj).end)
 
 	def test_ctrlEndSpeaksLastLineWithoutMovingSelectionToFirstLine(self) -> None:
 		"""Keep the Ctrl+End caret at document end while speaking the final line."""
@@ -158,13 +159,10 @@ class TestWordLineNavigation(unittest.TestCase):
 		for text, start, end, count, moved, expectedOffset, expectedText in testCases:
 			with self.subTest(text=text, start=start, end=end, count=count):
 				obj: Mock = Mock()
-				info: WordDocumentTextInfo = WordDocumentTextInfo(
-					obj,
-					None,
-					_rangeObj=_LineRange(text, start, end),
-				)
+				obj.UIATextPattern.documentRange = _LineRange(text, start, end)
+				info: WordDocumentTextInfo = WordDocumentTextInfo(obj, textInfos.POSITION_ALL)
 				self.assertEqual(moved, info.move(textInfos.UNIT_LINE, count))
-				self.assertEqual(expectedOffset, info._rangeObj.start)
-				self.assertEqual(start == end, info.isCollapsed)
+				self.assertEqual(expectedOffset, cast(_LineRange, info._rangeObj).start)
+				self.assertEqual(start == end, info._get_isCollapsed())
 				info.expand(textInfos.UNIT_LINE)
 				self.assertEqual(expectedText, info.text)
