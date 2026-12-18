@@ -9,33 +9,34 @@ It is copied into the (system test specific) NVDA profile directory. It becomes 
 of a package.
 """
 
+import ctypes
 import gettext
+import os
+import sys
+import threading
+import time
 import typing
 from collections.abc import Callable
+from time import perf_counter as _timer
 from typing import (
 	Optional,
 )
-from braille.display import DisplayDimensions
+
 import core
 import eventHandler
 import globalPluginHandler
-import threading
-from .blockUntilConditionMet import (
-	_blockUntilConditionMet,
-	DEFAULT_INTERVAL_BETWEEN_EVAL_SECONDS,
-)
-from logHandler import log
-from time import perf_counter as _timer
-from keyboardHandler import KeyboardInputGesture
 import inputCore
 import queueHandler
 import watchdog
 import winUser
+from braille.display import DisplayDimensions
+from keyboardHandler import KeyboardInputGesture
+from logHandler import log
 
-import ctypes
-import sys
-import os
-import time
+from .blockUntilConditionMet import (
+	DEFAULT_INTERVAL_BETWEEN_EVAL_SECONDS,
+	_blockUntilConditionMet,
+)
 
 SpeechIndexT = int
 
