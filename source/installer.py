@@ -4,15 +4,15 @@
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 import ctypes
-import json
 import os
 import pathlib
 import shutil
 import tempfile
 import time
 import winreg
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from enum import Enum, auto
+from typing import Self
 
 import addonHandler
 import buildVersion
@@ -33,6 +33,7 @@ from config.registry import NVDA_ADDON_PROG_ID, RegistryKey, _deleteKeyAndSubkey
 from logHandler import log
 from NVDAState import WritePaths
 from utils._deprecate import MovedSymbol, RemovedSymbol, handleDeprecations
+from utils._progress import ProgressStep, ProgressTracker
 from utils.tempFile import _createEmptyTempFileForDeletingFile
 
 _wsh = None
@@ -157,13 +158,13 @@ def _comparePreviousCopy(previousCopyPath: str | None) -> ComparisonState:
 	oldSlavePath = os.path.join(previousCopyPath, "nvda_slave.exe")
 	try:
 		oldVersion = fileUtils.getFileVersionInfo(oldSlavePath, "FileVersion")
-	except (OSError, RuntimeError):
+	except OSError, RuntimeError:
 		log.debug("Unable to get file version of nvda_slave.exe in previous copy.")
 		return ComparisonState.UNKNOWN
 
 	try:
 		newVersion = fileUtils.getFileVersionInfo("nvda_slave.exe", "FileVersion")
-	except (OSError, RuntimeError):
+	except OSError, RuntimeError:
 		# This should never happen.
 		log.exception("Unable to get file version of nvda_slave.exe in current process.")
 		return ComparisonState.UNKNOWN
@@ -171,7 +172,7 @@ def _comparePreviousCopy(previousCopyPath: str | None) -> ComparisonState:
 	try:
 		oldVersion = [int(x) for x in oldVersion["FileVersion"].split(".")]
 		newVersion = [int(x) for x in newVersion["FileVersion"].split(".")]
-	except (KeyError, AttributeError, ValueError, TypeError):
+	except KeyError, AttributeError, ValueError, TypeError:
 		log.exception("Error parsing version information.")
 		return ComparisonState.UNKNOWN
 
@@ -202,25 +203,40 @@ def getDocFilePath(fileName: str, installDir: str):
 			return tryPath
 
 
-def copyProgramFiles(destPath: str):
-	sourcePath = globalVars.appDir
-	detectUserConfig = True
+def _walkProgramFiles(sourcePath: str) -> Iterator[tuple[str, list[str]]]:
+	"""Walk the program files of an NVDA directory.
+
+	:param sourcePath: The NVDA directory.
+	:return: For each directory, its path relative to ``sourcePath`` and the names of the files to copy from it.
+	"""
 	for curSourceDir, subDirs, files in os.walk(sourcePath):
-		if detectUserConfig:
-			detectUserConfig = False
-			subDirs[:] = [
-				x for x in subDirs if os.path.basename(x).lower() not in ("userconfig", "systemconfig")
-			]
-		curDestDir = os.path.join(destPath, os.path.relpath(curSourceDir, sourcePath))
+		if curSourceDir == sourcePath:
+			subDirs[:] = [x for x in subDirs if x.lower() not in ("userconfig", "systemconfig")]
+			# Never copy nvda.exe as one of the other executables will be renamed later
+			files = [f for f in files if f.lower() != "nvda.exe"]
+		yield os.path.relpath(curSourceDir, sourcePath), files
+
+
+def copyProgramFiles(destPath: str, onFileCopied: Callable[[int, int], None] | None = None):
+	"""Copy the program files of the running copy of NVDA.
+
+	:param destPath: The directory to copy to.
+	:param onFileCopied: Called after each copied file with the number of files copied so far and the total number of files.
+	"""
+	sourcePath = globalVars.appDir
+	directories = list(_walkProgramFiles(sourcePath))
+	total = sum(len(fileNames) for _relDir, fileNames in directories)
+	copied = 0
+	for relDir, fileNames in directories:
+		curSourceDir = os.path.normpath(os.path.join(sourcePath, relDir))
+		curDestDir = os.path.normpath(os.path.join(destPath, relDir))
 		if not os.path.isdir(curDestDir):
 			os.makedirs(curDestDir)
-		for f in files:
-			# Never copy nvda.exe as one of the other executables will be renamed later
-			if sourcePath == curSourceDir and f.lower() == "nvda.exe":
-				continue
-			sourceFilePath = os.path.join(curSourceDir, f)
-			destFilePath = os.path.join(destPath, os.path.relpath(sourceFilePath, sourcePath))
-			tryCopyFile(sourceFilePath, destFilePath)
+		for f in fileNames:
+			tryCopyFile(os.path.join(curSourceDir, f), os.path.join(curDestDir, f))
+			copied += 1
+			if onFileCopied is not None:
+				onFileCopied(copied, total)
 
 
 def copyUserConfig(destPath: str):
@@ -235,11 +251,11 @@ def copyUserConfig(destPath: str):
 			tryCopyFile(sourceFilePath, destFilePath)
 
 
-def removeOldLibFiles(destPath: str, rebootOK: bool = False):
+def removeOldLibFiles(destPath: str, rebootOK: bool = False) -> None:
 	"""
 	Removes library files from previous versions of NVDA.
 	:param destPath: The path where NVDA is installed.
-	:param rebootOK: If true then files can be removed on next reboot if trying to do so now fails.
+	:param rebootOK: If true then files and directories can be removed on next reboot if trying to do so now fails.
 	"""
 	for topDir in ("lib", "lib64", "libArm64"):
 		currentLibPath = os.path.join(destPath, topDir, buildVersion.version)
@@ -257,11 +273,30 @@ def removeOldLibFiles(destPath: str, rebootOK: bool = False):
 					try:
 						os.rmdir(path)
 					except OSError:
-						log.warning(
-							"Failed to remove a directory no longer needed. "
-							"This can be manually removed after a reboot or the  installer will try"
-							f" removing it again next time. Directory: {path!r}",
-						)
+						if rebootOK:
+							log.debugWarning(
+								f"Failed to remove old lib directory {path!r}, marking for delete on reboot",
+							)
+							try:
+								pathQualifier = "\\\\?\\"
+								winKernel.moveFileEx(
+									pathQualifier + path,
+									None,
+									winKernel.MOVEFILE_DELAY_UNTIL_REBOOT,
+								)
+							except OSError:
+								log.warning(
+									"Failed to remove a directory no longer needed and could not mark it"
+									" for delete on reboot. "
+									"This can be manually removed after a reboot or the installer will try"
+									f" removing it again next time. Directory: {path!r}",
+								)
+						else:
+							log.warning(
+								"Failed to remove a directory no longer needed. "
+								"This can be manually removed after a reboot or the installer will try"
+								f" removing it again next time. Directory: {path!r}",
+							)
 			for f in files:
 				path = os.path.join(parent, f)
 				log.debug("Removing old lib file: %r" % path)  # noqa: UP031
@@ -600,7 +635,7 @@ def _unregisterEaseOfAccessApp():
 		log.debug("Ease of Access app key not found. Nothing to unregister.")
 	try:
 		easeOfAccess.setAutoStart(easeOfAccess.AutoStartContext.ON_LOGON_SCREEN, False)
-	except (OSError, TypeError):
+	except OSError, TypeError:
 		log.debug("Could not disable auto start on logon screen.")
 
 
@@ -1023,10 +1058,55 @@ def _deleteFileGroupOrFail(
 			log.debugWarning(f"Failed to remove temp directory {tempDir}", exc_info=True)
 
 
+class _InstallStep(ProgressStep):
+	"""The steps of installing NVDA, as reported while installing."""
+
+	WAIT_FOR_RUNNING_COPIES = auto()
+	ELEVATE = auto()
+	REMOVE_PREVIOUS = auto()
+	COPY_FILES = auto()
+	REMOVE_OLD_FILES = auto()
+	REGISTER = auto()
+	FINISH = auto()
+
+	@property
+	def _displayStringLabels(self) -> dict[Self, str]:
+		return {
+			# Translators: Reported while installing NVDA, when other copies of NVDA are given time to close.
+			_InstallStep.WAIT_FOR_RUNNING_COPIES: _("Waiting for other copies of NVDA to close"),
+			# Translators: Reported while installing NVDA, when Windows asks the user for administrative permissions.
+			_InstallStep.ELEVATE: _("Gaining administrative permissions"),
+			# Translators: Reported while installing NVDA, when the previous installation is being removed.
+			_InstallStep.REMOVE_PREVIOUS: _("Removing previous version"),
+			# Translators: Reported while installing NVDA, when the program files are being copied.
+			_InstallStep.COPY_FILES: _("Copying files"),
+			# Translators: Reported while installing NVDA, when files of the previous version are being removed.
+			_InstallStep.REMOVE_OLD_FILES: _("Removing old files"),
+			# Translators: Reported while installing NVDA, when NVDA is being registered with Windows.
+			_InstallStep.REGISTER: _("Registering NVDA"),
+			# Translators: Reported while installing NVDA, when the installation is being finished.
+			_InstallStep.FINISH: _("Finishing"),
+		}
+
+	@property
+	def _startPercentages(self) -> dict[Self, int]:
+		return {
+			_InstallStep.WAIT_FOR_RUNNING_COPIES: 0,
+			_InstallStep.ELEVATE: 1,
+			_InstallStep.REMOVE_PREVIOUS: 5,
+			_InstallStep.COPY_FILES: 30,
+			_InstallStep.REMOVE_OLD_FILES: 70,
+			_InstallStep.REGISTER: 75,
+			_InstallStep.FINISH: 85,
+		}
+
+
 def install(
 	shouldCreateDesktopShortcut: bool = True,
 	shouldRunAtLogon: bool = True,
 	shouldTerminateRunningNVDA: bool = False,
+	*,
+	progressCallback: Callable[[int, int], None] | None = None,
 ) -> None:
 	"""Install NVDA.
 
@@ -1034,7 +1114,10 @@ def install(
 	:param shouldRunAtLogon: Whether NVDA starts at logon.
 	:param shouldTerminateRunningNVDA: Whether to end the running NVDA processes in the install folders
 		before their executables are deleted.
+	:param progressCallback: Called with the current :class:`_InstallStep` and the overall percentage
+		whenever one of them changes.
 	"""
+	progress = ProgressTracker(_InstallStep, progressCallback)
 	prevInstallPath = WritePaths.installDir
 	installDirs = _getInstallDirs()
 	installDir = installDirs[0]
@@ -1044,6 +1127,7 @@ def install(
 	runningProcesses = _waitForRunningNVDAProcesses(installDirs, timeout=1)
 	if shouldTerminateRunningNVDA:
 		_terminateProcesses(runningProcesses)
+	progress.startStep(_InstallStep.REMOVE_PREVIOUS)
 
 	# Remove all the main executables always.
 	# We do this for two reasons:
@@ -1073,7 +1157,8 @@ def install(
 	removeOldProgramFiles(installDir)
 	if shouldCleanX86:
 		removeOldProgramFiles(installDirX86)
-	copyProgramFiles(installDir)
+	progress.startStep(_InstallStep.COPY_FILES)
+	copyProgramFiles(installDir, progress.stepProgress)
 	for f in ("nvda_UIAccess.exe", "nvda_noUIAccess.exe"):
 		f = os.path.join(installDir, f)
 		if os.path.isfile(f):
@@ -1081,9 +1166,11 @@ def install(
 			break
 	else:
 		raise RuntimeError("No available executable to use as nvda.exe")
+	progress.startStep(_InstallStep.REMOVE_OLD_FILES)
 	removeOldLibFiles(installDir, rebootOK=True)
 	if shouldCleanX86:
 		removeOldLibFiles(installDirX86, rebootOK=True)
+	progress.startStep(_InstallStep.REGISTER)
 	registerInstallation(
 		installDir,
 		startMenuFolder,
@@ -1091,12 +1178,12 @@ def install(
 		shouldRunAtLogon,
 		NVDAState._configInLocalAppDataEnabled(),
 	)
+	progress.startStep(_InstallStep.FINISH)
 	if shouldCleanX86:
 		oldSystemConfigPath = os.path.join(installDirX86, "systemConfig")
 		if os.path.isdir(oldSystemConfigPath):
 			config._setSystemConfig(oldSystemConfigPath, prefix=installDir, isMigration=True)
 		tryRemoveFile(installDirX86, rebootOK=True)
-	_migratePickledAddonsStateToJson(os.path.join(installDir, "systemConfig"))
 	COMRegistrationFixes.fixCOMRegistrations()
 
 
@@ -1114,38 +1201,6 @@ def removeOldLoggedFiles(installPath: str):
 		filePath = line.rstrip("\n")
 		if os.path.exists(filePath):
 			tryRemoveFile(filePath, rebootOK=True)
-
-
-def _migratePickledAddonsStateToJson(configPath: str) -> None:
-	pickledPath = os.path.join(configPath, addonHandler._OLD_STATE_FILENAME)
-	if not os.path.isfile(pickledPath):
-		log.debug("Pickled add-ons state does not exist. No migration necessary.")
-		return
-	try:
-		# Only import if absolutely necessary.
-		from addonHandler._pickleToJsonMigration import _getAddonsStateDictFromPickle
-
-		jsonState = _getAddonsStateDictFromPickle(pickledPath)
-	except Exception:
-		log.error("Failed to load pickled add-ons state.", exc_info=True)  # noqa: G201
-	else:
-		jsonPath = os.path.join(configPath, addonHandler.STATE_FILENAME)
-		try:
-			if os.path.exists(jsonPath):
-				tryRemoveFile(jsonPath)
-		except Exception:
-			log.error(f"Failed to remove existing {jsonPath}.", exc_info=True)  # noqa: G201
-		else:
-			try:
-				with open(jsonPath, "wt", encoding="utf-8") as file:
-					json.dump(jsonState, file)
-			except Exception:
-				log.error("Failed to dump JSON add-ons state.", exc_info=True)  # noqa: G201
-	finally:
-		try:
-			os.replace(pickledPath, pickledPath + ".bak")
-		except Exception:
-			log.error("Failed to back up pickled add-ons state.", exc_info=True)  # noqa: G201
 
 
 def createPortableCopy(destPath: str, shouldCopyUserConfig: bool = True):

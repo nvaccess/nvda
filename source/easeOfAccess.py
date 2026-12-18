@@ -104,7 +104,7 @@ def willAutoStart(autoStartContext: AutoStartContext) -> bool:
 	"""
 	try:
 		return EASE_OF_ACCESS_APP_KEY_NAME in _getAutoStartConfiguration(autoStartContext)
-	except (OSError, TypeError):
+	except OSError, TypeError:
 		log.exception(f"Unable to read {autoStartContext} auto-start configuration")
 		return False
 

@@ -4,8 +4,7 @@
 # Copyright (C) 2023-2024 NV Access Limited
 
 
-from __future__ import annotations  # noqa: I001
-from typing import (
+from typing import (  # noqa: I001
 	Generic,
 )
 from collections.abc import Iterable

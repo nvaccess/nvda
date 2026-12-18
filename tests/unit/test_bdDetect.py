@@ -5,11 +5,14 @@
 
 """Unit tests for the bdDetect module."""
 
-import unittest  # noqa: I001
+import unittest
+from unittest.mock import patch
+
 import bdDetect
-from .extensionPointTestHelpers import chainTester
 import braille
 from utils.blockUntilConditionMet import blockUntilConditionMet
+
+from .extensionPointTestHelpers import chainTester
 
 
 class TestBdDetectExtensionPoints(unittest.TestCase):
@@ -31,6 +34,37 @@ class TestBdDetectExtensionPoints(unittest.TestCase):
 				shouldStopEvaluator=lambda detector: detector is None,
 			)
 			self.assertTrue(success)
+
+
+class TestDetector(unittest.TestCase):
+	"""Tests for the background scan."""
+
+	def test_scanSeesDeviceAddedWithinCoreCycle(self):
+		"""A scan finds a HID device that wasn't there yet during an earlier scan in the same core pump cycle."""
+		usbId = "VID_1C71&PID_C131"
+		device = {"usbID": usbId, "devicePath": "fakePath", "provider": bdDetect.CommunicationType.USB}
+
+		def scan():
+			yield from bdDetect.getDriversForConnectedUsbDevices()
+
+		detector = bdDetect._Detector()
+		self.addCleanup(detector.terminate)
+		bdDetect.scanForDevices.register(scan)
+		self.addCleanup(bdDetect.scanForDevices.unregister, scan)
+		with (
+			patch.dict(bdDetect._driverDevices, clear=True),
+			patch("hwPortUtils.listUsbDevices", return_value=[]),
+			patch("hwPortUtils.listComPorts", return_value=[]),
+			patch("hwPortUtils.listHidDevices", side_effect=[[], [device]]),
+			patch.object(braille.handler, "setDisplayByName", return_value=True) as setDisplay,
+		):
+			bdDetect.DriverRegistrar("fakeDriver").addUsbDevice(bdDetect.ProtocolType.HID, usbId)
+			for _ in range(2):
+				detector._bgScan(usb=True, bluetooth=False, limitToDevices=None, preferredDevice=None)
+		setDisplay.assert_called_once_with(
+			"fakeDriver",
+			detected=bdDetect.DeviceMatch(bdDetect.ProtocolType.HID, usbId, "fakePath", device),
+		)
 
 
 class TestDriverRegistration(unittest.TestCase):

@@ -9,8 +9,7 @@ such as addition, subtraction, multiplication, and division.
 Both binary and in-place operations are supported.
 """
 
-from __future__ import annotations  # noqa: I001
-from dataclasses import dataclass
+from dataclasses import dataclass  # noqa: I001
 from .. import lowLevel
 from .. import builder
 from ._base import _TypedInstruction

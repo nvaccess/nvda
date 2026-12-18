@@ -9,6 +9,7 @@ import gettext  # noqa: I001
 import unittest
 
 import config
+import textInfos
 from speech import speech as speechModule
 from characterProcessing import processSpeechSymbol
 from speech import (
@@ -31,6 +32,69 @@ from speech.extensions import filter_speechSequence, pre_speech
 from speech.types import SpeechSequence
 
 from .extensionPointTestHelpers import actionTester
+
+
+class Test_getFormatFieldSpeech(unittest.TestCase):
+	def test_smallCaps(self):
+		formatConfig = dict.fromkeys(config.conf["documentFormatting"], False)
+		formatConfig["reportSmallCaps"] = True
+
+		self.assertEqual(
+			speechModule.getFormatFieldSpeech(
+				textInfos.FormatField({"smallCaps": True, "underline": False}),
+				formatConfig=formatConfig,
+			),
+			["small caps"],
+		)
+		self.assertEqual(
+			speechModule.getFormatFieldSpeech(
+				textInfos.FormatField({"smallCaps": False, "underline": True}),
+				attrsCache=textInfos.FormatField({"smallCaps": True}),
+				formatConfig=formatConfig,
+			),
+			["not small caps"],
+		)
+
+	def test_links(self):
+		assert config.conf is not None
+		formatConfig = dict.fromkeys(config.conf["documentFormatting"], False)
+		formatConfig["reportLinks"] = True
+
+		# Entering link on line reading
+		self.assertEqual(
+			speechModule.getFormatFieldSpeech(
+				textInfos.FormatField({"link": True}),
+				attrsCache=textInfos.FormatField({"link": False}),
+				formatConfig=formatConfig,
+				unit=textInfos.UNIT_LINE,
+				extraDetail=False,
+			),
+			["link"],
+		)
+
+		# Exiting link on line reading: should NOT report "out of link" (#21182)
+		self.assertEqual(
+			speechModule.getFormatFieldSpeech(
+				textInfos.FormatField({"link": False}),
+				attrsCache=textInfos.FormatField({"link": True}),
+				formatConfig=formatConfig,
+				unit=textInfos.UNIT_LINE,
+				extraDetail=False,
+			),
+			[],
+		)
+
+		# Exiting link on character navigation: SHOULD report "out of link"
+		self.assertEqual(
+			speechModule.getFormatFieldSpeech(
+				textInfos.FormatField({"link": False}),
+				attrsCache=textInfos.FormatField({"link": True}),
+				formatConfig=formatConfig,
+				unit=textInfos.UNIT_CHARACTER,
+				extraDetail=True,
+			),
+			["out of link"],
+		)
 
 
 class Test_getSpellingSpeechAddCharMode(unittest.TestCase):

@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 
 from _magnifier.utils.errorHandling import MagnifierStartError
 from _magnifier.utils.types import Coordinates
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 from screenCurtain._screenCurtain import ScreenCurtain
 
 from tests.unit.test_magnifier.test_magnifier import _TestMagnifier

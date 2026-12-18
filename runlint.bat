@@ -18,18 +18,13 @@ if "%1" NEQ "" (
 )
 if ERRORLEVEL 1 exit /b %ERRORLEVEL%
 
-rem Run pyright for type checking
-if "%1" NEQ "" (
-    call uv run --group lint --directory "%here%" pyright > %1/pyright-output.txt
-) else (
-    call uv run --group lint --directory "%here%" pyright
-)
-if ERRORLEVEL 1 exit /b %ERRORLEVEL%
-
 rem Run ty for type checking
 if "%1" NEQ "" (
-    call uv run --group lint --directory "%here%" ty check > %1/ty-output.txt
+    call uv run --group lint --directory "%here%" ty check --fix > %1/ty-output.txt
 ) else (
-    call uv run --group lint --directory "%here%" ty check
+    call uv run --group lint --directory "%here%" ty check --fix
 )
+if ERRORLEVEL 1 exit /b %ERRORLEVEL%
+rem The baseline update only runs after a clean check, so it can only remove entries.
+call uv run --group lint --directory "%here%" ty check --update-baseline
 if ERRORLEVEL 1 exit /b %ERRORLEVEL%

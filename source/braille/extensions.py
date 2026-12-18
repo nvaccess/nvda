@@ -5,8 +5,6 @@
 
 """Extension points for the braille package."""
 
-from __future__ import annotations
-
 import extensionPoints
 
 from .display import DisplayDimensions

@@ -10,7 +10,7 @@ from ctypes import (  # noqa: I001
 	c_long,
 	windll,
 )
-from comtypes import HRESULT
+from comtypes import HRESULT  # pyright: ignore[reportPrivateImportUsage]
 
 
 dll = windll.shcore

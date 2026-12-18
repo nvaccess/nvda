@@ -3,7 +3,6 @@
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
-from __future__ import annotations
 
 import collections
 import ctypes.wintypes
@@ -136,7 +135,7 @@ class BrailleDisplayDriver(driverHandler.Driver):
 				return True
 		try:
 			next(cls.getManualPorts())
-		except (StopIteration, NotImplementedError):
+		except StopIteration, NotImplementedError:
 			pass
 		else:
 			return True
@@ -229,12 +228,12 @@ class BrailleDisplayDriver(driverHandler.Driver):
 		try:
 			next(bdDetect.getConnectedUsbDevicesForDriver(cls.name))
 			usb = True
-		except (LookupError, StopIteration):
+		except LookupError, StopIteration:
 			usb = False
 		try:
 			next(bdDetect.getPossibleBluetoothDevicesForDriver(cls.name))
 			bluetooth = True
-		except (LookupError, StopIteration):
+		except LookupError, StopIteration:
 			bluetooth = False
 		ports = collections.OrderedDict()
 		if usb or bluetooth:

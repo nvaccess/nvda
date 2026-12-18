@@ -8,8 +8,7 @@ This module contains the instructions that operate on floating point numbers.
 Including to create new floating point numbers, and check if an object is a floating point number.
 """
 
-from __future__ import annotations  # noqa: I001
-from dataclasses import dataclass
+from dataclasses import dataclass  # noqa: I001
 import ctypes
 from .. import lowLevel
 from .. import builder

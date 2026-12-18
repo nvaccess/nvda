@@ -9,6 +9,7 @@ Braille display driver for Handy Tech braille displays.
 """
 
 from collections import OrderedDict  # noqa: I001
+from typing import ClassVar
 
 from io import BytesIO
 import serial
@@ -264,7 +265,7 @@ class AtcMixin:
 	READ_SUPPRESS_AFTER_REFRESH_SECONDS = 0.25
 	READING_POSITION_MAX_JUMP_DURING_SETTLE = 2
 
-	def __init__(self, display: "BrailleDisplayDriver"):
+	def __init__(self, display: BrailleDisplayDriver):
 		super().__init__(display)
 		self._readingPosition: int | None = None
 		self._lastRefreshTime: float = 0.0
@@ -333,7 +334,7 @@ class TimeSyncFirmnessMixin:
 
 	def handleTime(self, timeBytes: bytes):
 		try:
-			displayDateTime = datetime.datetime(  # noqa: DTZ001
+			displayDateTime = datetime.datetime(
 				year=timeBytes[0] << 8 | timeBytes[1],
 				month=timeBytes[2],
 				day=timeBytes[3],
@@ -784,7 +785,7 @@ class BrailleDisplayDriver(braille.display.driver.BrailleDisplayDriver, Scriptab
 	timeout = 0.2
 	_sleepcounter = 0
 	_messageWindow = None
-	_instances = weakref.WeakSet()
+	_instances: ClassVar = weakref.WeakSet()
 
 	@classmethod
 	def registerAutomaticDetection(cls, driverRegistrar: bdDetect.DriverRegistrar):

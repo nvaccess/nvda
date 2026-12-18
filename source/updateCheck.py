@@ -10,9 +10,9 @@
 
 from collections.abc import Callable  # noqa: I001
 from datetime import datetime
+import json
 from typing import (
 	Any,
-	Optional,
 	Self,
 )
 from uuid import uuid4
@@ -39,7 +39,6 @@ import os
 import inspect
 import threading
 import time
-import pickle
 
 # #9818: one must import at least urllib.request in Python 3 in order to use full urllib functionality.
 import urllib.request
@@ -98,7 +97,7 @@ state: dict[str, Any] | None = None
 
 #: The single instance of L{AutoUpdateChecker} if automatic update checking is enabled,
 #: C{None} if it is disabled.
-autoChecker: Optional["AutoUpdateChecker"] = None
+autoChecker: AutoUpdateChecker | None = None
 
 
 @dataclass
@@ -376,8 +375,8 @@ class UpdateChecker(garbageHandler.TrackedObject):
 
 	def _bg(self):
 		assert state is not None
-		lastCheckDate = datetime.fromtimestamp(state["lastCheck"])  # noqa: DTZ006
-		nowDate = datetime.now()  # noqa: DTZ005
+		lastCheckDate = datetime.fromtimestamp(state["lastCheck"])
+		nowDate = datetime.now()
 		if (lastCheckDate.year, lastCheckDate.month) != (nowDate.year, nowDate.month):
 			# reset unique ID once a month
 			state["id"] = uuid4().hex
@@ -989,9 +988,8 @@ class DonateRequestDialog(wx.Dialog):
 
 def saveState():
 	try:
-		# #9038: Python 3 requires binary format when working with pickles.
-		with open(WritePaths.updateCheckStateFile, "wb") as f:
-			pickle.dump(state, f, protocol=0)
+		with open(WritePaths.updateCheckStateFile, "w", encoding="utf-8") as f:
+			json.dump(state, f)
 	except:  # noqa: E722
 		log.debugWarning("Error saving state", exc_info=True)
 
@@ -1032,9 +1030,8 @@ def _warnAndConfirmIfUpdatingRemotely() -> bool:
 def initialize():
 	global state, autoChecker
 	try:
-		# #9038: Python 3 requires binary format when working with pickles.
-		with open(WritePaths.updateCheckStateFile, "rb") as f:
-			state = pickle.load(f)
+		with open(WritePaths.updateCheckStateFile, "r", encoding="utf-8") as f:
+			state = json.load(f)
 	except:  # noqa: E722
 		log.debugWarning("Couldn't retrieve update state", exc_info=True)
 		state = None

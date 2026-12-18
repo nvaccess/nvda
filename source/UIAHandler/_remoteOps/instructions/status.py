@@ -7,8 +7,7 @@
 This module contains the instructions that operate on the status of operations.
 """
 
-from __future__ import annotations  # noqa: I001
-from dataclasses import dataclass
+from dataclasses import dataclass  # noqa: I001
 from .. import lowLevel
 from .. import builder
 from ._base import _TypedInstruction

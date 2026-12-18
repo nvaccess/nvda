@@ -1,5 +1,5 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2024-2026 NV Access Limited, Leonard de Ruijter, Shimmy0530
+# Copyright (C) 2024-2026 NV Access Limited, Leonard de Ruijter, Shimmy0530, Andrew Johnson
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
@@ -261,9 +261,12 @@ class Test_doInstallTerminateRunningNVDA(unittest.TestCase):
 	"""Tests for asking whether to end running copies of NVDA before installing."""
 
 	def setUp(self):
-		self.progressDialogMock = self.enterContext(patch("gui.installerGui.gui.IndeterminateProgressDialog"))
+		self.progressDialogMock = self.enterContext(patch("gui.installerGui._DeterminateProgressDialog"))
 		self.errorMock = self.enterContext(patch("gui.installerGui._showInstallationFailedError"))
 		self.enterContext(patch("gui.installerGui._isOtherNVDARunning", return_value=True))
+		self.isUserAnAdminMock = self.enterContext(
+			patch("gui.installerGui.shell32.IsUserAnAdmin", return_value=False),
+		)
 		self.execElevatedMock = self.enterContext(
 			patch("gui.installerGui.systemUtils.execElevated", return_value=1),
 		)
@@ -297,7 +300,26 @@ class Test_doInstallTerminateRunningNVDA(unittest.TestCase):
 		with patch("gui.installerGui._confirmTerminateRunningNVDA") as confirmMock:
 			installerGui.doInstall(isUpdate=isUpdate, silent=silent)
 		confirmMock.assert_not_called()
+		self.progressDialogMock.return_value.setStep.assert_called_once_with(installer._InstallStep.ELEVATE)
 		self.assertEqual(self.execElevatedMock.call_args.args[1][3], "0")
+
+	def test_reportsWaitAndElevateSteps(self):
+		"""The progress dialog reports the wait step while looking for running copies, then the elevate step."""
+		with patch("gui.installerGui._confirmTerminateRunningNVDA", return_value=True):
+			installerGui.doInstall(isUpdate=True)
+		self.assertEqual(
+			self.progressDialogMock.return_value.setStep.call_args_list,
+			[call(installer._InstallStep.WAIT_FOR_RUNNING_COPIES), call(installer._InstallStep.ELEVATE)],
+		)
+
+	def test_alreadyElevated_skipsElevateStep(self):
+		"""When NVDA already runs as administrator, the progress dialog doesn't report the elevate step."""
+		self.isUserAnAdminMock.return_value = True
+		with patch("gui.installerGui._confirmTerminateRunningNVDA", return_value=True):
+			installerGui.doInstall(isUpdate=True)
+		self.progressDialogMock.return_value.setStep.assert_called_once_with(
+			installer._InstallStep.WAIT_FOR_RUNNING_COPIES,
+		)
 
 
 class _ShouldWarnBeforeUpdateFactors(NamedTuple):
@@ -764,3 +786,99 @@ class Test_validatePortableDirectory(unittest.TestCase):
 				installerGui._validatePortableDirectory("%NVDA_TEST_PORTABLE_DIR%\\NVDA"),
 				"D:\\portable\\NVDA",
 			)
+
+
+class Test_walkProgramFiles(unittest.TestCase):
+	def setUp(self) -> None:
+		self._tempDir = tempfile.TemporaryDirectory()
+		for relPath in (
+			"nvda.exe",
+			"nvda_slave.exe",
+			"userConfig/nvda.ini",
+			"systemConfig/nvda.ini",
+			"lib/nvda.exe",
+			"lib/userConfig/file.txt",
+		):
+			path = pathlib.Path(self._tempDir.name, relPath)
+			path.parent.mkdir(parents=True, exist_ok=True)
+			path.touch()
+		pathlib.Path(self._tempDir.name, "emptyDir").mkdir()
+
+	def tearDown(self) -> None:
+		self._tempDir.cleanup()
+
+	def test_skipsConfigDirectoriesAndNvdaExeOnlyAtTopLevel(self):
+		self.assertEqual(
+			{relDir: set(fileNames) for relDir, fileNames in installer._walkProgramFiles(self._tempDir.name)},
+			{
+				".": {"nvda_slave.exe"},
+				"lib": {"nvda.exe"},
+				os.path.join("lib", "userConfig"): {"file.txt"},
+				"emptyDir": set(),
+			},
+		)
+
+
+class Test_InstallingOverNewerVersionDialog_warningText(unittest.TestCase):
+	"""Tests for the warning shown when installing over a newer or unknown version of NVDA."""
+
+	_DOWNGRADE_START = "You are attempting to install an earlier version of NVDA"
+	_CONFIG_RESET = "your configuration will be reset to factory defaults"
+
+	def _getWarningText(
+		self,
+		dialogClass: type[installerGui.InstallingOverNewerVersionDialog],
+		*,
+		isLauncher: bool,
+		baseConfigError: bool,
+		installState: installer.ComparisonState = installer.ComparisonState.DOWNGRADE,
+	) -> str:
+		# Construct the Python object only; the warning text does not depend on the native dialog.
+		dialog = dialogClass.__new__(dialogClass)
+		dialog.installState = installState
+		with (
+			patch.object(installerGui.globalVars.appArgs, "launcher", isLauncher),
+			patch.object(installerGui.config.conf, "baseConfigError", baseConfigError),
+		):
+			return dialog._warningText
+
+	@parameterized.expand(
+		[
+			("launcherWithConfigError", True, True, True),
+			("launcherWithValidConfig", True, False, False),
+			("runningCopyWithConfigError", False, True, False),
+		],
+	)
+	def test_installer_configResetWarning(
+		self,
+		_name: str,
+		isLauncher: bool,
+		baseConfigError: bool,
+		shouldWarn: bool,
+	):
+		text = self._getWarningText(
+			installerGui.InstallingOverNewerVersionDialog,
+			isLauncher=isLauncher,
+			baseConfigError=baseConfigError,
+		)
+		self.assertTrue(text.startswith(self._DOWNGRADE_START))
+		self.assertEqual(self._CONFIG_RESET in text, shouldWarn)
+
+	def test_installer_unknownVersion_configResetWarning(self):
+		text = self._getWarningText(
+			installerGui.InstallingOverNewerVersionDialog,
+			isLauncher=True,
+			baseConfigError=True,
+			installState=installer.ComparisonState.UNKNOWN,
+		)
+		self.assertTrue(text.startswith("An existing NVDA installation has been detected"))
+		self.assertIn(self._CONFIG_RESET, text)
+
+	def test_portableCopy_neverWarnsAboutConfigReset(self):
+		text = self._getWarningText(
+			installerGui.PortableCopyOverNewerVersionDialog,
+			isLauncher=True,
+			baseConfigError=True,
+		)
+		self.assertTrue(text.startswith("You are attempting to replace an existing portable copy"))
+		self.assertNotIn(self._CONFIG_RESET, text)

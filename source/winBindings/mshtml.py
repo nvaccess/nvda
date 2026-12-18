@@ -15,7 +15,7 @@ from ctypes.wintypes import (
 	HWND,
 	LPWSTR,
 )
-from comtypes import HRESULT
+from comtypes import HRESULT  # pyright: ignore[reportPrivateImportUsage]
 from comtypes.automation import VARIANT
 from objidl import IMoniker
 

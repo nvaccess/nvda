@@ -20,7 +20,7 @@ from ctypes.wintypes import (
 	HANDLE,
 )
 from comtypes import (
-	HRESULT,
+	HRESULT,  # pyright: ignore[reportPrivateImportUsage]
 )
 import NVDAState
 from winBindings.mmeapi import WAVEFORMATEX

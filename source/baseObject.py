@@ -7,7 +7,7 @@
 
 from typing import (  # noqa: I001
 	Any,
-	Union,
+	ClassVar,
 )
 from collections.abc import Callable
 import weakref
@@ -27,9 +27,9 @@ class Getter:
 
 	def __get__(
 		self,
-		instance: Union[Any, None, "AutoPropertyObject"],
+		instance: Any | None | AutoPropertyObject,
 		owner,
-	) -> Union[GetterReturnT, "Getter"]:
+	) -> GetterReturnT | Getter:
 		if isinstance(self.fget, classmethod):
 			return self.fget.__get__(instance, owner)()
 		elif instance is None:
@@ -46,9 +46,9 @@ class Getter:
 class CachingGetter(Getter):
 	def __get__(
 		self,
-		instance: Union[Any, None, "AutoPropertyObject"],
+		instance: Any | None | AutoPropertyObject,
 		owner,
-	) -> Union[GetterReturnT, "CachingGetter"]:
+	) -> GetterReturnT | CachingGetter:
 		if isinstance(self.fget, classmethod):
 			log.warning("Class properties do not support caching")
 			return self.fget.__get__(instance, owner)()
@@ -137,7 +137,7 @@ class AutoPropertyObject(garbageHandler.TrackedObject, metaclass=AutoPropertyTyp
 
 	#: Tracks the instances of this class; used by L{invalidateCaches}.
 	#: @type: weakref.WeakKeyDictionary
-	__instances = weakref.WeakKeyDictionary()
+	__instances: ClassVar = weakref.WeakKeyDictionary()
 	#: Specifies whether properties are cached by default;
 	#: can be overridden for individual properties by setting _cache_propertyName.
 	#: @type: bool

@@ -3,7 +3,7 @@
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
 
-from comtypes import COMError  # noqa: I001
+from comtypes import COMError  # noqa: I001  # pyright: ignore[reportPrivateImportUsage]
 from comtypes.hresult import S_OK
 import appModuleHandler
 import speech
@@ -93,7 +93,7 @@ class BookPageViewTreeInterceptor(
 				raise LookupError("Found hidden cell")
 			# Return the position of the found cell
 			return self.makeTextInfo(cell)
-		except (COMError, RuntimeError):
+		except COMError, RuntimeError:
 			# Any of the above calls could throw a COMError, and sometimes a RuntimeError.
 			# Treet this as the cell not existing.
 			raise LookupError

@@ -4,9 +4,7 @@
 # Copyright (C) 2023-2025 NV Access Limited
 
 
-from __future__ import annotations  # noqa: I001
-from typing import (  # noqa: UP035
-	Type,
+from typing import (  # noqa: I001
 	Self,
 	Generic,
 	TypeVar,
@@ -24,7 +22,7 @@ from ctypes import (
 from comtypes import (
 	GUID,
 	IUnknown,
-	COMError,
+	COMError,  # pyright: ignore[reportPrivateImportUsage]
 )
 import enum
 from UIAHandler import UIA

@@ -7,8 +7,7 @@
 This module contains the instructions that check for and call UI Automation custom extensions.
 """
 
-from __future__ import annotations  # noqa: I001
-from dataclasses import dataclass
+from dataclasses import dataclass  # noqa: I001
 import ctypes
 from .. import lowLevel
 from .. import builder

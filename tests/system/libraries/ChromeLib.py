@@ -236,7 +236,7 @@ class ChromeLib:
 			"\n<!-- "  # new line, start a HTML comment
 			"Sample generation time, to ensure that the test case title is reproducibly unique purely from"
 			" this test case string: \n"
-			f"{_datetime.datetime.now().isoformat()} "  # noqa: DTZ005
+			f"{_datetime.datetime.now().isoformat()} "
 			f" -->"  # end HTML comment
 		)
 		spy = _NvdaLib.getSpyLib()

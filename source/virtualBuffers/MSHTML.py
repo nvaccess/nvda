@@ -3,7 +3,7 @@
 # See the file COPYING for more details.
 # Copyright (C) 2009-2024 NV Access Limited, Babbage B.V., Accessolutions, Julien Cochuyt, Cyrille Bougot
 
-from comtypes import COMError  # noqa: I001
+from comtypes import COMError  # noqa: I001  # pyright: ignore[reportPrivateImportUsage]
 from . import VirtualBuffer, VirtualBufferTextInfo, VBufStorage_findMatch_word, VBufStorage_findMatch_notEmpty
 import controlTypes
 from controlTypes import TextPosition, TextAlign
@@ -143,7 +143,7 @@ class MSHTMLTextInfo(VirtualBufferTextInfo):
 				descNode = None
 				try:
 					descNode = self.obj.rootNVDAObject.HTMLNode.document.getElementById(ariaDescribedById)
-				except (COMError, NameError):
+				except COMError, NameError:
 					descNode = None
 				if not descNode:
 					try:
@@ -151,7 +151,7 @@ class MSHTMLTextInfo(VirtualBufferTextInfo):
 							self.obj.rootNVDAObject.HTMLNode.document,
 							ariaDescribedById,
 						)
-					except (COMError, NameError):
+					except COMError, NameError:
 						descNode = None
 				if descNode:
 					try:

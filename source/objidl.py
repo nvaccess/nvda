@@ -5,8 +5,8 @@
 
 from ctypes import c_int, c_longlong, c_ubyte, c_ulong, c_ulonglong, c_wchar_p, POINTER, Structure  # noqa: I001
 from ctypes.wintypes import HWND, BOOL
-from comtypes import HRESULT, GUID, COMMETHOD, IUnknown, tagBIND_OPTS2
-from comtypes.persist import IPersist
+from comtypes import HRESULT, GUID, COMMETHOD, IUnknown, tagBIND_OPTS2  # pyright: ignore[reportPrivateImportUsage]
+from comtypes.persist import IPersist  # pyright: ignore[reportPrivateImportUsage]
 import winBindings.ole32
 import winBindings.kernel32
 

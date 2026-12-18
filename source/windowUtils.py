@@ -22,7 +22,7 @@ from logHandler import log
 from abc import abstractmethod
 from baseObject import AutoPropertyObject
 from collections.abc import Iterator
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 from winBindings import user32
 
 if TYPE_CHECKING:
@@ -137,7 +137,7 @@ def threadDpiAwarenessContextOfWindow(window: int) -> Iterator[None]:
 		yield
 
 
-def _fetchWindowRect(window: int) -> "locationHelper.RectLTRB":
+def _fetchWindowRect(window: int) -> locationHelper.RectLTRB:
 	"""Fetch a window's bounding rectangle in the current thread's DPI awareness context.
 
 	:param window: The window handle.
@@ -152,7 +152,7 @@ def _fetchWindowRect(window: int) -> "locationHelper.RectLTRB":
 	return locationHelper.RectLTRB.fromCompatibleType(rect)
 
 
-def getPhysicalWindowRect(window: int) -> "locationHelper.RectLTRB":
+def getPhysicalWindowRect(window: int) -> locationHelper.RectLTRB:
 	"""Fetch a window's bounding rectangle in physical screen coordinates.
 
 	NVDA is per monitor DPI aware, so its own view of screen coordinates is physical.
@@ -164,7 +164,7 @@ def getPhysicalWindowRect(window: int) -> "locationHelper.RectLTRB":
 	return _fetchWindowRect(window)
 
 
-def getWindowRectInWindowDpiContext(window: int) -> "locationHelper.RectLTRB":
+def getWindowRectInWindowDpiContext(window: int) -> locationHelper.RectLTRB:
 	"""Fetch a window's bounding rectangle as seen from the window's own DPI awareness context.
 
 	For a window whose coordinates are DPI virtualized by the system,
@@ -182,7 +182,7 @@ def getWindowRectInWindowDpiContext(window: int) -> "locationHelper.RectLTRB":
 		return _fetchWindowRect(window)
 
 
-def getWindowRectInUnawareDpiContext(window: int) -> "locationHelper.RectLTRB":
+def getWindowRectInUnawareDpiContext(window: int) -> locationHelper.RectLTRB:
 	"""Fetch a window's bounding rectangle as seen by a DPI unaware process.
 
 	This is the 96 DPI based view the system presents to DPI unaware callers.
@@ -273,7 +273,7 @@ class CustomWindow(AutoPropertyObject):
 		"""The class name of this window."""
 		return None
 
-	_hwndsToInstances = weakref.WeakValueDictionary()
+	_hwndsToInstances: ClassVar = weakref.WeakValueDictionary()
 
 	def __init__(
 		self,

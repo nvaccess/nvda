@@ -3,7 +3,6 @@
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
-from __future__ import annotations
 
 import dataclasses
 from typing import (
@@ -272,7 +271,7 @@ class BrailleBuffer(baseObject.AutoPropertyObject):
 										end = newEnd
 										showContinuationMark = True
 										break
-				except (ValueError, IndexError):
+				except ValueError, IndexError:
 					# No space on line - fall back to display-edge cut.
 					if self._isMidWordCut(end, bufferEnd):
 						end -= 1

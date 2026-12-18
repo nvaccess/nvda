@@ -1,7 +1,7 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2006-2026 NV Access Limited, Bill Dengler, Joseph Lee
-# This file is covered by the GNU General Public License.
-# See the file COPYING for more details.
+# Copyright (C) 2006-2026 NV Access Limited, Bill Dengler, Joseph Lee, Leonard de Ruijter
+# This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
+# For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 """A module used to record Windows versions.
 It is also used to define feature checks such as
@@ -10,16 +10,18 @@ making sure NVDA can run on a minimum supported version of Windows.
 When working on this file, consider moving to winAPI.
 """
 
-from typing import Any  # noqa: I001
-import sys
-import os
 import functools
+import os
+import sys
 import winreg
-import platform
+from ctypes import WinError, byref
+from ctypes.wintypes import USHORT
+from typing import Any
+
 import NVDAState
+import winBindings.kernel32
 from config.registry import RegistryKey
 from logHandler import log
-
 
 # Records a mapping between Windows builds and release names.
 # These include build 10240 for Windows 10 1507 and releases with multiple release builds.
@@ -47,6 +49,12 @@ _BUILDS_TO_RELEASE_NAMES: dict[int, str] = {
 	26200: "Windows 11 25H2",
 	26300: "Windows 11 26H2",
 }
+
+_NATIVE_MACHINE_NAMES: dict[int, str] = {
+	winBindings.kernel32.IMAGE_FILE_MACHINE.AMD64: "AMD64",
+	winBindings.kernel32.IMAGE_FILE_MACHINE.ARM64: "ARM64",
+}
+"""Maps native machine values to processor architecture names."""
 
 
 @functools.lru_cache(maxsize=1)
@@ -201,6 +209,14 @@ def getWinVer() -> WinVersion:
 			buildRevision = winreg.QueryValueEx(currentVersion, "UBR")[0]
 		except FileNotFoundError:
 			buildRevision = 0
+	processMachine = USHORT()
+	nativeMachine = USHORT()
+	if not winBindings.kernel32.IsWow64Process2(
+		winBindings.kernel32.GetCurrentProcess(),
+		byref(processMachine),
+		byref(nativeMachine),
+	):
+		raise WinError()
 	return WinVersion(
 		major=winVer.major,
 		minor=winVer.minor,
@@ -209,7 +225,7 @@ def getWinVer() -> WinVersion:
 		releaseName=releaseName,
 		servicePack=winVer.service_pack,
 		productType=("workstation", "domain controller", "server")[winVer.product_type - 1],
-		processorArchitecture=platform.machine(),
+		processorArchitecture=_NATIVE_MACHINE_NAMES[nativeMachine.value],
 	)
 
 

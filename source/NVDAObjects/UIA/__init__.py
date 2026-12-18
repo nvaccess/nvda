@@ -6,8 +6,7 @@
 
 """Support for UI Automation (UIA) controls."""
 
-from __future__ import annotations  # noqa: I001
-import typing
+import typing  # noqa: I001
 from typing import (  # noqa: UP035
 	List,  # noqa: F401
 	Optional,  # noqa: F401
@@ -19,7 +18,7 @@ from collections.abc import Generator, Callable
 import array
 import ctypes
 from ctypes.wintypes import POINT
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 import time
 import numbers
 import oleacc
@@ -232,6 +231,15 @@ class UIATextInfo(textInfos.TextInfo):
 				textPosition = TextPosition.BASELINE
 		formatField["text-position"] = textPosition
 
+	def _getFormatFieldSmallCaps(
+		self,
+		fetch: Callable[[int], int],
+		formatField: textInfos.FormatField,
+	):
+		val = fetch(UIAHandler.UIA_CapStyleAttributeId)
+		if val != UIAHandler.handler.reservedNotSupportedValue:
+			formatField["smallCaps"] = val == 1
+
 	def _getFormatFieldStyle(self, fetch: Callable[[int], int], formatField: textInfos.FormatField):
 		val = fetch(UIAHandler.UIA_StyleNameAttributeId)
 		if val != UIAHandler.handler.reservedNotSupportedValue:
@@ -381,7 +389,7 @@ class UIATextInfo(textInfos.TextInfo):
 		)
 		try:
 			textRange = textRange.QueryInterface(UIAHandler.IUIAutomationTextRange3)
-		except (COMError, AttributeError):
+		except COMError, AttributeError:
 			fetcher = UIATextRangeAttributeValueFetcher(textRange)
 		else:
 			# Precalculate all the IDs we could possibly need so that they can be fetched in one cross-process call where supported
@@ -398,6 +406,8 @@ class UIATextInfo(textInfos.TextInfo):
 			if formatConfig["reportSuperscriptsAndSubscripts"]:
 				IDs.add(UIAHandler.UIA_IsSuperscriptAttributeId)
 				IDs.add(UIAHandler.UIA_IsSubscriptAttributeId)
+			if formatConfig["reportSmallCaps"]:
+				IDs.add(UIAHandler.UIA_CapStyleAttributeId)
 			if formatConfig["reportParagraphIndentation"]:
 				IDs.update(set(paragraphIndentIDs))
 			if formatConfig["reportAlignment"]:
@@ -430,6 +440,8 @@ class UIATextInfo(textInfos.TextInfo):
 			self._getFormatFieldFontAttributes(fetch, formatField)
 		if formatConfig["reportSuperscriptsAndSubscripts"]:
 			self._getFormatFieldSuperscriptsAndSubscripts(fetch, formatField)
+		if formatConfig["reportSmallCaps"]:
+			self._getFormatFieldSmallCaps(fetch, formatField)
 		if formatConfig["reportStyle"]:
 			self._getFormatFieldStyle(fetch, formatField)
 		if formatConfig["reportParagraphIndentation"]:
@@ -1986,7 +1998,8 @@ class UIA(Window):
 		UIAHandler.UIA_DragIsGrabbedPropertyId,
 	}
 
-	_focusPrefetchUIAPropertyIDs = {  # noqa: RUF012
+	_focusPrefetchUIAPropertyIDs: typing.ClassVar[set[int]] = {
+		UIAHandler.UIA_NamePropertyId,
 		UIAHandler.UIA_FullDescriptionPropertyId,
 		UIAHandler.UIA_HelpTextPropertyId,
 		UIAHandler.UIA_AccessKeyPropertyId,
@@ -2789,7 +2802,7 @@ class ComboBoxWithoutValuePattern(UIA):
 	def _get_value(self):
 		try:
 			return self.UIASelectionPattern.GetCurrentSelection().GetElement(0).CurrentName
-		except (COMError, AttributeError):
+		except COMError, AttributeError:
 			return None
 
 

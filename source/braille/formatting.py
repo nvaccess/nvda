@@ -5,8 +5,6 @@
 
 """Braille font-formatting markers and the helpers that render them into format-field braille."""
 
-from __future__ import annotations
-
 from enum import StrEnum
 from typing import NamedTuple
 
