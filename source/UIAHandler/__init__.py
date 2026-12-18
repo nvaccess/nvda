@@ -35,7 +35,7 @@ from comInterfaces.UIAutomationClient import *
 from comtypes import (
 	CLSCTX_INPROC_SERVER,
 	CoCreateInstance,
-	COMError,
+	COMError,  # pyright: ignore[reportPrivateImportUsage]
 	COMObject,
 	IUnknown,
 	byref,
@@ -71,6 +71,9 @@ baseCachePropertyIDs = {
 The base cache request is attached to all event handler registrations and to the base tree walker,
 so event senders and elements fetched through them carry these properties in their element cache.
 """
+
+_focusEventCachedPropertyIDs = baseCachePropertyIDs - {UIA.UIA_NamePropertyId}
+"""UIA property IDs for which the NVDAObject created for a focus event uses the sender's cached values."""
 
 #: The window class name for Microsoft Word documents.
 # Microsoft Word's UI Automation implementation
@@ -587,7 +590,7 @@ class UIAHandler(COMObject):
 		if winVersion.getWinVer() >= winVersion.WIN11:
 			UIARemote.terminate()
 
-	def _registerGlobalEventHandlers(self, handler: "UIAHandler"):
+	def _registerGlobalEventHandlers(self, handler: UIAHandler):
 		self.clientObject.AddFocusChangedEventHandler(self.baseCacheRequest, handler)
 		if isinstance(self.clientObject, UIA.IUIAutomation6):
 			self.globalEventHandlerGroup = self.clientObject.CreateEventHandlerGroup()
@@ -637,7 +640,7 @@ class UIAHandler(COMObject):
 			)
 		self.addEventHandlerGroup(self.rootElement, self.globalEventHandlerGroup)
 
-	def _createLocalEventHandlerGroup(self, handler: "UIAHandler"):
+	def _createLocalEventHandlerGroup(self, handler: UIAHandler):
 		if isinstance(self.clientObject, UIA.IUIAutomation6):
 			self.localEventHandlerGroup = self.clientObject.CreateEventHandlerGroup()
 			self.localEventHandlerGroupWithTextChanges = self.clientObject.CreateEventHandlerGroup()
@@ -926,7 +929,11 @@ class UIAHandler(COMObject):
 				)
 			return
 		try:
-			obj = NVDAObjects.UIA.UIA(windowHandle=window, UIAElement=sender)
+			obj = NVDAObjects.UIA.UIA(
+				windowHandle=window,
+				UIAElement=sender,
+				initialUIACachedPropertyIDs=_focusEventCachedPropertyIDs,
+			)
 		except Exception:  # noqa: BLE001
 			if _isDebug():
 				log.debugWarning(

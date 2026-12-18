@@ -7,10 +7,11 @@
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 import itertools  # noqa: I001
+import enum
 from typing import (
 	TYPE_CHECKING,
 )
-from comtypes import COMError
+from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
 from annotation import (
 	_AnnotationNavigation,
 	_AnnotationNavigationNode,
@@ -170,7 +171,7 @@ def toggleBooleanValue(
 def toggleIntegerValue(
 	configSection: str,
 	configKey: str,
-	enumClass: "DisplayStringEnum",
+	enumClass: DisplayStringEnum,
 	messageTemplate: str,
 ) -> None:
 	"""
@@ -190,6 +191,17 @@ def toggleIntegerValue(
 	state = enumClass(newValue)
 	msg = messageTemplate.format(mode=state.displayString)
 	ui.message(msg)
+
+
+class _LinePart(enum.Enum):
+	"""A part of the line with respect to the position of the cursor (system caret or review) on that line."""
+
+	#: The whole line.
+	ALL = enum.auto()
+	#: From the start of the line to the system caret or review cursor.
+	START = enum.auto()
+	#: From the system caret or review cursor to the end of the line.
+	END = enum.auto()
 
 
 class GlobalCommands(ScriptableObject):
@@ -305,24 +317,53 @@ class GlobalCommands(ScriptableObject):
 		gestures=("kb(desktop):NVDA+upArrow", "kb(laptop):NVDA+l"),
 		speakOnDemand=True,
 	)
-	def script_reportCurrentLine(self, gesture):
-		obj = api.getFocusObject()
-		treeInterceptor = obj.treeInterceptor
-		if (
-			isinstance(treeInterceptor, treeInterceptorHandler.DocumentTreeInterceptor)
-			and not treeInterceptor.passThrough
-		):
-			obj = treeInterceptor
-		try:
-			info = obj.makeTextInfo(textInfos.POSITION_CARET)
-		except (NotImplementedError, RuntimeError):
-			info = obj.makeTextInfo(textInfos.POSITION_FIRST)
+	def script_reportCurrentLine(self, gesture: inputCore.InputGesture):
+		self._readLineHelper(_LinePart.ALL)
+
+	def _readLineHelper(self, part: _LinePart) -> None:
+		if not isinstance(part, _LinePart):
+			raise TypeError(f"'part' should be an instance of _LinePart; got {type(part).__name__}.")
+		info = self._getTIAtCaret(fallbackToPOSITION_FIRST=(part is _LinePart.ALL), reportFailure=True)
+		if info is None:
+			return
+		info.collapse()
+		caretInfo = info.copy()
 		info.expand(textInfos.UNIT_LINE)
+		if part is _LinePart.END:
+			info.start = caretInfo.start
+		elif part is _LinePart.START:
+			info.end = caretInfo.end
 		scriptCount = getLastScriptRepeatCount()
 		if scriptCount == 0:
 			speech.speakTextInfo(info, unit=textInfos.UNIT_LINE, reason=controlTypes.OutputReason.CARET)
 		else:
 			speech.spellTextInfo(info, useCharacterDescriptions=scriptCount > 1)
+
+	@script(
+		description=_(
+			# Translators: Input help mode message for read from the beginning of the line up to caret command.
+			"Reads text from the beginning of the line up to the caret position. "
+			"Pressing this key twice spells this text. "
+			"Pressing three times spells this text using character descriptions.",
+		),
+		category=SCRCAT_SYSTEMCARET,
+		speakOnDemand=True,
+	)
+	def script_readLineStartToCaret(self, gesture: inputCore.InputGesture):
+		self._readLineHelper(_LinePart.START)
+
+	@script(
+		description=_(
+			# Translators: Input help mode message for read from the caret to the end of the line command.
+			"Reads text from the caret position to the end of the line. "
+			"Pressing this key twice spells this text. "
+			"Pressing three times spells this text using character descriptions.",
+		),
+		category=SCRCAT_SYSTEMCARET,
+		speakOnDemand=True,
+	)
+	def script_readCaretToLineEnd(self, gesture: inputCore.InputGesture):
+		self._readLineHelper(_LinePart.END)
 
 	@script(
 		# Translators: Input help mode message for left mouse click command.
@@ -379,7 +420,7 @@ class GlobalCommands(ScriptableObject):
 		),
 		category=SCRCAT_MOUSE,
 	)
-	def script_mouseScrollUp(self, gesture: "inputCore.InputGesture") -> None:
+	def script_mouseScrollUp(self, gesture: inputCore.InputGesture) -> None:
 		mouseHandler.scrollMouseWheel(winUser.WHEEL_DELTA, isVertical=True)
 
 	@script(
@@ -389,7 +430,7 @@ class GlobalCommands(ScriptableObject):
 		),
 		category=SCRCAT_MOUSE,
 	)
-	def script_mouseScrollDown(self, gesture: "inputCore.InputGesture") -> None:
+	def script_mouseScrollDown(self, gesture: inputCore.InputGesture) -> None:
 		mouseHandler.scrollMouseWheel(-winUser.WHEEL_DELTA, isVertical=True)
 
 	@script(
@@ -399,7 +440,7 @@ class GlobalCommands(ScriptableObject):
 		),
 		category=SCRCAT_MOUSE,
 	)
-	def script_mouseScrollLeft(self, gesture: "inputCore.InputGesture") -> None:
+	def script_mouseScrollLeft(self, gesture: inputCore.InputGesture) -> None:
 		mouseHandler.scrollMouseWheel(-winUser.WHEEL_DELTA, isVertical=False)
 
 	@script(
@@ -409,7 +450,7 @@ class GlobalCommands(ScriptableObject):
 		),
 		category=SCRCAT_MOUSE,
 	)
-	def script_mouseScrollRight(self, gesture: "inputCore.InputGesture") -> None:
+	def script_mouseScrollRight(self, gesture: inputCore.InputGesture) -> None:
 		mouseHandler.scrollMouseWheel(winUser.WHEEL_DELTA, isVertical=False)
 
 	@script(
@@ -434,7 +475,7 @@ class GlobalCommands(ScriptableObject):
 			obj = treeInterceptor
 		try:
 			info = obj.makeTextInfo(textInfos.POSITION_SELECTION)
-		except (RuntimeError, NotImplementedError):
+		except RuntimeError, NotImplementedError:
 			info = None
 		if not info or info.isCollapsed:
 			# Translators: The message reported when there is no selection
@@ -471,7 +512,7 @@ class GlobalCommands(ScriptableObject):
 		try:
 			info = obj.makeTextInfo(textInfos.POSITION_SELECTION)
 			return info.copy()
-		except (RuntimeError, NotImplementedError):
+		except RuntimeError, NotImplementedError:
 			return None
 
 	@script(
@@ -618,7 +659,7 @@ class GlobalCommands(ScriptableObject):
 		description=_("Toggles between desktop and laptop keyboard layout"),
 		category=SCRCAT_INPUT,
 	)
-	def script_toggleKeyboardLayout(self, gesture: "inputCore.InputGesture") -> None:
+	def script_toggleKeyboardLayout(self, gesture: inputCore.InputGesture) -> None:
 		val = config.conf["keyboard"]["keyboardLayout"]
 		if val == "desktop":
 			newVal = "laptop"
@@ -637,7 +678,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_SPEECH,
 		gesture="kb:NVDA+2",
 	)
-	def script_toggleSpeakTypedCharacters(self, gesture: "inputCore.InputGesture") -> None:
+	def script_toggleSpeakTypedCharacters(self, gesture: inputCore.InputGesture) -> None:
 		toggleIntegerValue(
 			configSection="keyboard",
 			configKey="speakTypedCharacters",
@@ -653,7 +694,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_SPEECH,
 		gesture="kb:NVDA+3",
 	)
-	def script_toggleSpeakTypedWords(self, gesture: "inputCore.InputGesture") -> None:
+	def script_toggleSpeakTypedWords(self, gesture: inputCore.InputGesture) -> None:
 		toggleIntegerValue(
 			configSection="keyboard",
 			configKey="speakTypedWords",
@@ -719,7 +760,7 @@ class GlobalCommands(ScriptableObject):
 		),
 		category=SCRCAT_DOCUMENTFORMATTING,
 	)
-	def script_toggleReportFontAttributes(self, gesture: "inputCore.InputGesture"):
+	def script_toggleReportFontAttributes(self, gesture: inputCore.InputGesture):
 		currentValue = config.conf["documentFormatting"]["fontAttributeReporting"]
 		nextValue = OutputMode((currentValue + 1) % len(OutputMode.__members__))
 		match nextValue:
@@ -735,6 +776,8 @@ class GlobalCommands(ScriptableObject):
 			case OutputMode.SPEECH_AND_BRAILLE:
 				# Translators: A state in which font attributes are both spoken and brailled.
 				status = _("Speak and braille font attributes")
+			case _:
+				pass
 		config.conf["documentFormatting"]["fontAttributeReporting"] = nextValue
 		ui.message(status)
 
@@ -1386,7 +1429,7 @@ class GlobalCommands(ScriptableObject):
 		reviewPosition = api.getReviewPosition()
 		try:
 			reviewPositionStartPoint = reviewPosition.pointAtStart
-		except (NotImplementedError, LookupError):
+		except NotImplementedError, LookupError:
 			reviewPositionStartPoint = None
 
 		if (
@@ -1541,7 +1584,7 @@ class GlobalCommands(ScriptableObject):
 						info.expand(textInfos.UNIT_LINE)
 						if not info.isCollapsed:
 							textList.append(info.text)
-				except (RuntimeError, NotImplementedError):
+				except RuntimeError, NotImplementedError:
 					# No caret or selection on this object.
 					pass
 			else:
@@ -1973,6 +2016,11 @@ class GlobalCommands(ScriptableObject):
 		speakOnDemand=True,
 	)
 	def script_review_currentLine(self, gesture: inputCore.InputGesture):
+		self._reviewLineHelper(_LinePart.ALL)
+
+	def _reviewLineHelper(self, part: _LinePart) -> None:
+		if not isinstance(part, _LinePart):
+			raise TypeError(f"'part' should be an instance of _LinePart; got {type(part).__name__}.")
 		info = api.getReviewPosition().copy()
 		# This script is available on the lock screen via getSafeScripts, as such
 		# ensure the review position does not contain secure information
@@ -1980,7 +2028,13 @@ class GlobalCommands(ScriptableObject):
 		if objectBelowLockScreenAndWindowsIsLocked(info.obj):
 			ui.reviewMessage(gui.blockAction.Context.WINDOWS_LOCKED.translatedMessage)
 			return
+		info.collapse()
+		reviewInfo = info.copy()
 		info.expand(textInfos.UNIT_LINE)
+		if part is _LinePart.END:
+			info.start = reviewInfo.start
+		elif part is _LinePart.START:
+			info.end = reviewInfo.end
 		# Explicitly tether here
 		braille.handler.handleReviewMove(shouldAutoTether=True)
 		scriptCount = getLastScriptRepeatCount()
@@ -1988,6 +2042,32 @@ class GlobalCommands(ScriptableObject):
 			speech.speakTextInfo(info, unit=textInfos.UNIT_LINE, reason=controlTypes.OutputReason.CARET)
 		else:
 			speech.spellTextInfo(info, useCharacterDescriptions=scriptCount > 1)
+
+	@script(
+		description=_(
+			# Translators: Input help mode message for read from the beginning of the line up to review cursor command.
+			"Reads the text from the beginning of the line up to the review cursor. "
+			"Pressing twice spells this text. "
+			"Pressing three times spells this text using character descriptions.",
+		),
+		category=SCRCAT_TEXTREVIEW,
+		speakOnDemand=True,
+	)
+	def script_review_readFromLineStart(self, gesture: inputCore.InputGesture):
+		self._reviewLineHelper(_LinePart.START)
+
+	@script(
+		description=_(
+			# Translators: Input help mode message for read from review cursor to the end of the line command.
+			"Reads the text from the review cursor to the end of the line. "
+			"Pressing twice spells this text. "
+			"Pressing three times spells this text using character descriptions.",
+		),
+		category=SCRCAT_TEXTREVIEW,
+		speakOnDemand=True,
+	)
+	def script_review_readToLineEnd(self, gesture: inputCore.InputGesture):
+		self._reviewLineHelper(_LinePart.END)
 
 	@script(
 		description=_(
@@ -2043,7 +2123,7 @@ class GlobalCommands(ScriptableObject):
 			info.expand(textInfos.UNIT_PAGE)
 			info.collapse()
 			res = info.move(textInfos.UNIT_PAGE, -1)
-		except (ValueError, NotImplementedError):
+		except ValueError, NotImplementedError:
 			# Translators: a message reported when movement by page is unsupported
 			ui.reviewMessage(_("Movement by page not supported"))
 			return
@@ -2079,7 +2159,7 @@ class GlobalCommands(ScriptableObject):
 			res = info.move(textInfos.UNIT_PAGE, 1)
 			newPage = info.copy()
 			newPage.expand(textInfos.UNIT_PAGE)
-		except (ValueError, NotImplementedError):
+		except ValueError, NotImplementedError:
 			# Translators: a message reported when movement by page is unsupported
 			ui.reviewMessage(_("Movement by page not supported"))
 			return
@@ -2673,6 +2753,7 @@ class GlobalCommands(ScriptableObject):
 			"reportFontSize",
 			"fontAttributeReporting",
 			"reportSuperscriptsAndSubscripts",
+			"reportSmallCaps",
 			"reportHighlight",
 			"reportColor",
 			"reportStyle",
@@ -2756,7 +2837,7 @@ class GlobalCommands(ScriptableObject):
 			obj = treeInterceptor
 		try:
 			return obj.makeTextInfo(textInfos.POSITION_CARET)
-		except (NotImplementedError, RuntimeError):
+		except NotImplementedError, RuntimeError:
 			if fallbackToPOSITION_FIRST:
 				return obj.makeTextInfo(textInfos.POSITION_FIRST)
 			else:
@@ -3539,7 +3620,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_CONFIG,
 	)
 	@gui.blockAction.when(gui.blockAction.Context.MODAL_DIALOG_OPEN)
-	def script_activateVisionSettingsDialog(self, gesture: "inputCore.InputGesture"):
+	def script_activateVisionSettingsDialog(self, gesture: inputCore.InputGesture):
 		wx.CallAfter(gui.mainFrame.onVisionSettingsCommand, None)
 
 	@script(
@@ -3611,12 +3692,30 @@ class GlobalCommands(ScriptableObject):
 		wx.CallAfter(gui.mainFrame.onDocumentFormattingCommand, None)
 
 	@script(
+		# Translators: Input help mode message for go to document navigation settings command.
+		description=_("Shows NVDA's document navigation settings"),
+		category=SCRCAT_CONFIG,
+	)
+	@gui.blockAction.when(gui.blockAction.Context.MODAL_DIALOG_OPEN)
+	def script_activateDocumentNavigationDialog(self, gesture: inputCore.InputGesture):
+		wx.CallAfter(gui.mainFrame.onDocumentNavigationSettingsCommand, None)
+
+	@script(
+		# Translators: Input help mode message for go to Math settings command.
+		description=_("Shows NVDA's math settings"),
+		category=SCRCAT_CONFIG,
+	)
+	@gui.blockAction.when(gui.blockAction.Context.MODAL_DIALOG_OPEN)
+	def script_activateMathSettings(self, gesture: inputCore.InputGesture):
+		wx.CallAfter(gui.mainFrame.onMathSettingsCommand, None)
+
+	@script(
 		# Translators: Input help mode message for go to Remote Access settings command.
 		description=pgettext("remote", "Shows the Remote Access settings"),
 		category=SCRCAT_CONFIG,
 	)
 	@gui.blockAction.when(gui.blockAction.Context.MODAL_DIALOG_OPEN)
-	def script_activateRemoteAccessSettings(self, gesture: "inputCore.InputGesture"):
+	def script_activateRemoteAccessSettings(self, gesture: inputCore.InputGesture):
 		wx.CallAfter(gui.mainFrame.onRemoteAccessSettingsCommand, None)
 
 	@script(
@@ -3625,7 +3724,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_CONFIG,
 	)
 	@gui.blockAction.when(gui.blockAction.Context.MODAL_DIALOG_OPEN)
-	def script_activateAddonStoreSettings(self, gesture: "inputCore.InputGesture"):
+	def script_activateAddonStoreSettings(self, gesture: inputCore.InputGesture):
 		wx.CallAfter(gui.mainFrame.onAddonStoreSettingsCommand, None)
 
 	@script(
@@ -3634,7 +3733,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_CONFIG,
 	)
 	@gui.blockAction.when(gui.blockAction.Context.MODAL_DIALOG_OPEN)
-	def script_activateWindowsOCRSettings(self, gesture: "inputCore.InputGesture"):
+	def script_activateWindowsOCRSettings(self, gesture: inputCore.InputGesture):
 		wx.CallAfter(gui.mainFrame.onUwpOcrCommand, None)
 
 	@script(
@@ -3643,7 +3742,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_CONFIG,
 	)
 	@gui.blockAction.when(gui.blockAction.Context.MODAL_DIALOG_OPEN)
-	def script_activateAdvancedSettings(self, gesture: "inputCore.InputGesture"):
+	def script_activateAdvancedSettings(self, gesture: inputCore.InputGesture):
 		wx.CallAfter(gui.mainFrame.onAdvancedSettingsCommand, None)
 
 	@script(
@@ -4773,7 +4872,7 @@ class GlobalCommands(ScriptableObject):
 			return
 		try:
 			p = api.getReviewPosition().pointAtStart
-		except (NotImplementedError, LookupError):
+		except NotImplementedError, LookupError:
 			p = None
 		if p:
 			x = p.x
@@ -4844,12 +4943,12 @@ class GlobalCommands(ScriptableObject):
 				try:
 					mathMl = obj.mathMl
 					sourceObj = obj
-				except (NotImplementedError, LookupError):
+				except NotImplementedError, LookupError:
 					mathMl = None
 		else:
 			try:
 				sourceObj = reviewPosition.NVDAObjectAtStart
-			except (NotImplementedError, LookupError):
+			except NotImplementedError, LookupError:
 				pass
 		if not mathMl:
 			# Translators: Reported when the user attempts math interaction
@@ -5043,7 +5142,7 @@ class GlobalCommands(ScriptableObject):
 			finally:
 				self._toggleScreenCurtainMessage = message
 				ui.message(message, speechPriority=speech.priorities.Spri.NOW)
-				return  # noqa: B012
+			return
 		elif (  # enable it
 			scriptCount in (0, 1)  # 1 press (temp enable) or 2 presses (enable)
 		):
@@ -5146,7 +5245,7 @@ class GlobalCommands(ScriptableObject):
 	@script(
 		description=_(
 			# Translators: Describes a command.
-			"Increase the magnification level",
+			"Increase the magnification level, or start the magnifier",
 		),
 		category=SCRCAT_MAGNIFIER,
 		gesture="kb:NVDA+shift+=",
@@ -5409,7 +5508,7 @@ class GlobalCommands(ScriptableObject):
 		),
 		category=SCRCAT_SYSTEMCARET,
 	)
-	def script_cycleParagraphStyle(self, gesture: "inputCore.InputGesture") -> None:
+	def script_cycleParagraphStyle(self, gesture: inputCore.InputGesture) -> None:
 		from documentNavigation.paragraphHelper import nextParagraphStyle
 
 		newFlag: config.featureFlag.FeatureFlag = nextParagraphStyle()
@@ -5424,7 +5523,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_AUDIO,
 		gesture="kb:NVDA+alt+s",
 	)
-	def script_cycleSoundSplit(self, gesture: "inputCore.InputGesture") -> None:
+	def script_cycleSoundSplit(self, gesture: inputCore.InputGesture) -> None:
 		audio._toggleSoundSplitState()
 
 	@script(
@@ -5437,7 +5536,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_SYSTEMCARET,
 		speakOnDemand=True,
 	)
-	def script_reportCaretLanguage(self, gesture: "inputCore.InputGesture"):
+	def script_reportCaretLanguage(self, gesture: inputCore.InputGesture):
 		info = self._getTIAtCaret()
 		if info is None:
 			log.debugWarning("No caret")
@@ -5475,7 +5574,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_REMOTE,
 	)
 	@gui.blockAction.when(gui.blockAction.Context.REMOTE_ACCESS_DISABLED)
-	def script_toggleRemoteMute(self, gesture: "inputCore.InputGesture"):
+	def script_toggleRemoteMute(self, gesture: inputCore.InputGesture):
 		_remoteClient._remoteClient.toggleMute()
 
 	@script(
@@ -5484,7 +5583,7 @@ class GlobalCommands(ScriptableObject):
 		description=pgettext("remote", "Sends the contents of the clipboard to the remote computer"),
 	)
 	@gui.blockAction.when(gui.blockAction.Context.REMOTE_ACCESS_DISABLED)
-	def script_pushClipboard(self, gesture: "inputCore.InputGesture"):
+	def script_pushClipboard(self, gesture: inputCore.InputGesture):
 		_remoteClient._remoteClient.pushClipboard()
 
 	@script(
@@ -5493,7 +5592,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_REMOTE,
 	)
 	@gui.blockAction.when(gui.blockAction.Context.REMOTE_ACCESS_DISABLED)
-	def script_copyRemoteLink(self, gesture: "inputCore.InputGesture"):
+	def script_copyRemoteLink(self, gesture: inputCore.InputGesture):
 		_remoteClient._remoteClient.copyLink()
 
 	@script(
@@ -5502,7 +5601,7 @@ class GlobalCommands(ScriptableObject):
 		description=pgettext("remote", "Disconnects from the current Remote Access session"),
 	)
 	@gui.blockAction.when(gui.blockAction.Context.REMOTE_ACCESS_DISABLED)
-	def script_disconnectFromRemote(self, gesture: "inputCore.InputGesture"):
+	def script_disconnectFromRemote(self, gesture: inputCore.InputGesture):
 		if not _remoteClient._remoteClient.isConnected:
 			# Translators: A message indicating that the remote client is not connected.
 			ui.message(pgettext("remote", "Not connected"))
@@ -5519,7 +5618,7 @@ class GlobalCommands(ScriptableObject):
 		gui.blockAction.Context.SECURE_MODE,
 		gui.blockAction.Context.MODAL_DIALOG_OPEN,
 	)
-	def script_connectToRemote(self, gesture: "inputCore.InputGesture"):
+	def script_connectToRemote(self, gesture: inputCore.InputGesture):
 		if _remoteClient._remoteClient.isConnected() or _remoteClient._remoteClient.isConnecting:
 			# Translators: A message indicating that the remote client is already connected.
 			ui.message(_("Already connected"))
@@ -5533,7 +5632,7 @@ class GlobalCommands(ScriptableObject):
 		gesture="kb:NVDA+alt+r",
 	)
 	@gui.blockAction.when(gui.blockAction.Context.REMOTE_ACCESS_DISABLED)
-	def script_toggleRemoteConnection(self, gesture: "inputCore.InputGesture") -> None:
+	def script_toggleRemoteConnection(self, gesture: inputCore.InputGesture) -> None:
 		if _remoteClient._remoteClient.isConnected() or _remoteClient._remoteClient.isConnecting:
 			self.script_disconnectFromRemote(gesture)
 		else:
@@ -5549,7 +5648,7 @@ class GlobalCommands(ScriptableObject):
 		gesture="kb:NVDA+alt+tab",
 	)
 	@gui.blockAction.when(gui.blockAction.Context.REMOTE_ACCESS_DISABLED)
-	def script_sendKeys(self, gesture: "inputCore.InputGesture"):
+	def script_sendKeys(self, gesture: inputCore.InputGesture):
 		_remoteClient._remoteClient.toggleRemoteKeyControl(gesture)
 
 	@script(
@@ -5561,7 +5660,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_REMOTE,
 	)
 	@gui.blockAction.when(gui.blockAction.Context.REMOTE_ACCESS_DISABLED)
-	def script_sendSAS(self, gesture: "inputCore.InputGesture"):
+	def script_sendSAS(self, gesture: inputCore.InputGesture):
 		_remoteClient._remoteClient.sendSAS()
 
 	@script(
@@ -5573,7 +5672,7 @@ class GlobalCommands(ScriptableObject):
 		category=SCRCAT_SPEECH,
 		speakOnDemand=True,
 	)
-	def script_repeatLastSpokenInformation(self, gesture: "inputCore.InputGesture") -> None:
+	def script_repeatLastSpokenInformation(self, gesture: inputCore.InputGesture) -> None:
 		lastSpeech = speech.speech._lastSpeech
 		if lastSpeech is None:
 			return
@@ -5596,7 +5695,7 @@ class GlobalCommands(ScriptableObject):
 		gesture="kb:NVDA+control+x",
 		category=SCRCAT_SPEECH,
 	)
-	def script_copyLastSpokenInformation(self, gesture: "inputCore.InputGesture") -> None:
+	def script_copyLastSpokenInformation(self, gesture: inputCore.InputGesture) -> None:
 		lastSpeech = speech.speech._lastSpeech
 		if lastSpeech is None:
 			# Translators: Reported when there is no last spoken information to copy.
