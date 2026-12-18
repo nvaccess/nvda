@@ -97,7 +97,10 @@ class Connection[LocalService_t: Service | None, RemoteService_t: Service]:
 		return thread
 
 	@staticmethod
-	def _bgEventLoop(connRef: weakref.ref[Connection], name: str) -> None:
+	def _bgEventLoop[L: Service | None, R: Service](
+		connRef: weakref.ref[Connection[L, R]],
+		name: str,
+	) -> None:
 		# Hold only a weak reference while waiting for work,
 		# so the serving thread never keeps the Connection (and hence the child process) alive on its own.
 		conn = connRef()

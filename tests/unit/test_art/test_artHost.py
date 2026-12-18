@@ -13,7 +13,7 @@ import subprocess
 import sys
 import threading
 import unittest
-from typing import IO, TYPE_CHECKING, cast
+from typing import IO, TYPE_CHECKING, cast, override
 from unittest.mock import MagicMock, patch
 
 import globalVars
@@ -46,6 +46,7 @@ class TestRootServices(unittest.TestCase):
 	are cheapest to test without one.
 	"""
 
+	@override
 	def setUp(self):
 		coreStream, hostStream = PipeStream.create_pair()
 		self.coreService = CoreRootService()
@@ -55,6 +56,7 @@ class TestRootServices(unittest.TestCase):
 		self.coreConn.bgEventLoop(daemon=True)
 		self.hostConn.bgEventLoop(daemon=True)
 
+	@override
 	def tearDown(self):
 		self.hostConn.close()
 		self.coreConn.close()
@@ -116,7 +118,7 @@ else:
 	_TestCaseBase = type("_TestCaseBase", (), {})
 
 
-class HostControllerConformanceMixin[T: HostController](_TestCaseBase):
+class HostControllerConformanceMixin[T: HostController[object]](_TestCaseBase):
 	"""Behaviour every :class:`HostController` implementation must exhibit.
 
 	Written once and run against both implementations, because conformance to a single protocol is
@@ -128,12 +130,13 @@ class HostControllerConformanceMixin[T: HostController](_TestCaseBase):
 		"""Build the controller under test."""
 		raise NotImplementedError
 
+	@override
 	def setUp(self):
 		self.controller: T = self.makeController()
 		self.addCleanup(self.controller.terminate)
-		self.conn: Connection | None = None
+		self.conn: Connection[CoreRootService, HostRootService] | None = None
 
-	def startHost(self) -> Connection:
+	def startHost(self) -> Connection[CoreRootService, HostRootService]:
 		"""Start the host and return core's control connection."""
 		stream = self.controller.start()
 		self.assertIsInstance(stream, PipeStream)
@@ -189,6 +192,7 @@ class HostControllerConformanceMixin[T: HostController](_TestCaseBase):
 class TestThreadHostController(HostControllerConformanceMixin[ThreadHostController], unittest.TestCase):
 	"""The thread-backed fake, which is the default substrate for tests."""
 
+	@override
 	def makeController(self) -> ThreadHostController:
 		return ThreadHostController()
 
@@ -211,6 +215,7 @@ class TestSubprocessHostController(
 	These are the tests a thread cannot stand in for.
 	"""
 
+	@override
 	def makeController(self) -> SubprocessHostController:
 		return SubprocessHostController()
 
@@ -418,7 +423,7 @@ class TestExceptionTaxonomyAcrossProcess(unittest.TestCase):
 			cwd=globalVars.appDir,
 			creationflags=subprocess.CREATE_NO_WINDOW,
 		)
-		self.addCleanup(cast(IO, process.stderr).close)
+		self.addCleanup(cast(IO[bytes], process.stderr).close)
 		self.addCleanup(process.kill)
 		conn = Connection(
 			claimProcessControlStream(process),
@@ -434,7 +439,7 @@ class TestExceptionTaxonomyAcrossProcess(unittest.TestCase):
 			raise
 		# The probe writes a short diagnostic and never fills the pipe, so reading after it exits
 		# cannot deadlock.
-		diagnostic = cast(IO, process.stderr).read().decode(errors="replace")
+		diagnostic = cast(IO[bytes], process.stderr).read().decode(errors="replace")
 		self.assertEqual(
 			process.returncode,
 			0,

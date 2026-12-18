@@ -5,7 +5,7 @@
 
 """The root service the host exposes to core over the control connection."""
 
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, override
 
 import rpyc
 
@@ -28,6 +28,7 @@ class HostRootService(Service):
 		super().__init__()
 		self._conn: rpyc.Connection | None = None
 
+	@override
 	def on_connect(self, conn: rpyc.Connection) -> None:
 		"""Record the connection so :attr:`coreRoot` can reach core.
 
@@ -36,6 +37,7 @@ class HostRootService(Service):
 		super().on_connect(conn)
 		self._conn = conn
 
+	@override
 	def on_disconnect(self, conn: rpyc.Connection) -> None:
 		"""Tear the service down when core drops the control connection.
 

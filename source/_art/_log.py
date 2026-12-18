@@ -55,7 +55,7 @@ if os.environ.get(_HOST_MARKER_ENV):
 		stacklevel: int
 		extra: Mapping[str, object] | None
 
-	class _HostLogger(logging.LoggerAdapter):
+	class _HostLogger(logging.LoggerAdapter[logging.Logger]):
 		"""A stdlib logger extended with the NVDA ``Logger`` methods ART's shared code uses.
 
 		Only ``debugWarning`` is needed today.

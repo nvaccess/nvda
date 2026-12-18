@@ -38,7 +38,7 @@ class Service(rpyc.Service):
 
 	def __init__(self) -> None:
 		super().__init__()
-		self._dependentConnections: list[Connection] = []
+		self._dependentConnections: list[Connection[Service | None, Service]] = []
 		self._dependantServices: list[weakref.ref[Service]] = []
 
 	@classmethod
@@ -63,12 +63,12 @@ class Service(rpyc.Service):
 
 		return wrapper
 
-	def _addDependentConnection(
+	def _addDependentConnection[L: Service | None, R: Service](
 		self,
 		stream: Stream,
-		localService: Service | None = None,
+		localService: L,
 		name: str | None = None,
-	) -> Connection:
+	) -> Connection[L, R]:
 		"""Open a connection bound to this service's lifetime.
 
 		The connection is closed automatically when this service is terminated.
@@ -83,7 +83,7 @@ class Service(rpyc.Service):
 
 		if name is None:
 			name = f"dependent connection of {type(self).__name__}"
-		conn = Connection(stream, localService, name=name)
+		conn = Connection[L, R](stream, localService, name=name)
 		self._dependentConnections.append(conn)
 		conn.bgEventLoop(daemon=True)
 		return conn

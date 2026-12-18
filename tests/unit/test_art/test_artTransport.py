@@ -6,6 +6,7 @@
 """Unit tests for the ``_art.transport`` package (the rpyc-over-pipes transport core)."""
 
 import unittest
+from typing import override
 
 import rpyc
 from _art.transport import Connection, PipeStream, Service
@@ -47,6 +48,7 @@ class _EchoService(Service):
 class TestArtTransport(unittest.TestCase):
 	"""Exercise the transport over an in-process duplex pipe pair."""
 
+	@override
 	def setUp(self):
 		serverStream, clientStream = PipeStream.create_pair()
 		self.serverService = _EchoService()
@@ -56,6 +58,7 @@ class TestArtTransport(unittest.TestCase):
 		self.clientConn.bgEventLoop(daemon=True)
 		self.remote = self.clientConn.remoteService
 
+	@override
 	def tearDown(self):
 		self.clientConn.close()
 		self.serverConn.close()

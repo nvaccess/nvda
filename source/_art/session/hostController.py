@@ -274,7 +274,7 @@ class SubprocessHostController:
 			CloseHandle(targetProcess)
 
 
-def claimProcessControlStream(process: subprocess.Popen) -> Stream:
+def claimProcessControlStream[T: str | bytes](process: subprocess.Popen[T]) -> PipeStream:
 	"""Take sole ownership of a child's standard input and output as a control stream.
 
 	Using ``PipeStream(process.stdout, process.stdin)`` sets up a double free:
