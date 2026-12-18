@@ -9,7 +9,7 @@ It is copied into the (system test specific) NVDA profile directory. It becomes 
 of a package.
 """
 
-import gettext  # noqa: I001
+import gettext
 import typing
 from collections.abc import Callable
 from typing import (
