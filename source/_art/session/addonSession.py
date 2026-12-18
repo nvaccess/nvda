@@ -971,14 +971,14 @@ class AddonSession[HostPipeEnd]:
 		if timeout is not None and not 0 < timeout < float("inf"):
 			raise ValueError("timeout must be finite and positive")
 		with self._stateChanged:
-			match self._state:
+			oldState = self._state
+			match oldState:
 				case SessionState.NEW | SessionState.STOPPED | SessionState.FAILING | SessionState.FAILED:
-					if self._state is SessionState.NEW:
+					if oldState is SessionState.NEW:
 						self._setState(SessionState.STOPPED)
 					return
 				case SessionState.STARTING | SessionState.READY | SessionState.STOPPING:
-					oldState = self._state
-					if self._state is not SessionState.STOPPING:
+					if oldState is not SessionState.STOPPING:
 						# ``start`` stops the host if ``state`` is ``STOPPING`` when launch has finished.
 						if timeout is not None:
 							self._shutdownTimeout = timeout
