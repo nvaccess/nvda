@@ -55,7 +55,9 @@ from .threadHostController import ThreadHostController
 
 if TYPE_CHECKING:
 	from collections.abc import Callable
+	from unittest.mock import Mock
 
+	from _art.transport import Service
 	from rpyc.core.stream import Stream
 
 #: Bound on anything involving a real process or a background thread, in seconds.
@@ -221,7 +223,7 @@ class TestExceptionDiagnostic(unittest.TestCase):
 
 	def test_tracebackLookupFailure(self) -> None:
 		class BrokenTraceback(Exception):
-			def __getattribute__(self, name: str):
+			def __getattribute__(self, name: str) -> object:
 				if name == "__traceback__":
 					raise KeyboardInterrupt()
 				return super().__getattribute__(name)
@@ -308,7 +310,7 @@ class TestExceptionDiagnostic(unittest.TestCase):
 
 	def test_unavailableMetadata(self) -> None:
 		class BrokenMetadata(type):
-			def __getattribute__(self, name: str):
+			def __getattribute__(self, name: str) -> object:
 				if name == "__module__":
 					raise KeyboardInterrupt()
 				return super().__getattribute__(name)
