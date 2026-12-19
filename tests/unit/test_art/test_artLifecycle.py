@@ -221,7 +221,7 @@ class TestExceptionDiagnostic(unittest.TestCase):
 
 	def test_tracebackLookupFailure(self) -> None:
 		class BrokenTraceback(Exception):
-			def __getattribute__(self, name):
+			def __getattribute__(self, name: str):
 				if name == "__traceback__":
 					raise KeyboardInterrupt()
 				return super().__getattribute__(name)
@@ -308,7 +308,7 @@ class TestExceptionDiagnostic(unittest.TestCase):
 
 	def test_unavailableMetadata(self) -> None:
 		class BrokenMetadata(type):
-			def __getattribute__(self, name):
+			def __getattribute__(self, name: str):
 				if name == "__module__":
 					raise KeyboardInterrupt()
 				return super().__getattribute__(name)
@@ -520,7 +520,7 @@ class TestStartupOperationFailures(unittest.TestCase):
 		)
 		addStopSessionToCleanup(self, self.session)
 
-	def cleanup(self, conn) -> None:
+	def cleanup(self, conn: Connection) -> None:
 		try:
 			self.realCleanup(conn)
 		finally:
@@ -535,7 +535,7 @@ class TestStartupOperationFailures(unittest.TestCase):
 			patch.object(threading.Thread, "start", autospec=True, side_effect=self.startThread),
 		)
 
-	def startThread(self, thread):
+	def startThread(self, thread: threading.Thread):
 		if thread.name == self.failedThreadName:
 			raise self.error
 		return self.realThreadStart(thread)
@@ -583,7 +583,7 @@ class TestStartupOperationFailures(unittest.TestCase):
 		self.failThreadStart(AddonSession._ROOT_FETCHER_NAME)
 		self.assertLaunchFailure(StartupOperation.START_ROOT_LOOKUP_WORKER)
 
-	def failCoreRootLookup(self, conn):
+	def failCoreRootLookup(self, conn: Connection):
 		if isinstance(conn._localService, CoreRootService):
 			raise self.error
 		return self.realRemoteService.__get__(conn, type(conn))
@@ -635,7 +635,7 @@ class TestRootLookupConnectionLoss(unittest.TestCase):
 		self.enterContext(patch.object(self.session, "_waitForStartupStep", side_effect=self.waitForStep))
 		self.lookupErrors: list[BaseException] = []
 
-	def waitForStep(self, predicate, deadline):
+	def waitForStep[R](self, predicate: Callable[[], R], deadline: float) -> R:
 		self.waitCalls += 1
 		if self.waitCalls == 2:
 			# The first wait receives the lookup exception; the second must await classification.
@@ -700,7 +700,7 @@ class TestConnectionLossOwnership(unittest.TestCase):
 		# These tests exercise the handoff to cleanup without starting another worker.
 		self.stopHost = self.enterContext(patch.object(self.session, "_stopHost"))
 
-	def waitForExit(self, timeout):
+	def waitForExit(self, timeout: float):
 		self.waitEntered.set()
 		if not self.releaseWait.wait(_TIMEOUT):
 			raise AssertionError("Test did not release the exit wait")
@@ -1036,7 +1036,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		stopErrors: list[Exception] = []
 		realTerminate = self.controller.terminate
 
-		def ignoreShutdown(service) -> None:
+		def ignoreShutdown(service: HostRootService) -> None:
 			shutdownReceived.set()
 
 		def terminate() -> None:
@@ -1078,7 +1078,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		statesWhenTerminated: list[SessionState] = []
 		realShutdown = HostRootService.shutdown
 
-		def shutdown(service) -> None:
+		def shutdown(service: HostRootService) -> None:
 			statesWhenTerminated.append(session.state)
 			realShutdown(service)
 
@@ -1100,12 +1100,12 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		realShutdown = HostRootService.shutdown
 		realWaitFor = session._stateChanged.wait_for
 
-		def shutdown(service) -> None:
+		def shutdown(service: HostRootService) -> None:
 			shutdownStarted.set()
 			releaseShutdown.wait()
 			realShutdown(service)
 
-		def waitFor(predicate, timeout=None):
+		def waitFor[R](predicate: Callable[[], R], timeout: float | None = None) -> R:
 			if threading.current_thread() is secondStopper:
 				# Record the actual predicate result while its state lock is held.
 				predicateResults.append(bool(predicate()))
@@ -1307,17 +1307,17 @@ class TestConcurrentShutdown(unittest.TestCase):
 		# Readiness is signalled explicitly by the test; no transport loop is needed.
 		self.threads.append(threading.current_thread())
 
-	def waitForExit(self, timeout) -> int:
+	def waitForExit(self, timeout: float) -> int:
 		self.exitWaitEntered.set()
 		self.releaseExit.wait()
 		return 0
 
-	def waitForState(self, predicate, timeout=None):
+	def waitForState[R](self, predicate: Callable[[], R], timeout: float | None = None) -> None:
 		if (event := self.waiting.get(threading.current_thread().name)) is not None:
 			event.set()
 		return self.realWaitFor(predicate, timeout)
 
-	def doShutdown(self, timeout) -> None:
+	def doShutdown(self, timeout: float | None) -> None:
 		self.threads.append(threading.current_thread())
 		try:
 			self.realShutdown(timeout)
@@ -1331,13 +1331,13 @@ class TestConcurrentShutdown(unittest.TestCase):
 		except Exception as error:  # noqa: BLE001 -- surface worker errors on the test thread.
 			self.workerErrors.append(error)
 
-	def runCall(self, name, operation, kwargs) -> None:
+	def runCall[**P](self, name: str, operation: Callable[P, object], kwargs: P.kwargs) -> None:
 		try:
 			operation(**kwargs)
 		except Exception as error:  # noqa: BLE001 -- assert caller outcomes on the test thread.
 			self.errors[name].append(error)
 
-	def startCall(self, name, operation, **kwargs):
+	def startCall[P](self, name: str, operation: Callable[P, object], **kwargs: P.kwargs) -> threading.Thread:
 		"""Start a caller and wait until it reaches a condition wait in the session."""
 		self.waiting[name] = threading.Event()
 		self.errors[name] = []
@@ -1458,7 +1458,7 @@ class TestStartupFailureNotification(unittest.TestCase):
 		self.startErrors: list[Exception] = []
 		self.threads: list[threading.Thread] = []
 
-	def startSession(self, hostBody) -> None:
+	def startSession(self, hostBody: Callable[[Connection], None]) -> None:
 		"""Start a thread-backed host, with failure cleanup held until test teardown."""
 		self.controller = ThreadHostController(name="name", run=makeHostRun(hostBody))
 		self.session = AddonSession(self.controller)
@@ -1519,11 +1519,11 @@ class TestStartupFailureNotification(unittest.TestCase):
 		readinessWaitEntered = threading.Event()
 		realWaitForReady = AddonSession._waitForReady
 
-		def hostBody(conn) -> None:
+		def hostBody(conn: Connection) -> None:
 			# Keep the host alive without reporting readiness.
 			self.releaseHost.wait()
 
-		def waitForReady(session, deadline):
+		def waitForReady(session: AddonSession, deadline: float) -> None:
 			readinessWaitEntered.set()
 			return realWaitForReady(session, deadline)
 
@@ -1536,11 +1536,11 @@ class TestStartupFailureNotification(unittest.TestCase):
 		rootLookupEntered = threading.Event()
 		realRemoteService = Connection.remoteService
 
-		def hostBody(conn) -> None:
+		def hostBody(conn: Connection) -> None:
 			entrypoint._signalReadiness(conn)
 			self.releaseHost.wait()
 
-		def remoteService(conn):
+		def remoteService[R: Service](conn: Connection[Service | None, R]) -> R | object:
 			if isinstance(conn._localService, CoreRootService):
 				self.threads.append(threading.current_thread())
 				rootLookupEntered.set()
@@ -1616,7 +1616,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.controller.poll.return_value = 0
 		realStart = threading.Thread.start
 
-		def startThread(thread):
+		def startThread(thread: threading.Thread) -> None:
 			# Let the test harness start; fail the worker it subsequently tries to launch.
 			if thread.name == "test shutdown error":
 				return realStart(thread)
@@ -1809,7 +1809,7 @@ class TestShutdownErrors(unittest.TestCase):
 		hostRoot = SimpleNamespace(shutdown=MagicMock())
 		originalFailure = StopTimeoutFailure(_SHORT_GRACE)
 
-		def waitForExit(timeout) -> int:
+		def waitForExit(timeout: float | None) -> int:
 			waitEntered.set()
 			if not releaseWait.wait(_TIMEOUT):
 				raise AssertionError("Test did not release the cooperative worker")
@@ -1902,7 +1902,7 @@ class TestShutdownErrors(unittest.TestCase):
 			closeEntered.set()
 			releaseClose.wait()
 
-		def waitFor(predicate, timeout=None):
+		def waitFor[R](predicate: Callable[[], R], timeout: float | None = None) -> R:
 			# The cleanup worker starts only after stop reaches this wait in STOPPING.
 			stopWaiting.set()
 			return realWaitFor(predicate, timeout)
@@ -2025,7 +2025,7 @@ class TestCleanupRetry(unittest.TestCase):
 		except Exception as error:  # noqa: BLE001 -- report worker errors on the test thread.
 			self.errors.append(error)
 
-	def delayedShutdown(self, timeout) -> None:
+	def delayedShutdown(self, timeout: float) -> None:
 		print("delayedShutdown: adding self to threads...")
 		self.threads.append(threading.current_thread())
 		print("delayedShutdown: setting workerEntered...")
@@ -2254,7 +2254,7 @@ class TestStartupTimeout(unittest.TestCase):
 		"""Let the stop caller join startup before its timeout is reported as failure."""
 		realWait = session._waitForStartupStep
 
-		def wait(predicate, deadline):
+		def wait(predicate: Callable[[], bool], deadline: float) -> None:
 			try:
 				return realWait(predicate, deadline)
 			except TimeoutError:
@@ -2366,7 +2366,12 @@ class TestStartupTimeout(unittest.TestCase):
 					)
 
 	@staticmethod
-	def doBlockedOperation(blockedOperationStarted, release, failAfterRelease, blockedOperation):
+	def doBlockedOperation(
+		blockedOperationStarted: threading.Event,
+		release: threading.Event,
+		failAfterRelease: bool,
+		blockedOperation: Mock,
+	) -> object:
 		def inner(*args, **kwargs):
 			blockedOperationStarted.set()
 			release.wait(_TIMEOUT)
@@ -3083,7 +3088,7 @@ class TestHeartbeat(unittest.TestCase):
 	def subclassedResponsePings[T](event: threading.Event) -> Callable[[rpyc.core.protocol.Connection, T], T]:
 		def handlePing[T](self: rpyc.core.protocol.Connection, data: T) -> T:
 			class Subclass(type(data)):
-				def exposed___eq__(self, other):
+				def exposed___eq__(self, other: object) -> bool:
 					event.set()
 					return super().__eq__(self, other)
 
