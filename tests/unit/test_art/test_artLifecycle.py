@@ -339,7 +339,7 @@ class TestExceptionDiagnostic(unittest.TestCase):
 		class TracebackLocal:
 			pass
 
-		def capture():
+		def capture() -> tuple[ExceptionDiagnostic, weakref.ref[OriginalError], weakref.ref[TracebackLocal]]:
 			local = TracebackLocal()
 			try:
 				raise OriginalError("failure")
@@ -535,7 +535,7 @@ class TestStartupOperationFailures(unittest.TestCase):
 			patch.object(threading.Thread, "start", autospec=True, side_effect=self.startThread),
 		)
 
-	def startThread(self, thread: threading.Thread):
+	def startThread(self, thread: threading.Thread) -> None:
 		if thread.name == self.failedThreadName:
 			raise self.error
 		return self.realThreadStart(thread)
@@ -583,7 +583,7 @@ class TestStartupOperationFailures(unittest.TestCase):
 		self.failThreadStart(AddonSession._ROOT_FETCHER_NAME)
 		self.assertLaunchFailure(StartupOperation.START_ROOT_LOOKUP_WORKER)
 
-	def failCoreRootLookup(self, conn: Connection):
+	def failCoreRootLookup(self, conn: Connection) -> Service:
 		if isinstance(conn._localService, CoreRootService):
 			raise self.error
 		return self.realRemoteService.__get__(conn, type(conn))
@@ -700,7 +700,7 @@ class TestConnectionLossOwnership(unittest.TestCase):
 		# These tests exercise the handoff to cleanup without starting another worker.
 		self.stopHost = self.enterContext(patch.object(self.session, "_stopHost"))
 
-	def waitForExit(self, timeout: float):
+	def waitForExit(self, timeout: float) -> int | None:
 		self.waitEntered.set()
 		if not self.releaseWait.wait(_TIMEOUT):
 			raise AssertionError("Test did not release the exit wait")
@@ -1232,7 +1232,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		controller = ThreadHostController("name")
 		realStart = controller.start
 
-		def start():
+		def start() -> None:
 			isStarting.set()
 			finishStarting.wait(_TIMEOUT)
 			return realStart()
@@ -2371,8 +2371,8 @@ class TestStartupTimeout(unittest.TestCase):
 		release: threading.Event,
 		failAfterRelease: bool,
 		blockedOperation: Mock,
-	) -> object:
-		def inner(*args: object, **kwargs: object):
+	) -> Callable[..., object]:
+		def inner(*args: object, **kwargs: object) -> object:
 			blockedOperationStarted.set()
 			release.wait(_TIMEOUT)
 			if failAfterRelease:
@@ -2496,7 +2496,7 @@ class TestStartupTimeout(unittest.TestCase):
 		fetch = session._fetchHostRoot
 		fetching = threading.Event()
 
-		def fetchRoot(deadline: float):
+		def fetchRoot(deadline: float) -> HostRootService:
 			fetching.set()
 			return fetch(deadline)
 
@@ -2954,7 +2954,7 @@ class TestHeartbeat(unittest.TestCase):
 			conn._conn._HANDLERS[rpyc.core.consts.HANDLE_PING] = pingHandler
 			realClose = conn._localService._conn.close
 
-			def close():
+			def close() -> None:
 				self.release.set()
 				return realClose()
 
@@ -3016,7 +3016,7 @@ class TestHeartbeat(unittest.TestCase):
 					self.__countGet: int = 0
 					super().__init__(*args, **kwargs)
 
-				def get(self, *args: object, **kwargs: object):
+				def get(self, *args: object, **kwargs: object) -> object:
 					if self.__countGet <= wakeImmediatelyAfterSending:
 						self.__countGet += 1
 					else:
