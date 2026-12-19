@@ -5,19 +5,21 @@
 
 """Logic for NVDA + Google Chrome tests"""
 
-import typing  # noqa: I001
+import enum as _enum
 import os
+import typing
+
+import NvdaLib as _NvdaLib
+from AssertsLib import AssertsLib as _AssertsLib
+
+# Imported for type information
+from ChromeLib import ChromeLib as _ChromeLib
 from robot.libraries.BuiltIn import BuiltIn
 
 # imported methods start with underscore (_) so they don't get imported into robot files as keywords
 from SystemTestSpy import (
 	_getLib,
 )
-
-# Imported for type information
-from ChromeLib import ChromeLib as _ChromeLib
-from AssertsLib import AssertsLib as _AssertsLib
-import NvdaLib as _NvdaLib
 
 _builtIn: BuiltIn = BuiltIn()
 _chrome: _ChromeLib = _getLib("ChromeLib")
@@ -70,6 +72,8 @@ AUTO_DIALECT_SWITCHING_KEY = ["speech", "autoDialectSwitching"]
 REPORT_LANGUAGE_KEY = ["speech", "reportLanguage"]
 REPORT_NOT_SUPPORTED_LANGUAGE_KEY = ["speech", "reportNotSupportedLanguage"]
 READ_DETAILS_GESTURE = "NVDA+d"
+REPORT_NOT_SUPPORTED_LANGUAGE_KEY = ["speech", "reportNotSupportedLanguage"]
+REPORT_DPUB_ROLES = ["documentFormatting", "reportDpubRoles"]
 
 
 def _getNoVBuf_AriaDetails_sample() -> str:
@@ -3280,3 +3284,121 @@ def test_maxLineLength_upperLimit():
 	_builtIn.should_be_equal_as_integers(len(actualSpeech.strip()), 800)
 	actualSpeech = _chrome.getSpeechAfterKey("downArrow")
 	_asserts.strings_match(actualSpeech, "After Test Case Marker")
+
+
+def _get_dpubRoles_sample() -> str:
+	return """
+		<a role="doc-backlink" href="#">a backlink</a>
+		<div role="doc-colophon">This text has the role of colophon.</div>
+		<div role="doc-credit">This text has the role of credit.</div>
+	"""
+
+
+class DpubRoleLevel(_enum.IntEnum):
+	"""DPUB role reporting levels, should match the configuration values used in NVDA."""
+
+	NONE = 0
+	SOME = 1
+	MOST = 2
+	ALL = 3
+
+
+def _doTest_dpubRoles(reportingLevel: DpubRoleLevel) -> None:
+	_chrome.prepareChrome(_get_dpubRoles_sample())
+	spy: NVDASpyLib = _NvdaLib.getSpyLib()
+	spy.set_configValue(REPORT_DPUB_ROLES, reportingLevel.value)
+	spy.setBrailleCellCount(400)
+	actualSpeech, actualBraille = _pressKeyAndCollectSpeechAndBraille("control+downArrow", 3)
+	expectedOutputs = [
+		# role, content, roleLevel.
+		("back link", "a backlink", DpubRoleLevel.SOME),
+		("colophon", "This text has the role of colophon.", DpubRoleLevel.MOST),
+		("credit", "This text has the role of credit.", DpubRoleLevel.ALL),
+	]
+	for index, (role, content, dpubRoleLevel) in enumerate(expectedOutputs):
+		expectedSpeechParts = [content]
+		expectedBrailleParts = [content]
+		if reportingLevel >= dpubRoleLevel:
+			expectedSpeechParts.insert(0, role)
+			expectedBrailleParts.insert(0, role)
+		_asserts.speech_contains(
+			actualSpeech[index],
+			expectedSpeechParts,
+			message=f"Speech mismatch at reporting level {reportingLevel.name}",
+		)
+		_asserts.braille_contains(
+			actualBraille[index],
+			expectedBrailleParts,
+			message=f"Braille mismatch at reporting level {reportingLevel.name}",
+		)
+
+
+def _pressKeyAndCollectSpeechAndBraille(key: str, numberOfTimes: int) -> tuple[list[str], list[str]]:
+	actualSpeech: list[str] = []
+	actualBraille: list[str] = []
+	for _ in range(numberOfTimes):
+		speech, braille = _NvdaLib.getSpeechAndBrailleAfterKey(key)
+		# collect all output before asserting to show full picture of behavior.
+		actualSpeech.append(speech)
+		actualBraille.append(braille)
+	return actualSpeech, actualBraille
+
+
+def test_dpub_roles_level_none():
+	"""Test DPUB roles when the level is set to none."""
+	_doTest_dpubRoles(
+		reportingLevel=DpubRoleLevel.NONE,
+	)
+
+
+def test_dpub_roles_level_some():
+	"""Test DPUB roles when the level is set to some."""
+	_doTest_dpubRoles(
+		reportingLevel=DpubRoleLevel.SOME,
+	)
+
+
+def test_dpub_roles_level_most():
+	"""Test DPUB roles when the level is set to most."""
+	_doTest_dpubRoles(
+		reportingLevel=DpubRoleLevel.MOST,
+	)
+
+
+def test_dpub_roles_level_all():
+	"""Test DPUB roles when the level is set to all."""
+	_doTest_dpubRoles(
+		reportingLevel=DpubRoleLevel.ALL,
+	)
+
+
+def test_dpub_roles_roledescription():
+	"""Test DPUB roles when the role description is present."""
+	_chrome.prepareChrome(
+		"<div role='doc-abstract' "
+		"aria-roledescription='some description for speech' "
+		"aria-brailleroledescription='some description for braille'>"
+		"This is an abstract.</div>",
+	)
+	spy: NVDASpyLib = _NvdaLib.getSpyLib()
+	spy.set_configValue(REPORT_DPUB_ROLES, DpubRoleLevel.ALL.value)
+	spy.setBrailleCellCount(400)
+	actualSpeech, actualBraille = _pressKeyAndCollectSpeechAndBraille("control+downArrow", 1)
+	expectedSpeechParts = [
+		"abstract some description for speech",
+		"This is an abstract.",
+	]
+	expectedBrailleParts = [
+		"abstract some description for braille",
+		"This is an abstract.",
+	]
+	_asserts.speech_contains(
+		actualSpeech[0],
+		expectedSpeechParts,
+		message="Speech mismatch for role description",
+	)
+	_asserts.braille_contains(
+		actualBraille[0],
+		expectedBrailleParts,
+		message="Braille mismatch for role description",
+	)
