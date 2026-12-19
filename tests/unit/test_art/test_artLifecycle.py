@@ -1324,7 +1324,7 @@ class TestConcurrentShutdown(unittest.TestCase):
 		except Exception as error:  # noqa: BLE001 -- surface worker errors on the test thread.
 			self.workerErrors.append(error)
 
-	def doCooperativeShutdown(self, *args) -> None:
+	def doCooperativeShutdown(self, *args: object) -> None:
 		self.threads.append(threading.current_thread())
 		try:
 			self.realCooperativeShutdown(*args)
@@ -1573,7 +1573,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.cooperativeThreads: list[threading.Thread] = []
 		realCooperativeShutdown = self.session._doCooperativeShutdown
 
-		def cooperativeShutdown(*args) -> None:
+		def cooperativeShutdown(*args: object) -> None:
 			self.cooperativeThreads.append(threading.current_thread())
 			realCooperativeShutdown(*args)
 
@@ -2372,7 +2372,7 @@ class TestStartupTimeout(unittest.TestCase):
 		failAfterRelease: bool,
 		blockedOperation: Mock,
 	) -> object:
-		def inner(*args, **kwargs):
+		def inner(*args: object, **kwargs: object):
 			blockedOperationStarted.set()
 			release.wait(_TIMEOUT)
 			if failAfterRelease:
@@ -2541,7 +2541,7 @@ class TestChildExitDetection(unittest.TestCase):
 		self.release = threading.Event()
 		self.addCleanup(self.release.set)
 
-	def makeSession(self, run: Callable[[Stream], None], **kwargs) -> AddonSession:
+	def makeSession(self, run: Callable[[Stream], None], **kwargs: object) -> AddonSession:
 		self.controller = ThreadHostController(name="name", run=run)
 		session = AddonSession(self.controller, **kwargs)
 		addStopSessionToCleanup(self, session)
@@ -2739,7 +2739,7 @@ class TestChildExitDetection(unittest.TestCase):
 class TestChildExitDetectionProcessConformance(unittest.TestCase):
 	"""Exit detection against real host processes, which can die in ways a thread cannot."""
 
-	def makeSession(self, *command: str, **kwargs) -> AddonSession:
+	def makeSession(self, *command: str, **kwargs: object) -> AddonSession:
 		self.controller = SubprocessHostController(
 			"name",
 			command=fakeHostCommand("exitDetection.py", *command),
@@ -3012,11 +3012,11 @@ class TestHeartbeat(unittest.TestCase):
 		if wakeImmediatelyAfterSending is not None:
 
 			class Queue(queue.Queue):
-				def __init__(self, *args, **kwargs) -> None:
+				def __init__(self, *args: object, **kwargs: object) -> None:
 					self.__countGet: int = 0
 					super().__init__(*args, **kwargs)
 
-				def get(self, *args, **kwargs):
+				def get(self, *args: object, **kwargs: object):
 					if self.__countGet <= wakeImmediatelyAfterSending:
 						self.__countGet += 1
 					else:
