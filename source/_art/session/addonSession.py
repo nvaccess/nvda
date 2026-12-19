@@ -49,14 +49,6 @@ _CONSECUTIVE_HEARTBEAT_MISS_LIMIT: Final[int] = 3
 _SHUTDOWN_TIMEOUT: Final[float] = 3.0
 
 
-def dbg(msg: str) -> None:
-	import datetime
-	import inspect
-
-	now = datetime.datetime.now()  # noqa: DTZ005
-	print(f"{inspect.stack()[1].function} {now.second}.{now.microsecond // 1000:03d}: {msg}")
-
-
 class SessionState(enum.Enum):
 	"""Where an add-on session is in its lifecycle.
 
@@ -566,11 +558,9 @@ class AddonSession[HostPipeEnd]:
 			The session is ``FAILED`` or ``STOPPED`` respectively; a blocked launch is cleaned up later.
 			Startup timeouts have a :class:`TimeoutError` as their cause.
 		"""
-		dbg(f"called with {timeout=} ({self._startTimeout=})")
 		timeout = timeout if timeout is not None else self._startTimeout
 		if not 0 < timeout < float("inf"):
 			raise ValueError("startupTimeout must be finite and positive")
-		dbg(f"Using {timeout=}")
 		with self._stateChanged:
 			if self._state is not SessionState.NEW:
 				raise RuntimeError(f"Add-on session has already been started (state: {self._state.name})")
@@ -584,7 +574,6 @@ class AddonSession[HostPipeEnd]:
 					self._fail(StartTimeoutFailure(timeout), stopHost=False)
 					assert self._failure is not None
 					raise HostLaunchError(self._failure) from e
-			print("start: Starting control connection service thread...")
 			try:
 				threading.Thread(
 					target=self._serveControlConnection,
@@ -723,7 +712,6 @@ class AddonSession[HostPipeEnd]:
 
 	def _waitForReady(self, deadline: float) -> None:
 		"""Wait for readiness and fetch the root service within the startup deadline."""
-		print("start: Waiting for a status update...")
 		with self._stateChanged:
 			# Not woken by a stop: the host must be left to finish launching before it is stopped.
 			self._waitForStartupStep(
@@ -732,14 +720,11 @@ class AddonSession[HostPipeEnd]:
 			)
 			state = self._state
 			failure = self._readinessFailure
-			print(f"start: Got {state=} and {failure=}")
 		if state in (SessionState.STARTING, SessionState.STOPPING) and failure is None:
 			# A host that cannot expose its root service has failed to launch,
 			# and fetching it here means ``hostRoot`` never makes a round trip to the host.
 			# It is a round trip, so happens without ``_stateChanged`` held.
-			print("start: Fetching host root service...")
 			hostRoot = self._fetchHostRoot(deadline)
-			print("start: Got host root service")
 			with self._stateChanged:
 				if self._state in (SessionState.STARTING, SessionState.STOPPING):
 					self._hostRoot = hostRoot
@@ -751,7 +736,6 @@ class AddonSession[HostPipeEnd]:
 						self._fail(StartupOperationFailure(StartupOperation.START_HEARTBEAT_MONITOR, e))
 						assert self._failure is not None
 						raise HostLaunchError(self._failure) from e
-					print("start: Started successfully")
 					self._setState(SessionState.READY)
 					log.debug("ART add-on session is ready")
 					return
@@ -780,7 +764,6 @@ class AddonSession[HostPipeEnd]:
 		Runs on the control connection's serving thread, so only records the outcome.
 		"""
 		with self._stateChanged:
-			print(f"onReady: _onReady({failure=})")
 			self._readinessFailure = failure
 			self._readinessReported = True
 			self._stateChanged.notify_all()
@@ -790,23 +773,17 @@ class AddonSession[HostPipeEnd]:
 	def _serveControlConnection(self) -> None:
 		try:
 			assert self._conn is not None
-			print("serveControlConnection: Serving control connection...")
 			self._conn.eventLoop()
 		finally:
-			print("serveControlConnection: Control connection exhausted")
 			self._onControlConnectionLost()
 
 	def _onControlConnectionLost(self) -> None:
 		"""Work out why the control connection closed, and fail the session if core did not close it."""
 		# Whether loss of connection should be ignored due to being expected or unactionable.
 		shouldIgnore = lambda: self._stopClaimed or self._state is SessionState.FAILING or self._state.isFinal
-		print("_onControlConnectionLost: determining reason...")
 		with self._stateChanged:
 			if shouldIgnore():
 				# Core closed the connection itself, so the host stopping is expected.
-				print(
-					f"_onControlConnectionLost: expected loss of control connection ({self._state=}, {self._readinessReported=})",
-				)
 				return
 		try:
 			exitStatus = self._controller.wait(self._exitConfirmGrace)
@@ -824,9 +801,7 @@ class AddonSession[HostPipeEnd]:
 				self._fail(UnexpectedHostExitFailure(exitStatus))
 
 	def _startWatchdog(self) -> None:
-		dbg("Creating request queue...")
 		send = queue.Queue[_HeartbeatRequest](maxsize=self._consecutiveHeartbeatMissLimit)
-		dbg("Creating heartbeat watcher and server...")
 		self._heartbeatWatcher = watcher = threading.Thread(
 			target=self._watchHeartbeats,
 			args=(send,),
@@ -839,14 +814,12 @@ class AddonSession[HostPipeEnd]:
 			daemon=True,
 			name=self._threadName(self._HEARTBEAT_SENDER_NAME),
 		)
-		dbg("Starting watchdog threads...")
 		watcher.start()
 		sender.start()
 
 	_HEARTBEAT_WATCHER_NAME: Final[str] = "heartbeat watchdog"
 
 	def _watchHeartbeats(self, send: queue.Queue[_HeartbeatRequest]) -> None:
-		dbg("Entering")
 		idGen = itertools.count()
 		missed = 0
 		fail = lambda: self._fail(
@@ -855,68 +828,48 @@ class AddonSession[HostPipeEnd]:
 		try:
 			with self._heartbeatCond:
 				if self._state is not SessionState.READY:
-					dbg(f"Exiting early as state is {self._state.name}")
 					return
 				while True:
 					id = next(idGen)
 					deadline = time.monotonic() + self._heartbeatInterval
-					dbg(f"Sending heartbead request with {id=} and {deadline=}")
 					try:
-						send.put_nowait(_HeartbeatRequest(id=id, deadline=deadline))
+						send.put_nowait(
+							_HeartbeatRequest(id=id, deadline=time.monotonic() + self._heartbeatInterval),
+						)
 					except queue.Full:
-						dbg("Queue full, failing")
 						fail()
 						break
-					now = time.monotonic()
-					timeout = max(0, deadline - now)
-					dbg(f"Waiting for {timeout} ({now=})")
 					self._heartbeatCond.wait_for(
 						lambda id=id: self._heartbeatAckId == id or self._state is not SessionState.READY,
-						timeout=timeout,
+						timeout=max(0, deadline - time.monotonic()),
 					)
-					dbg(f"Woke at {time.monotonic()}")
 					if self._state is not SessionState.READY:
-						dbg(f"exiting as state is {self._state.name}")
 						break
 					if self._heartbeatAckId != id:
-						dbg(f"want {id}, got {self._heartbeatAckId}. Incrementing missed from {missed}")
 						missed += 1
 						if missed >= self._consecutiveHeartbeatMissLimit:
-							dbg(f"{missed=} >= {self._consecutiveHeartbeatMissLimit=}, failing")
 							fail()
 							break
 					else:
-						dbg("resetting missed to 0")
 						missed = 0
-					now = time.monotonic()
-					timeout = max(0, deadline - now)
-					dbg(f"Waiting for {timeout} ({now=})")
 					if self._heartbeatCond.wait_for(
 						lambda: self._state is not SessionState.READY,
-						timeout=timeout,
+						timeout=max(0, deadline - time.monotonic()),
 					):
-						dbg(f"exiting as state is {self._state.name}")
 						break
 		finally:
-			dbg("Shutting down send queue")
 			send.shutdown(immediate=True)
 
 	_HEARTBEAT_SENDER_NAME: Final[str] = "heartbeat sender"
 
 	def _sendHeartbeats(self, send: queue.Queue[_HeartbeatRequest]) -> None:
-		dbg("entering")
 		while True:
-			dbg("Waiting for request")
 			try:
 				request = send.get()
 			except queue.ShutDown:
-				dbg("Queue shutdown, exiting")
 				break
-			dbg(f"got {request=}")
-			if request.deadline <= (now := time.monotonic()):
-				dbg(f"{request.deadline=} <= {now=}, dropping")
+			if request.deadline <= time.monotonic():
 				continue
-			dbg("Creating and sending ping")
 			if (conn := self._conn) is None or (rawConn := conn._conn) is None:
 				break
 			try:
@@ -929,15 +882,12 @@ class AddonSession[HostPipeEnd]:
 					break
 				raise
 			req.add_callback(self._heartbeatCallbackFactory(request))
-		dbg("done")
 
 	def _heartbeatCallbackFactory(
 		self,
 		request: _HeartbeatRequest,
 	) -> Callable[[rpyc.core.async_.AsyncResult], None]:
 		def callback(res: rpyc.core.async_.AsyncResult) -> None:
-			dbg("entering")
-			dbg(f"Checking prereqs ({request=}, {res=}")
 			if res.ready and not res.error and type(value := res.value) is int:
 				with self._heartbeatCond:
 					if (
@@ -945,10 +895,8 @@ class AddonSession[HostPipeEnd]:
 						and time.monotonic() < request.deadline
 						and value == request.id
 					):
-						dbg("prereqs met, setting heartbeatAckId and notifying heartbeatCond")
 						self._heartbeatAckId = request.id
 						self._heartbeatCond.notify_all()
-			dbg("done")
 
 		return callback
 

@@ -111,20 +111,12 @@ def makeHostRun(body: Callable[[Connection], None], serve: bool = True) -> Calla
 	"""
 
 	def run(stream: Stream) -> None:
-		print("makeHostRun: Constructing connection...")
 		conn = Connection(stream, HostRootService(), name=entrypoint.CONTROL_CONNECTION_NAME)
 		try:
-			print("makeHostRun: calling body...")
 			body(conn)
-			print("makeHostRun: Returned from body")
 			if serve:
-				print("makeHostRun: serving control connection...")
 				conn.eventLoop()
-		except Exception as e:
-			print(f"makeHostRun: caught exception {e}")
-			raise
 		finally:
-			print("makeHostRun: closing connection...")
 			conn.close()
 
 	return run
@@ -2070,17 +2062,12 @@ class TestCleanupRetry(unittest.TestCase):
 			self.errors.append(error)
 
 	def delayedShutdown(self, timeout: float) -> None:
-		print("delayedShutdown: adding self to threads...")
 		self.threads.append(threading.current_thread())
-		print("delayedShutdown: setting workerEntered...")
 		self.workerEntered.set()
-		print("delayedShutdown: waiting on releaseWorker...")
 		self.releaseWorker.wait()
 		try:
-			print("delayedShutdown: trying realShutdown...")
 			self.realShutdown(timeout)
 		except Exception as error:  # noqa: BLE001 -- report worker errors on the test thread.
-			print(f"delayedShutdown: failed with {error}")
 			self.errors.append(error)
 
 	def test_retryRejectsStatesOtherThanFailing(self) -> None:
@@ -2198,20 +2185,13 @@ class TestCleanupRetry(unittest.TestCase):
 
 	def test_retryCannotOvertakeScheduledCleanupWorker(self) -> None:
 		"""Cleanup is reserved before the worker enters the actual shutdown implementation."""
-		print("Test: acquire stateChanged...")
 		with self.session._stateChanged:
-			print("Test: stateChanged acquired, setting state to STARTING...")
 			self.session._setState(SessionState.STARTING)
-		print("Test: capturing real _doShutdown...")
 		self.realShutdown = self.session._doShutdown
-		print("Test: patching with delayedShutdown...")
 		with patch.object(self.session, "_doShutdown", side_effect=self.delayedShutdown):
-			print("Test: failing session...")
 			self.session._fail(self.failure)
-			print("Test: asserting workerEntered gets set...")
 			self.assertTrue(self.workerEntered.wait(_TIMEOUT), "Cleanup worker was not scheduled")
 			with self.assertRaises(RuntimeError):
-				print("Test: asserting calling retryCleanup raises...")
 				self.session.retryCleanup()
 			self.controller.terminate.assert_not_called()
 			self.releaseWorker.set()
@@ -2318,15 +2298,11 @@ class TestStartupTimeout(unittest.TestCase):
 		realTerminate = self.controller.terminate
 
 		def terminate() -> None:
-			print("Custom terminate: setting release...")
 			self.release.set()
-			print("Custom terminate: calling original terminate...")
 			realTerminate()
-			print("Custom terminate: Joining thread...")
 			assert self.controller._thread is not None
 			self.controller._thread.join(timeout=_TIMEOUT)
 			self.assertFalse(self.controller._thread.is_alive(), "host thread did not end in time.")
-			print("Custom terminate: done!")
 
 		self.controller.terminate = terminate
 		addStopSessionToCleanup(self, session)
@@ -2338,31 +2314,21 @@ class TestStartupTimeout(unittest.TestCase):
 
 		def body(conn: Connection) -> None:
 			if signalReadiness:
-				print("waitReadyWait->body: signalling readiness...")
 				entrypoint._signalReadiness(conn)
-			print("waitReadyWait->body: waiting to return...")
 			self.release.wait(timeout)
-			print("waitReadyWait->body: done!")
 
 		return makeHostRun(body, serve=False)
 
 	def assertTimedOut(self, session: AddonSession) -> None:
-		print("assertTimedOut: called")
 		with self.assertRaisesRegex(HostLaunchError, "startup did not complete within") as raised:
-			print("assertTimedOut: asserting startsWithin raises HostLaunchError")
 			startWithin(self, session)
 		self.assertIsInstance(raised.exception.__cause__, TimeoutError)
-		print("assertTimedOut: asserting session is FAILED")
 		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
-		print("assertTimedOut: asserting failure was due to timeout")
 		self.assertIsInstance(session.failure, StartTimeoutFailure)
 		self.assertTrue(waitForState(session, SessionState.FAILED))
-		print("assertTimedOut: asserting host is no-longer running")
 		self.assertIsNotNone(self.controller.poll(), "Timed-out host was left running")
-		print("assertTimedOut: asserting connection is gone")
 		self.assertIsNone(session._conn)
 		with self.assertRaises(RuntimeError):
-			print("assertTimedOut: asserting hostRoot is inaccessible")
 			_ = session.hostRoot
 
 	def test_invalidTimeoutIsRejectedBeforeLaunch(self) -> None:
@@ -2604,30 +2570,20 @@ class TestChildExitDetection(unittest.TestCase):
 		"""
 
 		def body(conn: Connection) -> None:
-			print("exitAfterReady->body: Signalling readiness...")
 			entrypoint._signalReadiness(conn)
 			if serve:
-				print("exitAfterReady->body: serving control connection...")
 				threading.Thread(target=conn.eventLoop, daemon=True).start()
-			print("exitAfterReady->body: Waiting for event before exiting...")
 			self.release.wait(_TIMEOUT)
-			print("exitAfterReady->body: Release set or timed out!")
 			if exitWith is not None:
-				print("exitAfterReady->body: raising {exitWith}")
 				raise exitWith
-			print("exitAfterReady->body: Returning")
 
 		return makeHostRun(body, serve=False)
 
 	def test_hostExitingAfterReadyFailsTheSession(self) -> None:
 		"""A host that finishes of its own accord, even cleanly, has failed."""
-		print("Test: making session...")
 		session = self.makeSession(self.exitAfterReady())
-		print("Test: Starting session...")
 		startWithin(self, session)
-		print("Test: setting release event...")
 		self.release.set()
-		print("Test: waiting for state to be FAILED...")
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 		self.assertIs(session.state, SessionState.FAILED)
 		self.assertIsInstance(session.failure, UnexpectedHostExitFailure)
