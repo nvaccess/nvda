@@ -18,11 +18,10 @@ import threading
 import time
 import unittest
 import weakref
-from collections.abc import Callable
 from contextlib import suppress
 from functools import partial
 from types import SimpleNamespace, TracebackType
-from typing import Any
+from typing import TYPE_CHECKING, Any, Never
 from unittest.mock import MagicMock, PropertyMock, patch
 
 import rpyc
@@ -51,9 +50,13 @@ from _art.session.addonSession import (
 from _art.session.hostController import SubprocessHostController, interpreterCommand
 from _art.session.rootService import CoreRootService
 from _art.transport import Connection
-from rpyc.core.stream import Stream
 
 from .threadHostController import ThreadHostController
+
+if TYPE_CHECKING:
+	from collections.abc import Callable
+
+	from rpyc.core.stream import Stream
 
 #: Bound on anything involving a real process or a background thread, in seconds.
 _TIMEOUT: float = 3.0
@@ -78,7 +81,7 @@ def startWithin(testCase: unittest.TestCase, session: AddonSession, timeout: flo
 	# Used for mutability; should only ever have 0 or 1 elements.
 	outcome: list[BaseException | None] = []
 
-	def target():
+	def target() -> None:
 		try:
 			session.start()
 		except BaseException as e:  # noqa: BLE001
@@ -164,7 +167,7 @@ def assertThreadsStopped(
 
 
 def addStopSessionToCleanup(test: unittest.TestCase, session: AddonSession) -> None:
-	def stop():
+	def stop() -> None:
 		with suppress(HostShutdownError):
 			session.stop()
 
@@ -172,7 +175,7 @@ def addStopSessionToCleanup(test: unittest.TestCase, session: AddonSession) -> N
 
 
 class TestExceptionDiagnostic(unittest.TestCase):
-	def test_messageAndRepresentation(self):
+	def test_messageAndRepresentation(self) -> None:
 		error = ValueError("original failure")
 		diagnostic = ExceptionDiagnostic.fromException(error)
 		self.assertEqual(str(diagnostic), "original failure")
@@ -201,7 +204,7 @@ class TestExceptionDiagnostic(unittest.TestCase):
 		except ValueError as error:
 			return ExceptionDiagnostic.fromException(error), lines
 
-	def test_tracebackLocationsAndOrder(self):
+	def test_tracebackLocationsAndOrder(self) -> None:
 		diagnostic, lines = self.captureTraceback()
 		self.assertEqual(
 			diagnostic.traceback,
@@ -213,10 +216,10 @@ class TestExceptionDiagnostic(unittest.TestCase):
 		)
 		self.assertEqual(str(diagnostic), "original failure")
 
-	def test_unraisedExceptionHasNoTraceback(self):
+	def test_unraisedExceptionHasNoTraceback(self) -> None:
 		self.assertEqual(ExceptionDiagnostic.fromException(ValueError("failure")).traceback, ())
 
-	def test_tracebackLookupFailure(self):
+	def test_tracebackLookupFailure(self) -> None:
 		class BrokenTraceback(Exception):
 			def __getattribute__(self, name):
 				if name == "__traceback__":
@@ -227,7 +230,7 @@ class TestExceptionDiagnostic(unittest.TestCase):
 		self.assertEqual(diagnostic.traceback, ())
 		self.assertEqual(str(diagnostic), "original failure")
 
-	def test_tracebackConversionFailureDiscardsPartialResult(self):
+	def test_tracebackConversionFailureDiscardsPartialResult(self) -> None:
 		with patch.object(
 			TracebackLocation,
 			"fromTraceback",
@@ -252,7 +255,7 @@ class TestExceptionDiagnostic(unittest.TestCase):
 			error.__traceback__ = None
 			del traceback
 
-	def test_tracebackLongerThanRecursionLimit(self):
+	def test_tracebackLongerThanRecursionLimit(self) -> None:
 		length = sys.getrecursionlimit() + 100
 		diagnostic = self.captureLongTraceback(length)
 		self.assertEqual(len(diagnostic.traceback), length)
@@ -261,20 +264,20 @@ class TestExceptionDiagnostic(unittest.TestCase):
 			self.assertEqual(location.filename, __file__)
 			self.assertEqual(location.qualname, "TestExceptionDiagnostic.captureLongTraceback")
 
-	def test_emptyMessage(self):
+	def test_emptyMessage(self) -> None:
 		self.assertEqual(str(ExceptionDiagnostic.fromException(Exception())), "")
 
-	def test_unprintableException(self):
+	def test_unprintableException(self) -> None:
 		class BrokenMessage(Exception):
-			def __str__(self):
+			def __str__(self) -> str:
 				raise KeyboardInterrupt()
 
 		error = BrokenMessage()
 		self.assertEqual(str(ExceptionDiagnostic.fromException(error)), "<exception message unavailable>")
 
-	def test_stringConversionReturnsNonString(self):
+	def test_stringConversionReturnsNonString(self) -> None:
 		class BrokenMessage(Exception):
-			def __str__(self):
+			def __str__(self) -> str:
 				return 42  # noqa: PLE0307 -- deliberately violate the string conversion contract.
 
 		self.assertEqual(
@@ -282,12 +285,12 @@ class TestExceptionDiagnostic(unittest.TestCase):
 			"<exception message unavailable>",
 		)
 
-	def test_stringConversionRaisesBaseException(self):
+	def test_stringConversionRaisesBaseException(self) -> None:
 		class MessageConversionError(BaseException):
 			pass
 
 		class BrokenMessage(Exception):
-			def __str__(self):
+			def __str__(self) -> str:
 				raise MessageConversionError()
 
 		self.assertEqual(
@@ -295,7 +298,7 @@ class TestExceptionDiagnostic(unittest.TestCase):
 			"<exception message unavailable>",
 		)
 
-	def test_osErrorCodes(self):
+	def test_osErrorCodes(self) -> None:
 		error = OSError(13, "access denied")
 		error.winerror = 5
 		diagnostic = ExceptionDiagnostic.fromException(error)
@@ -303,7 +306,7 @@ class TestExceptionDiagnostic(unittest.TestCase):
 		self.assertEqual(diagnostic.winerror, 5)
 		self.assertEqual(diagnostic.message, str(error))
 
-	def test_unavailableMetadata(self):
+	def test_unavailableMetadata(self) -> None:
 		class BrokenMetadata(type):
 			def __getattribute__(self, name):
 				if name == "__module__":
@@ -312,7 +315,7 @@ class TestExceptionDiagnostic(unittest.TestCase):
 
 		class BrokenError(Exception, metaclass=BrokenMetadata):
 			@property
-			def errno(self):
+			def errno(self) -> int | None:
 				raise KeyboardInterrupt()
 
 			winerror = object()
@@ -323,13 +326,13 @@ class TestExceptionDiagnostic(unittest.TestCase):
 		self.assertIsNone(diagnostic.errno)
 		self.assertIsNone(diagnostic.winerror)
 
-	def test_immutableAndSlotted(self):
+	def test_immutableAndSlotted(self) -> None:
 		diagnostic = ExceptionDiagnostic.fromException(ValueError("failure"))
 		with self.assertRaises(dataclasses.FrozenInstanceError):
 			diagnostic.message = "changed"
 		self.assertFalse(hasattr(diagnostic, "__dict__"))
 
-	def test_doesNotRetainExceptionOrTraceback(self):
+	def test_doesNotRetainExceptionOrTraceback(self) -> None:
 		class OriginalError(Exception):
 			pass
 
@@ -353,12 +356,12 @@ class TestExceptionDiagnostic(unittest.TestCase):
 		self.assertEqual(diagnostic.traceback[0].qualname, capture.__qualname__)
 		self.assertGreater(diagnostic.traceback[0].lineno, 0)
 
-	def test_messageSubclassIsCopiedToPlainString(self):
+	def test_messageSubclassIsCopiedToPlainString(self) -> None:
 		class Message(str):
 			pass
 
 		class CustomError(Exception):
-			def __str__(self):
+			def __str__(self) -> str:
 				message = Message("failure")
 				message.error = self
 				return message
@@ -391,7 +394,7 @@ class TestExceptionBackedFailures(unittest.TestCase):
 		self.assertEqual(diagnostic.errno, 13)
 		self.assertEqual(diagnostic.winerror, 5)
 
-	def test_failureCapturesDiagnostic(self):
+	def test_failureCapturesDiagnostic(self) -> None:
 		error = self.makeOsError()
 		for failureType in (StartupOperationFailure, ShutdownOperationFailure):
 			if failureType is StartupOperationFailure:
@@ -419,7 +422,7 @@ class TestExceptionBackedFailures(unittest.TestCase):
 		except TestExceptionBackedFailures.OriginalError as error:
 			return factory(error), weakref.ref(error), weakref.ref(local)
 
-	def test_failureDoesNotRetainExceptionOrTraceback(self):
+	def test_failureDoesNotRetainExceptionOrTraceback(self) -> None:
 		for failureType in (StartupOperationFailure, ShutdownOperationFailure):
 			failure, errorRef, localRef = self.captureFailure(
 				partial(failureType, StartupOperation.FETCH_HOST_ROOT)
@@ -440,7 +443,7 @@ class TestExceptionBackedFailures(unittest.TestCase):
 class TestAddonSession(unittest.TestCase):
 	"""Miscenaneous tests of the :class:`AddonSession`."""
 
-	def test_onlyValidStateTransitionsAllowed(self):
+	def test_onlyValidStateTransitionsAllowed(self) -> None:
 		validTransitions: tuple[tuple[SessionState, SessionState], ...] = (
 			(SessionState.NEW, SessionState.STARTING),
 			(SessionState.NEW, SessionState.STOPPED),
@@ -462,27 +465,27 @@ class TestAddonSession(unittest.TestCase):
 class TestReadinessSignalReceipt(unittest.TestCase):
 	"""Core's handling of the readiness signal, independent of any connection."""
 
-	def setUp(self):
+	def setUp(self) -> None:
 		self.onReady = MagicMock()
 		self.service = CoreRootService(onReady=self.onReady)
 
-	def test_successIsDelivered(self):
+	def test_successIsDelivered(self) -> None:
 		"""A host reporting no failure is reported as ready."""
 		self.service._ready()
 		self.onReady.assert_called_once_with(None)
 
-	def test_failureIsDelivered(self):
+	def test_failureIsDelivered(self) -> None:
 		"""A host reporting a failure has its reason passed on."""
 		self.service._ready("component failed to load")
 		self.onReady.assert_called_once_with("component failed to load")
 
-	def test_onlyTheFirstSignalCounts(self):
+	def test_onlyTheFirstSignalCounts(self) -> None:
 		"""The add-on shares the host's process, so a later signal must not change the outcome."""
 		self.service._ready()
 		self.service._ready("late failure")
 		self.onReady.assert_called_once_with(None)
 
-	def test_malformedSignalIsRejectedAndDoesNotCount(self):
+	def test_malformedSignalIsRejectedAndDoesNotCount(self) -> None:
 		"""A failure that is not a string is refused, and leaves the real signal to come."""
 		with self.assertRaises(TypeError):
 			self.service._ready(42)
@@ -490,7 +493,7 @@ class TestReadinessSignalReceipt(unittest.TestCase):
 		self.service._ready()
 		self.onReady.assert_called_once_with(None)
 
-	def test_strSubclassIsRejected(self):
+	def test_strSubclassIsRejected(self) -> None:
 		"""Across the boundary a ``str`` subclass is a netref, not a string, so it is refused."""
 
 		class NotQuiteStr(str):
@@ -504,7 +507,7 @@ class TestReadinessSignalReceipt(unittest.TestCase):
 class TestStartupOperationFailures(unittest.TestCase):
 	"""Startup errors retain their operation and cause while cleaning up a thread-backed host."""
 
-	def setUp(self):
+	def setUp(self) -> None:
 		self.controller = ThreadHostController("name")
 		self.session = AddonSession(self.controller)
 		self.error = RuntimeError("injected startup error")
@@ -517,7 +520,7 @@ class TestStartupOperationFailures(unittest.TestCase):
 		)
 		addStopSessionToCleanup(self, self.session)
 
-	def cleanup(self, conn):
+	def cleanup(self, conn) -> None:
 		try:
 			self.realCleanup(conn)
 		finally:
@@ -554,29 +557,29 @@ class TestStartupOperationFailures(unittest.TestCase):
 		if self.controller.started:
 			self.assertIsNotNone(self.controller.wait(_TIMEOUT))
 
-	def test_operationDescriptions(self):
+	def test_operationDescriptions(self) -> None:
 		for operation in StartupOperation:
 			with self.subTest(operation=operation.name):
 				self.assertTrue(str(operation).strip())
 
-	def test_launchWorkerStartFailure(self):
+	def test_launchWorkerStartFailure(self) -> None:
 		self.failThreadStart(AddonSession._HOST_CONNECTER_NAME)
 		self.assertLaunchFailure(StartupOperation.START_LAUNCH_WORKER)
 		self.assertFalse(self.controller.started)
 
-	def test_hostStartFailure(self):
+	def test_hostStartFailure(self) -> None:
 		self.enterContext(patch.object(self.controller, "start", side_effect=self.error))
 		self.assertLaunchFailure(StartupOperation.START_HOST)
 
-	def test_connectionConstructionFailure(self):
+	def test_connectionConstructionFailure(self) -> None:
 		self.enterContext(patch("_art.session.addonSession.Connection", side_effect=self.error))
 		self.assertLaunchFailure(StartupOperation.CREATE_CONNECTION)
 
-	def test_connectionLoopStartFailure(self):
+	def test_connectionLoopStartFailure(self) -> None:
 		self.failThreadStart(AddonSession._CONTROL_LOOP_NAME)
 		self.assertLaunchFailure(StartupOperation.START_CONNECTION_LOOP)
 
-	def test_rootLookupWorkerStartFailure(self):
+	def test_rootLookupWorkerStartFailure(self) -> None:
 		self.failThreadStart(AddonSession._ROOT_FETCHER_NAME)
 		self.assertLaunchFailure(StartupOperation.START_ROOT_LOOKUP_WORKER)
 
@@ -585,18 +588,18 @@ class TestStartupOperationFailures(unittest.TestCase):
 			raise self.error
 		return self.realRemoteService.__get__(conn, type(conn))
 
-	def test_rootLookupFailure(self):
+	def test_rootLookupFailure(self) -> None:
 		self.realRemoteService = Connection.remoteService
 		self.enterContext(patch.object(Connection, "remoteService", new=property(self.failCoreRootLookup)))
 		self.assertLaunchFailure(StartupOperation.FETCH_HOST_ROOT)
 
-	def test_heartbeatWatcherStartFailure(self):
+	def test_heartbeatWatcherStartFailure(self) -> None:
 		self.failThreadStart(AddonSession._HEARTBEAT_WATCHER_NAME)
 		self.assertLaunchFailure(StartupOperation.START_HEARTBEAT_MONITOR)
 		self.assertIsNone(self.session._heartbeatWatcher.ident)
 		self.assertIsNone(self.session._heartbeatSender.ident)
 
-	def test_heartbeatSenderStartFailure(self):
+	def test_heartbeatSenderStartFailure(self) -> None:
 		self.failThreadStart(AddonSession._HEARTBEAT_SENDER_NAME)
 		self.assertLaunchFailure(StartupOperation.START_HEARTBEAT_MONITOR)
 		assertThreadsStopped(self, self.session._heartbeatWatcher)
@@ -606,7 +609,7 @@ class TestStartupOperationFailures(unittest.TestCase):
 class TestRootLookupConnectionLoss(unittest.TestCase):
 	"""A failed root lookup on a closed connection waits for connection-loss classification."""
 
-	def setUp(self):
+	def setUp(self) -> None:
 		self.controller = MagicMock(spec_set=("name", "started", "wait", "poll", "terminate"))
 		self.controller.started = True
 		self.controller.poll.return_value = 0
@@ -639,13 +642,13 @@ class TestRootLookupConnectionLoss(unittest.TestCase):
 			self.waitingForClassification.set()
 		return self.realWait(predicate, deadline)
 
-	def fetchRoot(self):
+	def fetchRoot(self) -> None:
 		try:
 			self.session._fetchHostRoot(time.monotonic() + _TIMEOUT)
 		except BaseException as error:  # noqa: BLE001 -- report worker errors in the test thread.
 			self.lookupErrors.append(error)
 
-	def classifyConnectionLoss(self):
+	def classifyConnectionLoss(self) -> None:
 		worker = threading.Thread(target=self.fetchRoot, name="test root lookup connection loss", daemon=True)
 		worker.start()
 		try:
@@ -666,13 +669,13 @@ class TestRootLookupConnectionLoss(unittest.TestCase):
 		self.assertTrue(waitForState(self.session, SessionState.FAILED))
 		self.controller.terminate.assert_called_once_with()
 
-	def test_hostExitTakesPrecedenceOverLookupFailure(self):
+	def test_hostExitTakesPrecedenceOverLookupFailure(self) -> None:
 		self.controller.wait.return_value = 7
 		self.classifyConnectionLoss()
 		self.assertIsInstance(self.session.failure, UnexpectedHostExitFailure)
 		self.assertEqual(self.session.failure.exitStatus, 7)
 
-	def test_unconfirmedExitTakesPrecedenceOverLookupFailure(self):
+	def test_unconfirmedExitTakesPrecedenceOverLookupFailure(self) -> None:
 		self.controller.wait.return_value = None
 		self.classifyConnectionLoss()
 		self.assertIsInstance(self.session.failure, ControlConnectionLostFailure)
@@ -681,7 +684,7 @@ class TestRootLookupConnectionLoss(unittest.TestCase):
 class TestConnectionLossOwnership(unittest.TestCase):
 	"""Connection-loss classification must respect ownership changes during the exit wait."""
 
-	def setUp(self):
+	def setUp(self) -> None:
 		self.controller = MagicMock(spec_set=("wait",))
 		self.session = AddonSession(self.controller)
 		self.conn = MagicMock(spec_set=("closed",))
@@ -703,13 +706,13 @@ class TestConnectionLossOwnership(unittest.TestCase):
 			raise AssertionError("Test did not release the exit wait")
 		return self.exitStatus
 
-	def handleConnectionLoss(self):
+	def handleConnectionLoss(self) -> None:
 		try:
 			self.session._onControlConnectionLost()
 		except BaseException as error:  # noqa: BLE001 -- report worker errors on the test thread.
 			self.workerErrors.append(error)
 
-	def startConnectionLossHandler(self):
+	def startConnectionLossHandler(self) -> None:
 		self.worker = threading.Thread(
 			target=self.handleConnectionLoss,
 			name="test connection loss ownership",
@@ -719,16 +722,16 @@ class TestConnectionLossOwnership(unittest.TestCase):
 		self.addCleanup(self.releaseAndJoinWorker)
 		self.assertTrue(self.waitEntered.wait(_TIMEOUT), "Connection-loss handler did not wait for exit")
 
-	def releaseAndJoinWorker(self):
+	def releaseAndJoinWorker(self) -> None:
 		self.releaseWait.set()
 		assertThreadsStopped(self, self.worker)
 
-	def finishConnectionLossHandler(self):
+	def finishConnectionLossHandler(self) -> None:
 		self.releaseAndJoinWorker()
 		self.assertEqual(self.workerErrors, [])
 		self.controller.wait.assert_called_once_with(self.session._exitConfirmGrace)
 
-	def test_exitObservationErrorFailsSessionAndRequestsCleanup(self):
+	def test_exitObservationErrorFailsSessionAndRequestsCleanup(self) -> None:
 		"""A failed exit wait must not leave a disconnected session marked READY."""
 		with self.session._stateChanged:
 			self.session._setState(SessionState.READY)
@@ -747,7 +750,7 @@ class TestConnectionLossOwnership(unittest.TestCase):
 		self.controller.wait.assert_called_once_with(self.session._exitConfirmGrace)
 		self.stopHost.assert_called_once_with()
 
-	def test_cleanupClaimedDuringWaitPreventsFailure(self):
+	def test_cleanupClaimedDuringWaitPreventsFailure(self) -> None:
 		with self.session._stateChanged:
 			self.session._setState(SessionState.READY)
 		self.startConnectionLossHandler()
@@ -761,7 +764,7 @@ class TestConnectionLossOwnership(unittest.TestCase):
 		self.assertIsNone(self.session.failure)
 		self.stopHost.assert_not_called()
 
-	def test_pendingStartupStopDoesNotSuppressConnectionLoss(self):
+	def test_pendingStartupStopDoesNotSuppressConnectionLoss(self) -> None:
 		with self.session._stateChanged:
 			# Stop is pending while startup finishes; nobody owns cleanup yet.
 			self.session._shutdownTimeout = _SHORT_GRACE
@@ -775,7 +778,7 @@ class TestConnectionLossOwnership(unittest.TestCase):
 		self.assertEqual(self.session.failure.exitStatus, 7)
 		self.stopHost.assert_called_once_with()
 
-	def test_otherFailureDuringWaitIsPreserved(self):
+	def test_otherFailureDuringWaitIsPreserved(self) -> None:
 		self.startConnectionLossHandler()
 		originalFailure = StartTimeoutFailure(_SHORT_GRACE)
 		self.session._fail(originalFailure, stopHost=False)
@@ -796,28 +799,28 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		addStopSessionToCleanup(self, session)
 		return session
 
-	def test_invalidExitConfirmGraceIsRejected(self):
+	def test_invalidExitConfirmGraceIsRejected(self) -> None:
 		"""Passing a non-positive or infinite value to ``AddonSession()`` fails."""
 		controller = MagicMock()
 		for exitConfirmGrace in (0, -1.23, float("inf"), float("-inf"), float("nan")):
 			with self.subTest(exitConfirmGrace=exitConfirmGrace), self.assertRaises(ValueError):
 				AddonSession(controller, exitConfirmGrace=exitConfirmGrace)
 
-	def test_invalidStartTimeoutIsRejected(self):
+	def test_invalidStartTimeoutIsRejected(self) -> None:
 		"""Passing a non-positive or infinite value to ``AddonSession()`` fails."""
 		controller = MagicMock()
 		for startTimeout in (0, -1.23, float("inf"), float("-inf"), float("nan")):
 			with self.subTest(startTimeout=startTimeout), self.assertRaises(ValueError):
 				AddonSession(controller, startTimeout=startTimeout)
 
-	def test_invalidStopTimeoutIsRejected(self):
+	def test_invalidStopTimeoutIsRejected(self) -> None:
 		"""Passing a non-positive or infinite value to ``AddonSession()`` fails."""
 		controller = MagicMock()
 		for stopTimeout in (0, -1.23, float("inf"), float("-inf"), float("nan")):
 			with self.subTest(stopTimeout=stopTimeout), self.assertRaises(ValueError):
 				AddonSession(controller, stopTimeout=stopTimeout)
 
-	def test_startRejectsInvalidTimeout(self):
+	def test_startRejectsInvalidTimeout(self) -> None:
 		"""Passing a non-positive or infinite value to ``AddonSession.start`` fails."""
 		controller = MagicMock()
 		session = AddonSession(controller)
@@ -829,7 +832,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 				controller.reset_mock()
 				self.assertIs(session.state, SessionState.NEW)
 
-	def test_stopRejectsInvalidTimeout(self):
+	def test_stopRejectsInvalidTimeout(self) -> None:
 		"""Passing a non-positive or infinite value to ``AddonSession.start`` fails."""
 		session = AddonSession(MagicMock())
 		for timeout, state in itertools.product(
@@ -846,7 +849,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 				self.assertIs(session.state, state)
 				stopHost.assert_not_called()
 
-	def test_startTimeoutValue(self):
+	def test_startTimeoutValue(self) -> None:
 		session = AddonSession(MagicMock(), startTimeout=1.23)
 		with (
 			patch("_art.session.addonSession.time", SimpleNamespace(monotonic=MagicMock(return_value=0.0))),
@@ -866,7 +869,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 				session.start(timeout=4.56)
 			connectHost.assert_called_once_with(4.56)
 
-	def test_stopTimeoutValue(self):
+	def test_stopTimeoutValue(self) -> None:
 		session = AddonSession(MagicMock(), stopTimeout=1.23)
 		session._state = SessionState.READY
 
@@ -887,14 +890,14 @@ class TestAddonSessionLaunch(unittest.TestCase):
 			session.stop(timeout=4.56)
 			doShutdown.assert_called_once_with(4.56)
 
-	def test_newSessionIsNotReady(self):
+	def test_newSessionIsNotReady(self) -> None:
 		"""Nothing is reachable before the session has been started."""
 		session = self.makeSession()
 		self.assertIs(session.state, SessionState.NEW)
 		with self.assertRaises(RuntimeError):
 			_ = session.hostRoot
 
-	def test_sessionBecomesReady(self):
+	def test_sessionBecomesReady(self) -> None:
 		"""A host that signals readiness takes the session to ``READY``, and can be reached."""
 		session = self.makeSession()
 		startWithin(self, session)
@@ -902,7 +905,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		self.assertIsNone(session.failure)
 		self.assertEqual(session.hostRoot.ping(), "pong")
 
-	def test_reportedFailureAbortsLaunch(self):
+	def test_reportedFailureAbortsLaunch(self) -> None:
 		"""A host that reports a failed launch fails the session, and is stopped."""
 		FAILURE_REASON = "component failed to load"
 		session = self.makeSession(
@@ -922,7 +925,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		with self.assertRaises(RuntimeError):
 			_ = session.hostRoot
 
-	def test_laterSignalDoesNotChangeTheOutcome(self):
+	def test_laterSignalDoesNotChangeTheOutcome(self) -> None:
 		"""A failure reported after a successful launch is ignored."""
 		lateSignalSent = threading.Event()
 
@@ -938,7 +941,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		self.assertIs(session.state, SessionState.READY)
 		self.assertIsNone(session.failure)
 
-	def test_controllerFailureAbortsLaunch(self):
+	def test_controllerFailureAbortsLaunch(self) -> None:
 		"""A host that cannot be started at all fails the session."""
 		FAILURE_REASON = "no host for you"
 		controller = MagicMock()
@@ -953,14 +956,14 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 		controller.terminate.assert_called()
 
-	def test_startingTwiceIsRefused(self):
+	def test_startingTwiceIsRefused(self) -> None:
 		"""A session launches one host, once."""
 		session = self.makeSession()
 		startWithin(self, session)
 		with self.assertRaises(RuntimeError):
 			session.start()
 
-	def test_stopStopsTheHost(self):
+	def test_stopStopsTheHost(self) -> None:
 		"""Closing a ready session stops its host."""
 		session = self.makeSession()
 		startWithin(self, session)
@@ -970,7 +973,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		with self.assertRaises(RuntimeError):
 			_ = session.hostRoot
 
-	def test_blockedShutdownDeliveryDoesNotPreventTermination(self):
+	def test_blockedShutdownDeliveryDoesNotPreventTermination(self) -> None:
 		"""Shutdown grace expires even when sending the shutdown request is blocked."""
 		session = self.makeSession()
 		startWithin(self, session)
@@ -1024,7 +1027,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		self.assertIn("Shutdown failed: Host shutdown did not complete within", str(stopErrors[0]))
 		self.assertIsNotNone(self.controller.wait(_TIMEOUT))
 
-	def test_ignoredShutdownTimesOutAndTerminatesHost(self):
+	def test_ignoredShutdownTimesOutAndTerminatesHost(self) -> None:
 		"""A delivered but ignored shutdown request exhausts the host's grace period."""
 		session = self.makeSession()
 		startWithin(self, session)
@@ -1033,14 +1036,14 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		stopErrors: list[Exception] = []
 		realTerminate = self.controller.terminate
 
-		def ignoreShutdown(service):
+		def ignoreShutdown(service) -> None:
 			shutdownReceived.set()
 
-		def terminate():
+		def terminate() -> None:
 			hostStatusAtTermination.append(self.controller.poll())
 			realTerminate()
 
-		def stop():
+		def stop() -> None:
 			try:
 				session.stop(timeout=_SHORT_GRACE)
 			except Exception as error:  # noqa: BLE001 -- assert background errors on the test thread.
@@ -1068,14 +1071,14 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		self.assertIsInstance(stopErrors[0], HostShutdownError)
 		self.assertIs(stopErrors[0].failure, session.failure)
 
-	def test_stopPassesThroughStopping(self):
+	def test_stopPassesThroughStopping(self) -> None:
 		"""The host is stopped while the session is ``STOPPING``, so its exit is expected rather than a failure."""
 		session = self.makeSession()
 		startWithin(self, session)
 		statesWhenTerminated: list[SessionState] = []
 		realShutdown = HostRootService.shutdown
 
-		def shutdown(service):
+		def shutdown(service) -> None:
 			statesWhenTerminated.append(session.state)
 			realShutdown(service)
 
@@ -1084,7 +1087,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		self.assertEqual(statesWhenTerminated[0], SessionState.STOPPING)
 		self.assertIs(session.state, SessionState.STOPPED)
 
-	def test_concurrentStopWaitsForShutdown(self):
+	def test_concurrentStopWaitsForShutdown(self) -> None:
 		"""A second stop caller waits while the host is still finalizing."""
 		session = self.makeSession()
 		startWithin(self, session)
@@ -1097,7 +1100,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		realShutdown = HostRootService.shutdown
 		realWaitFor = session._stateChanged.wait_for
 
-		def shutdown(service):
+		def shutdown(service) -> None:
 			shutdownStarted.set()
 			releaseShutdown.wait()
 			realShutdown(service)
@@ -1109,7 +1112,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 				secondWaitEntered.set()
 			return realWaitFor(predicate, timeout)
 
-		def stop(finished: threading.Event | None = None):
+		def stop(finished: threading.Event | None = None) -> None:
 			try:
 				session.stop(timeout=_TIMEOUT * 3)
 			except Exception as e:  # noqa: BLE001 -- report failures on the test thread.
@@ -1155,14 +1158,14 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		self.assertIs(session.state, SessionState.STOPPED)
 		self.assertEqual(self.controller.wait(_TIMEOUT), 0)
 
-	def test_stopIsIdempotent(self):
+	def test_stopIsIdempotent(self) -> None:
 		"""Stopping twice, or stopping a session that was never started, is not an error."""
 		session = self.makeSession()
 		session.stop()
 		session.stop()
 		self.assertIs(session.state, SessionState.STOPPED)
 
-	def test_stopKeepsAFailedSessionFailed(self):
+	def test_stopKeepsAFailedSessionFailed(self) -> None:
 		"""Stopping after a failure does not hide the failure."""
 		session = self.makeSession(
 			ThreadHostController(
@@ -1176,7 +1179,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		session.stop()
 		self.assertIs(session.state, SessionState.FAILED)
 
-	def test_stopOnFailingSessionReturnsBeforeTermination(self):
+	def test_stopOnFailingSessionReturnsBeforeTermination(self) -> None:
 		"""Stopping an already-failing session neither raises nor waits for cleanup."""
 		session = self.makeSession()
 		startWithin(self, session)
@@ -1187,13 +1190,13 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		cleanupThreads: list[threading.Thread] = []
 		realTerminate = self.controller.terminate
 
-		def terminate():
+		def terminate() -> None:
 			cleanupThreads.append(threading.current_thread())
 			terminationStarted.set()
 			releaseTermination.wait()
 			realTerminate()
 
-		def stop():
+		def stop() -> None:
 			try:
 				session.stop()
 			except Exception as e:  # noqa: BLE001 -- assert the outcome on the test thread.
@@ -1221,7 +1224,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 				assertThreadsStopped(self, *cleanupThreads)
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 
-	def test_stopWhileStartingIsCooperative(self):
+	def test_stopWhileStartingIsCooperative(self) -> None:
 		isStarting = threading.Event()
 		finishStarting = threading.Event()
 		self.addCleanup(isStarting.set)
@@ -1237,7 +1240,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		controller.start = start
 		session = self.makeSession(controller)
 
-		def stop():
+		def stop() -> None:
 			isStarting.wait(_TIMEOUT)
 			threading.Thread(target=session.stop, kwargs={"timeout": 0.42}).start()
 			finishStarting.set()
@@ -1261,7 +1264,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 class TestConcurrentShutdown(unittest.TestCase):
 	"""Exercise stop ownership and startup handoff without live transport threads."""
 
-	def setUp(self):
+	def setUp(self) -> None:
 		self.exitWaitEntered = threading.Event()
 		self.releaseExit = threading.Event()
 		self.connectionClosed = threading.Event()
@@ -1300,11 +1303,11 @@ class TestConcurrentShutdown(unittest.TestCase):
 		self.workerErrors: list[Exception] = []
 		self.addCleanup(self.finishThreads)
 
-	def serveControlConnection(self):
+	def serveControlConnection(self) -> None:
 		# Readiness is signalled explicitly by the test; no transport loop is needed.
 		self.threads.append(threading.current_thread())
 
-	def waitForExit(self, timeout):
+	def waitForExit(self, timeout) -> int:
 		self.exitWaitEntered.set()
 		self.releaseExit.wait()
 		return 0
@@ -1314,21 +1317,21 @@ class TestConcurrentShutdown(unittest.TestCase):
 			event.set()
 		return self.realWaitFor(predicate, timeout)
 
-	def doShutdown(self, timeout):
+	def doShutdown(self, timeout) -> None:
 		self.threads.append(threading.current_thread())
 		try:
 			self.realShutdown(timeout)
 		except Exception as error:  # noqa: BLE001 -- surface worker errors on the test thread.
 			self.workerErrors.append(error)
 
-	def doCooperativeShutdown(self, *args):
+	def doCooperativeShutdown(self, *args) -> None:
 		self.threads.append(threading.current_thread())
 		try:
 			self.realCooperativeShutdown(*args)
 		except Exception as error:  # noqa: BLE001 -- surface worker errors on the test thread.
 			self.workerErrors.append(error)
 
-	def runCall(self, name, operation, kwargs):
+	def runCall(self, name, operation, kwargs) -> None:
 		try:
 			operation(**kwargs)
 		except Exception as error:  # noqa: BLE001 -- assert caller outcomes on the test thread.
@@ -1344,14 +1347,14 @@ class TestConcurrentShutdown(unittest.TestCase):
 		self.assertTrue(self.waiting[name].wait(_TIMEOUT), f"{name} did not reach its state wait")
 		return thread
 
-	def makeReady(self):
+	def makeReady(self) -> None:
 		with self.session._stateChanged:
 			self.session._conn = self.conn
 			self.session._hostRoot = self.hostRoot
 			self.session._setState(SessionState.STARTING)
 			self.session._setState(SessionState.READY)
 
-	def finishThreads(self):
+	def finishThreads(self) -> None:
 		self.releaseExit.set()
 		self.session._onReady(None)
 		# Joining callers first lets them finish creating any shutdown workers.
@@ -1359,7 +1362,7 @@ class TestConcurrentShutdown(unittest.TestCase):
 			assertThreadsStopped(self, thread)
 		self.assertEqual(self.workerErrors, [])
 
-	def test_concurrentStopKeepsFirstTimeout(self):
+	def test_concurrentStopKeepsFirstTimeout(self) -> None:
 		"""A later stop caller cannot replace the grace chosen by the first caller."""
 		self.makeReady()
 		first = self.startCall("first stop", self.session.stop, timeout=10.0)
@@ -1373,7 +1376,7 @@ class TestConcurrentShutdown(unittest.TestCase):
 		self.controller.wait.assert_called_once_with(10.0)
 		self.assertIs(self.session.state, SessionState.STOPPED)
 
-	def test_concurrentStopCallersReceiveSameFailure(self):
+	def test_concurrentStopCallersReceiveSameFailure(self) -> None:
 		"""Callers already participating in shutdown share the recorded failure."""
 		self.makeReady()
 		first = self.startCall("first stop", self.session.stop, timeout=10.0)
@@ -1389,7 +1392,7 @@ class TestConcurrentShutdown(unittest.TestCase):
 		self.assertIs(self.session.failure, failure)
 		self.shutdown.assert_called_once_with(10.0)
 
-	def test_pendingStopReceivesFullGraceAfterStartup(self):
+	def test_pendingStopReceivesFullGraceAfterStartup(self) -> None:
 		"""Time spent awaiting readiness does not consume or cap shutdown grace."""
 		starter = self.startCall("startup", self.session.start, timeout=30.0)
 		self.clock.monotonic.return_value = 110.0
@@ -1408,7 +1411,7 @@ class TestConcurrentShutdown(unittest.TestCase):
 		self.assertIs(self.session.state, SessionState.STOPPED)
 		self.assertIsNone(self.session.failure)
 
-	def test_multipleStopsDuringStartupShareOneShutdown(self):
+	def test_multipleStopsDuringStartupShareOneShutdown(self) -> None:
 		"""Startup hands off once using the timeout from the first pending stop."""
 		starter = self.startCall("startup", self.session.start, timeout=30.0)
 		first = self.startCall("first stop", self.session.stop, timeout=10.0)
@@ -1426,7 +1429,7 @@ class TestConcurrentShutdown(unittest.TestCase):
 		self.assertIsInstance(self.errors["startup"][0], HostLaunchError)
 		self.assertIs(self.session.state, SessionState.STOPPED)
 
-	def test_failureInterruptsCooperativeWait(self):
+	def test_failureInterruptsCooperativeWait(self) -> None:
 		"""An independent failure triggers cleanup while the cooperative worker still waits."""
 		self.makeReady()
 		stopper = self.startCall("stop", self.session.stop, timeout=30.0)
@@ -1447,7 +1450,7 @@ class TestConcurrentShutdown(unittest.TestCase):
 class TestStartupFailureNotification(unittest.TestCase):
 	"""Startup reports known failure without waiting for physical host termination."""
 
-	def setUp(self):
+	def setUp(self) -> None:
 		self.releaseHost = threading.Event()
 		self.releaseTermination = threading.Event()
 		self.terminationStarted = threading.Event()
@@ -1455,19 +1458,19 @@ class TestStartupFailureNotification(unittest.TestCase):
 		self.startErrors: list[Exception] = []
 		self.threads: list[threading.Thread] = []
 
-	def startSession(self, hostBody):
+	def startSession(self, hostBody) -> None:
 		"""Start a thread-backed host, with failure cleanup held until test teardown."""
 		self.controller = ThreadHostController(name="name", run=makeHostRun(hostBody))
 		self.session = AddonSession(self.controller)
 		realTerminate = self.controller.terminate
 
-		def terminate():
+		def terminate() -> None:
 			self.threads.append(threading.current_thread())
 			self.terminationStarted.set()
 			self.releaseTermination.wait()
 			realTerminate()
 
-		def start():
+		def start() -> None:
 			try:
 				self.session.start(timeout=_TIMEOUT * 4)
 			except Exception as e:  # noqa: BLE001 -- inspected by the test thread.
@@ -1475,7 +1478,7 @@ class TestStartupFailureNotification(unittest.TestCase):
 			finally:
 				self.startFinished.set()
 
-		def cleanup():
+		def cleanup() -> None:
 			self.releaseHost.set()
 			self.releaseTermination.set()
 			try:
@@ -1489,7 +1492,7 @@ class TestStartupFailureNotification(unittest.TestCase):
 		self.threads.append(starter)
 		starter.start()
 
-	def assertStartupReportsFailureBeforeTermination(self):
+	def assertStartupReportsFailureBeforeTermination(self) -> None:
 		"""Inject failure and check its report before allowing cleanup to finish."""
 		failure = StartupOperationFailure(
 			StartupOperation.COORDINATE_STARTUP,
@@ -1512,11 +1515,11 @@ class TestStartupFailureNotification(unittest.TestCase):
 		self.assertIsNone(self.session._hostRoot)
 		self.assertEqual(self.session.failure, failure)
 
-	def test_readinessWaitReturnsWhileFailureCleanupIsBlocked(self):
+	def test_readinessWaitReturnsWhileFailureCleanupIsBlocked(self) -> None:
 		readinessWaitEntered = threading.Event()
 		realWaitForReady = AddonSession._waitForReady
 
-		def hostBody(conn):
+		def hostBody(conn) -> None:
 			# Keep the host alive without reporting readiness.
 			self.releaseHost.wait()
 
@@ -1529,11 +1532,11 @@ class TestStartupFailureNotification(unittest.TestCase):
 		self.assertTrue(readinessWaitEntered.wait(_TIMEOUT))
 		self.assertStartupReportsFailureBeforeTermination()
 
-	def test_rootLookupReturnsWhileFailureCleanupIsBlocked(self):
+	def test_rootLookupReturnsWhileFailureCleanupIsBlocked(self) -> None:
 		rootLookupEntered = threading.Event()
 		realRemoteService = Connection.remoteService
 
-		def hostBody(conn):
+		def hostBody(conn) -> None:
 			entrypoint._signalReadiness(conn)
 			self.releaseHost.wait()
 
@@ -1554,7 +1557,7 @@ class TestStartupFailureNotification(unittest.TestCase):
 class TestShutdownErrors(unittest.TestCase):
 	"""Shutdown failures with controlled controller outcomes and no live host resources."""
 
-	def setUp(self):
+	def setUp(self) -> None:
 		self.controller = MagicMock(spec_set=("name", "started", "terminate", "poll", "wait"))
 		self.controller.started = True
 		self.conn = MagicMock(spec_set=("closed", "close"))
@@ -1570,16 +1573,16 @@ class TestShutdownErrors(unittest.TestCase):
 		self.cooperativeThreads: list[threading.Thread] = []
 		realCooperativeShutdown = self.session._doCooperativeShutdown
 
-		def cooperativeShutdown(*args):
+		def cooperativeShutdown(*args) -> None:
 			self.cooperativeThreads.append(threading.current_thread())
 			realCooperativeShutdown(*args)
 
 		self.enterContext(patch.object(self.session, "_doCooperativeShutdown", new=cooperativeShutdown))
 
-	def runShutdown(self):
+	def runShutdown(self) -> None:
 		workerErrors: list[Exception] = []
 
-		def shutdown():
+		def shutdown() -> None:
 			try:
 				self.session._doShutdown(_SHORT_GRACE)
 			except Exception as e:  # noqa: BLE001 -- surface background errors in test assertions.
@@ -1607,7 +1610,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertEqual(self.session.failure.error.message, message)
 		self.assertTrue(self.session.failure.error.traceback)
 
-	def test_cooperativeWorkerStartFailureStillCleansUp(self):
+	def test_cooperativeWorkerStartFailureStillCleansUp(self) -> None:
 		"""Failure to start the delivery worker must not prevent forced cleanup."""
 		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
 		self.controller.poll.return_value = 0
@@ -1628,7 +1631,7 @@ class TestShutdownErrors(unittest.TestCase):
 			"cooperative worker start failed",
 		)
 
-	def test_deliveryFailureStillCleansUp(self):
+	def test_deliveryFailureStillCleansUp(self) -> None:
 		"""Failed delivery to a still-running host retains its diagnostic through cleanup."""
 		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
 		# The host is alive when delivery fails, and gone after termination.
@@ -1640,7 +1643,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.controller.wait.assert_not_called()
 		self.assertOperationFailure(ShutdownOperation.SEND_SHUTDOWN, "shutdown delivery failed")
 
-	def test_exitWaitFailureStillCleansUp(self):
+	def test_exitWaitFailureStillCleansUp(self) -> None:
 		"""An exit-wait exception is reported as an observation failure, not a timeout."""
 		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
 		self.controller.wait.side_effect = OSError("exit wait failed")
@@ -1650,7 +1653,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.controller.wait.assert_called_once()
 		self.assertOperationFailure(ShutdownOperation.AWAIT_EXIT, "exit wait failed")
 
-	def test_coordinationFailureStillCleansUp(self):
+	def test_coordinationFailureStillCleansUp(self) -> None:
 		"""An unexpected coordination error still cleans up the detached connection and host."""
 		self.controller.poll.return_value = 0
 		with patch.object(
@@ -1663,7 +1666,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertIsNone(self.session._conn)
 		self.assertOperationFailure(ShutdownOperation.COORDINATE_SHUTDOWN, "shutdown coordination failed")
 
-	def test_deliveryFailureSurvivesExitConfirmationError(self):
+	def test_deliveryFailureSurvivesExitConfirmationError(self) -> None:
 		"""A failed fallback poll must not replace the original delivery diagnostic."""
 		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
 		self.controller.poll.side_effect = [OSError("exit confirmation failed"), 0]
@@ -1675,7 +1678,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertEqual(self.controller.poll.call_count, 2)
 		self.assertOperationFailure(ShutdownOperation.SEND_SHUTDOWN, "shutdown delivery failed")
 
-	def test_nonzeroCooperativeExitFailsShutdown(self):
+	def test_nonzeroCooperativeExitFailsShutdown(self) -> None:
 		"""A completed cooperative wait must still check the host's exit status."""
 		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
 		self.controller.wait.return_value = 7
@@ -1686,7 +1689,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertIs(self.session.state, SessionState.FAILED)
 		self.assertEqual(self.session.failure, HostShutdownExitFailure(7))
 
-	def test_deliveryErrorAfterConnectionClosureStillWaitsForExit(self):
+	def test_deliveryErrorAfterConnectionClosureStillWaitsForExit(self) -> None:
 		"""Connection closure during delivery does not prevent observing a clean exit."""
 		hostRoot = SimpleNamespace(shutdown=MagicMock())
 		result: list[ShutdownOperationFailure | int | None] = []
@@ -1698,7 +1701,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertEqual(result, [0])
 		self.assertIsNone(self.session.failure)
 
-	def test_cleanExitOverridesDeliveryFailure(self):
+	def test_cleanExitOverridesDeliveryFailure(self) -> None:
 		"""Exit confirmation resolves a delivery error caused by a host that already exited."""
 		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
 		self.controller.poll.return_value = 0
@@ -1709,7 +1712,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertIs(self.session.state, SessionState.STOPPED)
 		self.assertIsNone(self.session.failure)
 
-	def test_nonzeroExitOverridesDeliveryFailure(self):
+	def test_nonzeroExitOverridesDeliveryFailure(self) -> None:
 		"""A confirmed unsuccessful exit supplies the failure instead of the delivery error."""
 		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
 		self.controller.poll.return_value = 7
@@ -1720,7 +1723,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertIs(self.session.state, SessionState.FAILED)
 		self.assertEqual(self.session.failure, HostShutdownExitFailure(7))
 
-	def test_cleanExitAfterWaitExpiresAvoidsTimeoutFailure(self):
+	def test_cleanExitAfterWaitExpiresAvoidsTimeoutFailure(self) -> None:
 		"""A host exiting between the wait and final poll has completed shutdown successfully."""
 		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
 		self.controller.wait.return_value = None
@@ -1732,7 +1735,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertIs(self.session.state, SessionState.STOPPED)
 		self.assertIsNone(self.session.failure)
 
-	def test_cooperativePollFailureStillTerminatesAndClosesConnection(self):
+	def test_cooperativePollFailureStillTerminatesAndClosesConnection(self) -> None:
 		"""A coordination error remains a failure even if forced termination succeeds."""
 		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
 		self.controller.wait.return_value = None
@@ -1746,18 +1749,18 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertIs(self.session.failure.operation, ShutdownOperation.CONFIRM_EXIT)
 		self.assertEqual("coordination poll failed", str(self.session.failure.error))
 
-	def test_unprintableDeliveryErrorIsPublishedToWaiter(self):
+	def test_unprintableDeliveryErrorIsPublishedToWaiter(self) -> None:
 		"""A broken exception message must not turn a delivery failure into a shutdown timeout."""
 
 		class BrokenMessage(Exception):
-			def __str__(self):
+			def __str__(self) -> str:
 				raise ValueError("message conversion failed")
 
 		hostRoot = SimpleNamespace(shutdown=MagicMock())
 		result: list[ShutdownOperationFailure | int | None] = []
 		workerErrors: list[BaseException] = []
 
-		def sendShutdown():
+		def sendShutdown() -> None:
 			try:
 				self.session._doCooperativeShutdown(
 					hostRoot,
@@ -1797,7 +1800,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertTrue(failure.error.traceback)
 		self.controller.wait.assert_not_called()
 
-	def test_lateCooperativeResultDoesNotPublishAfterFailure(self):
+	def test_lateCooperativeResultDoesNotPublishAfterFailure(self) -> None:
 		"""A cooperative worker finishing after failure leaves the original outcome untouched."""
 		waitEntered = threading.Event()
 		releaseWait = threading.Event()
@@ -1806,13 +1809,13 @@ class TestShutdownErrors(unittest.TestCase):
 		hostRoot = SimpleNamespace(shutdown=MagicMock())
 		originalFailure = StopTimeoutFailure(_SHORT_GRACE)
 
-		def waitForExit(timeout):
+		def waitForExit(timeout) -> int:
 			waitEntered.set()
 			if not releaseWait.wait(_TIMEOUT):
 				raise AssertionError("Test did not release the cooperative worker")
 			return 0
 
-		def cooperativeShutdown():
+		def cooperativeShutdown() -> None:
 			try:
 				self.session._doCooperativeShutdown(
 					hostRoot,
@@ -1857,7 +1860,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertIs(self.session.state, SessionState.FAILING)
 		self.controller.wait.assert_called_once()
 
-	def test_terminationFailureStillClosesConnection(self):
+	def test_terminationFailureStillClosesConnection(self) -> None:
 		"""Failed termination releases callers without claiming that the host has exited."""
 		self.controller.terminate.side_effect = OSError("termination failed")
 		self.controller.poll.return_value = None
@@ -1868,7 +1871,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertIs(self.session.failure.operation, ShutdownOperation.TERMINATE_HOST)
 		self.assertEqual("termination failed", str(self.session.failure.error))
 
-	def test_terminationErrorWithConfirmedExitReachesFailed(self):
+	def test_terminationErrorWithConfirmedExitReachesFailed(self) -> None:
 		"""A termination error remains a failure even when the host is confirmed gone."""
 		self.controller.terminate.side_effect = OSError("termination failed")
 		self.controller.poll.return_value = 0
@@ -1876,7 +1879,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.controller.poll.assert_called_once_with()
 		self.assertOperationFailure(ShutdownOperation.TERMINATE_HOST, "termination failed")
 
-	def test_terminationErrorPreservesEarlierFailure(self):
+	def test_terminationErrorPreservesEarlierFailure(self) -> None:
 		"""Cleanup errors must not replace the failure that initiated cleanup."""
 		originalFailure = StopTimeoutFailure(_SHORT_GRACE)
 		self.session._fail(originalFailure, stopHost=False)
@@ -1886,7 +1889,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertIs(self.session.state, SessionState.FAILED)
 		self.assertIs(self.session.failure, originalFailure)
 
-	def test_blockedConnectionCloseDoesNotHoldStopCaller(self):
+	def test_blockedConnectionCloseDoesNotHoldStopCaller(self) -> None:
 		"""Once exit is confirmed, stop returns even while connection cleanup is blocked."""
 		closeEntered = threading.Event()
 		releaseClose = threading.Event()
@@ -1895,7 +1898,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.controller.poll.return_value = 0
 		realWaitFor = self.session._stateChanged.wait_for
 
-		def close():
+		def close() -> None:
 			closeEntered.set()
 			releaseClose.wait()
 
@@ -1904,13 +1907,13 @@ class TestShutdownErrors(unittest.TestCase):
 			stopWaiting.set()
 			return realWaitFor(predicate, timeout)
 
-		def stop():
+		def stop() -> None:
 			try:
 				self.session.stop()
 			except Exception as error:  # noqa: BLE001 -- report worker errors on the test thread.
 				workerErrors.append(error)
 
-		def shutdown():
+		def shutdown() -> None:
 			try:
 				self.session._doShutdown(_SHORT_GRACE)
 			except Exception as error:  # noqa: BLE001 -- report worker errors on the test thread.
@@ -1939,12 +1942,12 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertEqual(workerErrors, [])
 		self.conn.close.assert_called_once_with()
 
-	def failConnectionClose(self):
+	def failConnectionClose(self) -> Never:
 		"""Record the close attempt for runShutdown, then simulate its failure."""
 		self.connectionClosed.set()
 		raise OSError("connection close failed")
 
-	def test_connectionCloseErrorPreservesSuccessfulShutdown(self):
+	def test_connectionCloseErrorPreservesSuccessfulShutdown(self) -> None:
 		"""A connection cleanup error is logged without changing a successful host exit."""
 		self.session._hostRoot = SimpleNamespace(shutdown=MagicMock())
 		self.controller.wait.return_value = 0
@@ -1959,7 +1962,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertIs(self.session.state, SessionState.STOPPED)
 		self.assertIsNone(self.session.failure)
 
-	def test_connectionCloseErrorPreservesFailedShutdown(self):
+	def test_connectionCloseErrorPreservesFailedShutdown(self) -> None:
 		"""A connection cleanup error is logged without replacing the original failure."""
 		originalFailure = StopTimeoutFailure(_SHORT_GRACE)
 		self.session._fail(originalFailure, stopHost=False)
@@ -1971,7 +1974,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.assertIs(self.session.state, SessionState.FAILED)
 		self.assertIs(self.session.failure, originalFailure)
 
-	def test_exitConfirmationFailureStillClosesConnection(self):
+	def test_exitConfirmationFailureStillClosesConnection(self) -> None:
 		"""An exit-confirmation error cannot skip closure or establish a final state."""
 		self.controller.poll.side_effect = OSError("exit confirmation failed")
 		self.runShutdown()
@@ -1985,7 +1988,7 @@ class TestShutdownErrors(unittest.TestCase):
 class TestCleanupRetry(unittest.TestCase):
 	"""Explicit cleanup retries retain failure information and have a single owner."""
 
-	def setUp(self):
+	def setUp(self) -> None:
 		self.controller = MagicMock(spec_set=("name", "started", "terminate", "poll", "wait"))
 		self.controller.started = True
 		self.controller.poll.return_value = 0
@@ -2002,27 +2005,27 @@ class TestCleanupRetry(unittest.TestCase):
 		self.errors: list[Exception] = []
 		self.addCleanup(self.finishThreads)
 
-	def markFailing(self):
+	def markFailing(self) -> None:
 		with self.session._stateChanged:
 			self.session._setState(SessionState.STARTING)
 		self.session._fail(self.failure, stopHost=False)
 
-	def finishThreads(self):
+	def finishThreads(self) -> None:
 		self.releaseWorker.set()
 		assertThreadsStopped(self, *self.threads)
 		self.assertEqual(self.errors, [])
 
-	def blockedTerminate(self):
+	def blockedTerminate(self) -> None:
 		self.workerEntered.set()
 		self.releaseWorker.wait()
 
-	def retry(self):
+	def retry(self) -> None:
 		try:
 			self.results.append(self.session.retryCleanup())
 		except Exception as error:  # noqa: BLE001 -- report worker errors on the test thread.
 			self.errors.append(error)
 
-	def delayedShutdown(self, timeout):
+	def delayedShutdown(self, timeout) -> None:
 		print("delayedShutdown: adding self to threads...")
 		self.threads.append(threading.current_thread())
 		print("delayedShutdown: setting workerEntered...")
@@ -2036,7 +2039,7 @@ class TestCleanupRetry(unittest.TestCase):
 			print(f"delayedShutdown: failed with {error}")
 			self.errors.append(error)
 
-	def test_retryRejectsStatesOtherThanFailing(self):
+	def test_retryRejectsStatesOtherThanFailing(self) -> None:
 		"""Retry is recovery for FAILING, not another way to stop or reopen a session."""
 		for state in SessionState:
 			if state is SessionState.FAILING:
@@ -2051,7 +2054,7 @@ class TestCleanupRetry(unittest.TestCase):
 		self.controller.terminate.assert_not_called()
 		self.conn.close.assert_not_called()
 
-	def test_retryRejectsExistingCleanupReservation(self):
+	def test_retryRejectsExistingCleanupReservation(self) -> None:
 		"""An owner such as an unfinished launch retains exclusive cleanup rights."""
 		self.markFailing()
 		with self.session._stateChanged:
@@ -2064,7 +2067,7 @@ class TestCleanupRetry(unittest.TestCase):
 		self.controller.terminate.assert_not_called()
 		self.conn.close.assert_not_called()
 
-	def test_retryRecoversFromCleanupWorkerStartFailure(self):
+	def test_retryRecoversFromCleanupWorkerStartFailure(self) -> None:
 		"""A failed worker launch releases ownership and leaves its resources for retry."""
 		with self.session._stateChanged:
 			self.session._setState(SessionState.STARTING)
@@ -2093,7 +2096,7 @@ class TestCleanupRetry(unittest.TestCase):
 		self.controller.terminate.assert_called_once_with()
 		self.conn.close.assert_called_once_with()
 
-	def test_unsuccessfulRetryAllowsAnotherAttempt(self):
+	def test_unsuccessfulRetryAllowsAnotherAttempt(self) -> None:
 		"""Failure to terminate returns False and releases ownership for a later retry."""
 		self.markFailing()
 		self.controller.terminate.side_effect = [OSError("termination failed"), None]
@@ -2109,7 +2112,7 @@ class TestCleanupRetry(unittest.TestCase):
 		self.assertEqual(self.controller.terminate.call_count, 2)
 		self.conn.close.assert_called_once_with()
 
-	def test_unexpectedCleanupExceptionReleasesRetryOwnership(self):
+	def test_unexpectedCleanupExceptionReleasesRetryOwnership(self) -> None:
 		"""Unexpected exceptions propagate without leaving the retry permanently claimed."""
 		self.markFailing()
 		error = RuntimeError("unexpected cleanup failure")
@@ -2123,7 +2126,7 @@ class TestCleanupRetry(unittest.TestCase):
 		self.assertIs(self.session.state, SessionState.FAILING)
 		self.assertIs(self.session.failure, self.failure)
 
-	def test_activeRetryExcludesOtherRetryAndOutstandingStop(self):
+	def test_activeRetryExcludesOtherRetryAndOutstandingStop(self) -> None:
 		"""A retry owns both cleanup and the outstanding automatic stop path."""
 		self.markFailing()
 		self.session._shutdownTimeout = _SHORT_GRACE
@@ -2149,7 +2152,7 @@ class TestCleanupRetry(unittest.TestCase):
 		self.controller.terminate.assert_called_once_with()
 		self.conn.close.assert_called_once_with()
 
-	def test_retryCannotOvertakeScheduledCleanupWorker(self):
+	def test_retryCannotOvertakeScheduledCleanupWorker(self) -> None:
 		"""Cleanup is reserved before the worker enters the actual shutdown implementation."""
 		print("Test: acquire stateChanged...")
 		with self.session._stateChanged:
@@ -2179,7 +2182,7 @@ class TestCleanupRetry(unittest.TestCase):
 class TestLifecycleProcessConformance(unittest.TestCase):
 	"""Lifecycle facts checked against a real host process."""
 
-	def test_realHostBecomesReady(self):
+	def test_realHostBecomesReady(self) -> None:
 		"""A real host becomes ready and exits successfully after cooperative shutdown."""
 		controller = SubprocessHostController("name")
 		self.addCleanup(controller.terminate)
@@ -2194,7 +2197,7 @@ class TestLifecycleProcessConformance(unittest.TestCase):
 		# Windows TerminateProcess gives status 1; status 0 proves a graceful process exit.
 		self.assertEqual(controller.wait(_TIMEOUT), 0)
 
-	def test_hostIgnoringShutdownIsKilledAfterGrace(self):
+	def test_hostIgnoringShutdownIsKilledAfterGrace(self) -> None:
 		"""A real process that ignores shutdown is killed after exhausting its grace."""
 		controller = SubprocessHostController(
 			"name",
@@ -2211,13 +2214,13 @@ class TestLifecycleProcessConformance(unittest.TestCase):
 		stopErrors: list[Exception] = []
 		realTerminate = controller.terminate
 
-		def terminate():
+		def terminate() -> None:
 			cleanupThreads.append(threading.current_thread())
 			terminationTimes.append(time.monotonic())
 			hostStatusAtTermination.append(controller.poll())
 			realTerminate()
 
-		def stop():
+		def stop() -> None:
 			try:
 				session.stop(timeout=_SHORT_GRACE)
 			except Exception as error:  # noqa: BLE001 -- assert caller errors on the test thread.
@@ -2270,7 +2273,7 @@ class TestStartupTimeout(unittest.TestCase):
 		session.start = partial(session.start, timeout=timeout)
 		realTerminate = self.controller.terminate
 
-		def terminate():
+		def terminate() -> None:
 			print("Custom terminate: setting release...")
 			self.release.set()
 			print("Custom terminate: calling original terminate...")
@@ -2317,7 +2320,7 @@ class TestStartupTimeout(unittest.TestCase):
 			print("assertTimedOut: asserting hostRoot is inaccessible")
 			_ = session.hostRoot
 
-	def test_invalidTimeoutIsRejectedBeforeLaunch(self):
+	def test_invalidTimeoutIsRejectedBeforeLaunch(self) -> None:
 		"""Nonpositive and infinite timeouts are rejected."""
 		controller = MagicMock()
 		session = AddonSession(controller)
@@ -2328,17 +2331,17 @@ class TestStartupTimeout(unittest.TestCase):
 				controller.start.assert_not_called()
 				self.assertIs(session.state, SessionState.NEW)
 
-	def test_hostThatNeverReportsReadinessIsKilled(self):
+	def test_hostThatNeverReportsReadinessIsKilled(self) -> None:
 		"""A host that fails to report readiness is killed promptly."""
 		self.assertTimedOut(self.makeSession(self.makeBody(signalReadiness=False)))
 
-	def test_readyHostThatNeverServesRootIsKilled(self):
+	def test_readyHostThatNeverServesRootIsKilled(self) -> None:
 		"""A host that reports readiness but fails to serve the control connection is killed promptly."""
 		session = self.makeSession(self.makeBody(signalReadiness=True))
 		self.assertTimedOut(session)
 		self.assertTrue(session._readinessReported)
 
-	def test_blockedLaunchTimesOutAndDisposesOfLateResources(self):
+	def test_blockedLaunchTimesOutAndDisposesOfLateResources(self) -> None:
 		"""Timeout releases callers; a launch that finishes later must clean up its resources.
 
 		Block either controller.start() or Connection construction. After timeout, let that
@@ -2397,7 +2400,7 @@ class TestStartupTimeout(unittest.TestCase):
 		if stopDuringLaunch:
 			self.requireStopBeforeReportingTimeout(session)
 
-		def stop():
+		def stop() -> None:
 			if blockedOperationStarted.wait(_TIMEOUT):
 				try:
 					session.stop()
@@ -2456,7 +2459,7 @@ class TestStartupTimeout(unittest.TestCase):
 		self.assertIsInstance(session.failure, StartTimeoutFailure)
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 
-	def test_stopDuringStartupCannotWaitForever(self):
+	def test_stopDuringStartupCannotWaitForever(self) -> None:
 		"""Stopping a starting session does not block indefinitely."""
 		session = self.makeSession(self.makeBody(signalReadiness=False))
 		self.requireStopBeforeReportingTimeout(session)
@@ -2480,7 +2483,7 @@ class TestStartupTimeout(unittest.TestCase):
 		self.assertIsInstance(stopErrors[0], HostShutdownError)
 		self.assertIsInstance(session.failure, StartTimeoutFailure)
 
-	def test_stopDuringRootLookupCannotWaitForever(self):
+	def test_stopDuringRootLookupCannotWaitForever(self) -> None:
 		"""A stop while fetching the root shares the startup timeout and its exception cause."""
 		session = self.makeSession(self.makeBody(signalReadiness=True))
 		self.requireStopBeforeReportingTimeout(session)
@@ -2511,7 +2514,7 @@ class TestStartupTimeout(unittest.TestCase):
 		self.assertIsInstance(stopErrors[0], HostShutdownError)
 		self.assertIsInstance(session.failure, StartTimeoutFailure)
 
-	def test_startupWaitUsesRemainingTime(self):
+	def test_startupWaitUsesRemainingTime(self) -> None:
 		"""At t=107, a startup deadline of t=110 allows only three more seconds."""
 		session = AddonSession(MagicMock())
 		ready = MagicMock(return_value=False)
@@ -2528,7 +2531,7 @@ class TestStartupTimeout(unittest.TestCase):
 class TestChildExitDetection(unittest.TestCase):
 	"""Noticing a host that goes away without being asked to, over the thread-backed controller."""
 
-	def setUp(self):
+	def setUp(self) -> None:
 		# Released at cleanup, so that no test leaves a host thread blocked.
 		self.release = threading.Event()
 		self.addCleanup(self.release.set)
@@ -2566,7 +2569,7 @@ class TestChildExitDetection(unittest.TestCase):
 
 		return makeHostRun(body, serve=False)
 
-	def test_hostExitingAfterReadyFailsTheSession(self):
+	def test_hostExitingAfterReadyFailsTheSession(self) -> None:
 		"""A host that finishes of its own accord, even cleanly, has failed."""
 		print("Test: making session...")
 		session = self.makeSession(self.exitAfterReady())
@@ -2581,7 +2584,7 @@ class TestChildExitDetection(unittest.TestCase):
 		self.assertEqual(session.failure.exitStatus, 0)
 		self.assertEqual(session.exitStatus, 0)
 
-	def test_hostCrashingAfterReadyFailsTheSession(self):
+	def test_hostCrashingAfterReadyFailsTheSession(self) -> None:
 		"""A host that dies of an exception has failed, with a failure status."""
 		session = self.makeSession(self.exitAfterReady(RuntimeError("host crashed")))
 		startWithin(self, session)
@@ -2590,7 +2593,7 @@ class TestChildExitDetection(unittest.TestCase):
 		self.assertIs(session.state, SessionState.FAILED)
 		self.assertEqual(session.exitStatus, 1)
 
-	def test_hostExitingDuringLaunchFailsItPromptly(self):
+	def test_hostExitingDuringLaunchFailsItPromptly(self) -> None:
 		"""A host that finishes before signalling readiness ends launch, rather than leaving ``start`` waiting."""
 		session = self.makeSession(makeHostRun(lambda conn: None, serve=False))
 		with self.assertRaises(HostLaunchError) as cm:
@@ -2599,11 +2602,11 @@ class TestChildExitDetection(unittest.TestCase):
 		self.assertIn("exited unexpectedly", str(cm.exception))
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 
-	def test_hostExitingBetweenReadyAndServingFailsPromptly(self):
+	def test_hostExitingBetweenReadyAndServingFailsPromptly(self) -> None:
 		"""Test that a host that exits after signalling readiness but never starts serving the control connection fails, rather than leaving start waiting."""
 		session = self.makeSession(self.exitAfterReady(serve=False))
 
-		def setRelease():
+		def setRelease() -> None:
 			with session._stateChanged:
 				session._stateChanged.wait_for(
 					lambda: session._readinessReported or session._state.isFinal,
@@ -2618,7 +2621,7 @@ class TestChildExitDetection(unittest.TestCase):
 		self.assertIn("exited unexpectedly", str(cm.exception))
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 
-	def test_closedConnectionIsNotTakenAsProofOfExit(self):
+	def test_closedConnectionIsNotTakenAsProofOfExit(self) -> None:
 		"""A host that drops the connection but keeps running is stopped, and the session failed."""
 
 		def body(conn: Connection) -> None:
@@ -2649,7 +2652,7 @@ class TestChildExitDetection(unittest.TestCase):
 		self.lingerDone.set()
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 
-	def test_closingIsNotAFailure(self):
+	def test_closingIsNotAFailure(self) -> None:
 		"""The host going away because core closed the session is expected."""
 		session = self.makeSession(entrypoint.run)
 		startWithin(self, session)
@@ -2658,7 +2661,7 @@ class TestChildExitDetection(unittest.TestCase):
 		self.assertIs(session.state, SessionState.STOPPED)
 		self.assertIsNone(session.failure)
 
-	def test_stoppingDuringLaunchEndsLaunch(self):
+	def test_stoppingDuringLaunchEndsLaunch(self) -> None:
 		"""Closing a session that is still waiting for readiness makes ``start`` give up, without a failure."""
 		session = self.makeSession(makeHostRun(entrypoint._signalReadiness))
 		startError: list[BaseException] = []
@@ -2682,12 +2685,12 @@ class TestChildExitDetection(unittest.TestCase):
 		self.assertIs(session.state, SessionState.STOPPED)
 		self.assertIsNone(session.failure)
 
-	def test_exitStatusIsNoneBeforeStart(self):
+	def test_exitStatusIsNoneBeforeStart(self) -> None:
 		"""There is no exit status for a host that was never started."""
 		session = self.makeSession(entrypoint.run)
 		self.assertIsNone(session.exitStatus)
 
-	def test_connectionLossAfterCallingStopBeforeReadinessDoesNotBlock(self):
+	def test_connectionLossAfterCallingStopBeforeReadinessDoesNotBlock(self) -> None:
 		self.started = threading.Event()
 		self.addCleanup(self.started.set)
 
@@ -2740,7 +2743,7 @@ class TestChildExitDetectionProcessConformance(unittest.TestCase):
 		addStopSessionToCleanup(self, session)
 		return session
 
-	def test_hostDyingAfterReadyIsDetected(self):
+	def test_hostDyingAfterReadyIsDetected(self) -> None:
 		"""A host process that dies abruptly closes its pipe, and core records how it died."""
 		session = self.makeSession("instrumented")
 		startWithin(self, session)
@@ -2750,7 +2753,7 @@ class TestChildExitDetectionProcessConformance(unittest.TestCase):
 		self.assertEqual(session.failure.exitStatus, 3)
 		self.assertEqual(session.exitStatus, 3)
 
-	def test_hostIsADirectChildOfCore(self):
+	def test_hostIsADirectChildOfCore(self) -> None:
 		"""The process the controller holds is the host itself, not a launcher standing between them.
 
 		A launcher would hold its own copies of the host's pipes, hiding a host that closes its end,
@@ -2760,7 +2763,7 @@ class TestChildExitDetectionProcessConformance(unittest.TestCase):
 		startWithin(self, session)
 		self.assertEqual(session.hostRoot._getPid(), self.controller._process.pid)
 
-	def test_hostDyingDuringLaunchFailsItPromptly(self):
+	def test_hostDyingDuringLaunchFailsItPromptly(self) -> None:
 		"""A host process that dies before signalling readiness ends launch straight away."""
 		session = self.makeSession("exitBeforeReady", "4")
 		with self.assertRaises(HostLaunchError):
@@ -2768,7 +2771,7 @@ class TestChildExitDetectionProcessConformance(unittest.TestCase):
 		self.assertIs(session.state, SessionState.FAILED)
 		self.assertEqual(session.exitStatus, 4)
 
-	def test_hostDyingBeforeServingFailsLaunch(self):
+	def test_hostDyingBeforeServingFailsLaunch(self) -> None:
 		"""A host process that dies between signalling readiness and serving the controll connection ends launch."""
 		session = self.makeSession("exitBeforeServe", "5")
 		session._onReady = MagicMock(wraps=session._onReady)
@@ -2778,7 +2781,7 @@ class TestChildExitDetectionProcessConformance(unittest.TestCase):
 		self.assertIs(session.state, SessionState.FAILED)
 		self.assertEqual(session.exitStatus, 5)
 
-	def test_lingeringHostIsStopped(self):
+	def test_lingeringHostIsStopped(self) -> None:
 		"""A host process that closes its pipe but keeps running is stopped, rather than left behind."""
 		session = self.makeSession("closeAndLinger", exitConfirmGrace=_SHORT_GRACE)
 		with self.assertRaises(HostLaunchError):
@@ -2790,14 +2793,14 @@ class TestChildExitDetectionProcessConformance(unittest.TestCase):
 class TestHeartbeat(unittest.TestCase):
 	"""Noticing when a host has frozen."""
 
-	def test_invalidHeartbeatIntervalIsRejected(self):
+	def test_invalidHeartbeatIntervalIsRejected(self) -> None:
 		"""Passing a non-positive or infinite value of ``heartbeatInterval`` to ``AddonSession()`` fails."""
 		controller = MagicMock()
 		for heartbeatInterval in (0, -42, float("inf"), float("-inf"), float("nan")):
 			with self.subTest(heartbeatInterval=heartbeatInterval), self.assertRaises(ValueError):
 				AddonSession(controller, heartbeatInterval=heartbeatInterval)
 
-	def test_invalidConsecutiveHeartbeatMissLimitIsRejected(self):
+	def test_invalidConsecutiveHeartbeatMissLimitIsRejected(self) -> None:
 		"""Passing a non-positive or non-integer value of ``consecutiveHeartbeatMissLimit`` to ``AddonSession()`` fails."""
 		controller = MagicMock()
 		for consecutiveHeartbeatMissLimit in (0, -42):
@@ -3004,7 +3007,7 @@ class TestHeartbeat(unittest.TestCase):
 		if wakeImmediatelyAfterSending is not None:
 
 			class Queue(queue.Queue):
-				def __init__(self, *args, **kwargs):
+				def __init__(self, *args, **kwargs) -> None:
 					self.__countGet: int = 0
 					super().__init__(*args, **kwargs)
 
@@ -3017,7 +3020,7 @@ class TestHeartbeat(unittest.TestCase):
 
 			realStartWatchdog = session._startWatchdog
 
-			def startWatchdog():
+			def startWatchdog() -> None:
 				with patch("_art.session.addonSession.queue.Queue", new=Queue):
 					realStartWatchdog()
 
@@ -3025,7 +3028,7 @@ class TestHeartbeat(unittest.TestCase):
 
 		return session
 
-	def test_consecutiveHeartbeatFailuresFailSession(self):
+	def test_consecutiveHeartbeatFailuresFailSession(self) -> None:
 		"""A session that responds to a ping request with the wrong value multiple times consecutively fails the session."""
 		session = self.makeSession(self.ignorePings(after=1), consecutiveHeartbeatMissLimit=2)
 		startWithin(self, session)
@@ -3035,7 +3038,7 @@ class TestHeartbeat(unittest.TestCase):
 		self.assertEqual(session._heartbeatCallbackFactory.call_count, 3)
 		assertThreadsStopped(self, session._heartbeatWatcher, session._heartbeatSender)
 
-	def test_intermittentHeartbeatFailuresAreDisregarded(self):
+	def test_intermittentHeartbeatFailuresAreDisregarded(self) -> None:
 		"""A session that responds to a ping request with the wrong value multiple times with correct responses between them does not fail the session."""
 		release = threading.Event()
 		self.addCleanup(release.set)
@@ -3046,7 +3049,7 @@ class TestHeartbeat(unittest.TestCase):
 			consecutiveHeartbeatMissLimit=2,
 		)
 
-		def stop():
+		def stop() -> None:
 			release.wait(timeout=_TIMEOUT)
 			session.stop()
 
@@ -3059,7 +3062,7 @@ class TestHeartbeat(unittest.TestCase):
 		self.assertGreaterEqual(session._heartbeatCallbackFactory.call_count, 5)
 		assertThreadsStopped(self, session._heartbeatWatcher, session._heartbeatSender)
 
-	def test_unresponsiveHostIsStopped(self):
+	def test_unresponsiveHostIsStopped(self) -> None:
 		"""A session that stops responding to ping requests is stopped."""
 		release = threading.Event()
 		session = self.makeSession(
@@ -3088,7 +3091,7 @@ class TestHeartbeat(unittest.TestCase):
 
 		return handlePing
 
-	def test_remoteEqualityCheckNotCalled(self):
+	def test_remoteEqualityCheckNotCalled(self) -> None:
 		"""The watchdog must never call a remote equality check, as doing so may block."""
 		remoteEqCalled = threading.Event()
 		session = self.makeSession(
