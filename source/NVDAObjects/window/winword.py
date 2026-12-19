@@ -1736,6 +1736,13 @@ class WordDocument(Window, EditableTextBase):
 			self._WinwordApplicationObject = self.WinwordWindowObject.application
 		return self._WinwordApplicationObject
 
+	def _get_isOvertypeMode(self) -> bool | None:
+		try:
+			return bool(self.WinwordApplicationObject.options.overtype)
+		except (COMError, AttributeError):
+			log.debugWarning("Unable to get overtype mode from the Word object model", exc_info=True)
+			return None
+
 	def _get_WinwordSelectionObject(self):
 		if not getattr(self, "_WinwordSelectionObject", None):
 			windowObject = self.WinwordWindowObject
@@ -2192,6 +2199,8 @@ class WordDocument(Window, EditableTextBase):
 			self.bindGesture("kb:shift+f8", "caret_changeSelection")
 
 	__gestures = {  # noqa: RUF012
+		"kb:insert": "reportOvertypeMode",
+		"kb:numpadInsert": "reportOvertypeMode",
 		"kb:control+pageUp": "caret_moveByLine",
 		"kb:control+pageDown": "caret_moveByLine",
 	}

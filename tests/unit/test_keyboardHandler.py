@@ -8,7 +8,7 @@
 import ctypes
 import unittest
 from types import SimpleNamespace
-from unittest.mock import MagicMock, Mock, patch
+from unittest.mock import MagicMock, Mock, PropertyMock, patch
 
 import inputCore
 import keyboardHandler
@@ -16,6 +16,7 @@ import vkCodes
 import winInputHook
 import winUser
 from keyboardHandler import KeyboardInputGesture, getNVDAModifierKeys
+from NVDAObjects.behaviors import EditableTextBase
 
 
 class TestFromName(unittest.TestCase):
@@ -452,3 +453,226 @@ class TestDiscardReleasedModifiers(unittest.TestCase):
 				keyboardHandler.internal_keyDownEvent(ord("A"), 0, False, False)
 				expectedModifiers = set() if released else {self.LEFT_CONTROL}
 				self.assertEqual(self.manager.executeGesture.call_args.args[0].modifiers, expectedModifiers)
+
+
+class TestInsertOvertypeAnnouncement(unittest.TestCase):
+	def setUp(self):
+		self.focus = Mock(spec=EditableTextBase)
+		self.focus._overtypeModeBeforeInsert = None
+		self.focus._OVERTYPE_CHECK_INTERVAL_MS = EditableTextBase._OVERTYPE_CHECK_INTERVAL_MS
+		self.focus._OVERTYPE_CHECK_TIMEOUT_SEC = EditableTextBase._OVERTYPE_CHECK_TIMEOUT_SEC
+		self.focus._checkOvertypeModeChange.side_effect = lambda: EditableTextBase._checkOvertypeModeChange(
+			self.focus,
+		)
+		self.gesture = Mock()
+		self.now = 1.0
+		self.timers = []
+		self.getFocus = self.enterContext(
+			patch("NVDAObjects.behaviors.api.getFocusObject", return_value=self.focus),
+		)
+		self.message = self.enterContext(patch("NVDAObjects.behaviors.ui.message"))
+		self.enterContext(patch("NVDAObjects.behaviors.time.monotonic", side_effect=lambda: self.now))
+		self.enterContext(patch("NVDAObjects.behaviors.core.callLater", side_effect=self._schedule))
+
+	def _schedule(self, delay, callback):
+		self.timers.append((self.now + delay / 1000, callback))
+
+	def _advance(self, delay):
+		target = self.now + delay / 1000
+		for _ in range(20):
+			if not self.timers or self.timers[0][0] > target:
+				break
+			self.assertEqual(len(self.timers), 1)
+			self.now, callback = self.timers.pop()
+			callback()
+		else:
+			self.fail("The check did not stop scheduling callbacks")
+		self.now = target
+
+	def _press(self):
+		EditableTextBase.script_reportOvertypeMode(self.focus, self.gesture)
+
+	def test_passesInsertWhenModeIsUnknown(self):
+		self.focus.isOvertypeMode = None
+		self._press()
+		self.gesture.send.assert_called_once_with()
+		self.assertFalse(self.timers)
+		self.message.assert_not_called()
+
+	def test_passesInsertEvenIfTheStateQueryFails(self):
+		type(self.focus).isOvertypeMode = PropertyMock(side_effect=RuntimeError)
+		with self.assertRaises(RuntimeError):
+			self._press()
+		self.gesture.send.assert_called_once_with()
+		self.assertFalse(self.timers)
+
+	def test_reportsBothKnownChanges(self):
+		for old, new, announcement in ((False, True, "overtype on"), (True, False, "overtype off")):
+			with self.subTest(old=old, new=new):
+				self.message.reset_mock()
+				self.focus.isOvertypeMode = old
+				self._press()
+				self.focus.isOvertypeMode = new
+				self._advance(60)
+				self.message.assert_called_once_with(announcement)
+				self.assertFalse(self.timers)
+
+	def test_reportsChangeWhenEditorProcessesInsertAfter100ms(self):
+		self.focus.isOvertypeMode = False
+		self._press()
+		self._advance(150)
+		self.message.assert_not_called()
+		self.focus.isOvertypeMode = True
+		self._advance(60)
+		self.message.assert_called_once_with("overtype on")
+		self.assertFalse(self.timers)
+
+	def test_fastPressesOnlyScheduleOneCheck(self):
+		self.focus.isOvertypeMode = False
+		self._press()
+		self._advance(40)
+		self._press()
+		self.assertEqual(len(self.timers), 1)
+		self.assertEqual(self.gesture.send.call_count, 2)
+		self._advance(30)
+		self.focus.isOvertypeMode = True
+		self.message.assert_not_called()
+		self._advance(400)
+		self.message.assert_called_once_with("overtype on")
+		self.assertFalse(self.timers)
+
+	def test_fastPressesThatReturnToOriginalModeDoNotAnnounce(self):
+		self.focus.isOvertypeMode = False
+		self._press()
+		self._advance(40)
+		self._press()
+		self.focus.isOvertypeMode = True
+		self._advance(30)
+		self.focus.isOvertypeMode = False
+		self._advance(400)
+		self.message.assert_not_called()
+		self.assertFalse(self.timers)
+
+	def test_timesOutAndCanThenHandleAnotherPress(self):
+		self.focus.isOvertypeMode = True
+		self._press()
+		self.focus.isOvertypeMode = None
+		self._advance(350)
+		self.message.assert_not_called()
+		self.assertFalse(self.timers)
+		self.assertIsNone(self.focus._overtypeModeBeforeInsert)
+		self.focus.isOvertypeMode = True
+		self._press()
+		self.focus.isOvertypeMode = False
+		self._advance(60)
+		self.message.assert_called_once_with("overtype off")
+
+	def test_stopsCheckingWhenFocusMoves(self):
+		self.focus.isOvertypeMode = False
+		self._press()
+		self.getFocus.return_value = object()
+		self.focus.isOvertypeMode = True
+		self._advance(60)
+		self.message.assert_not_called()
+		self.assertFalse(self.timers)
+		self.assertIsNone(self.focus._overtypeModeBeforeInsert)
+
+	def test_doesNotQueryStaleFocusBeforeSending(self):
+		self.getFocus.return_value = object()
+		getMode = PropertyMock(side_effect=RuntimeError)
+		type(self.focus).isOvertypeMode = getMode
+		self._press()
+		self.gesture.send.assert_called_once_with()
+		getMode.assert_not_called()
+		self.assertFalse(self.timers)
+
+	def test_doesNotReportIfFocusMovesDuringQuery(self):
+		self.focus.isOvertypeMode = False
+		self._press()
+
+		def getMode():
+			self.getFocus.return_value = object()
+			return True
+
+		type(self.focus).isOvertypeMode = PropertyMock(side_effect=getMode)
+		self._advance(60)
+		self.message.assert_not_called()
+		self.assertFalse(self.timers)
+
+	def test_newPressDuringStateQueryDoesNotReportIntermediateMode(self):
+		self.focus.isOvertypeMode = False
+		self._press()
+
+		def getMode():
+			self._press()
+			return True
+
+		getModeMock = PropertyMock(side_effect=getMode)
+		type(self.focus).isOvertypeMode = getModeMock
+		self._advance(60)
+		getModeMock.side_effect = None
+		getModeMock.return_value = False
+		self._advance(350)
+		self.message.assert_not_called()
+		self.assertFalse(self.timers)
+		self.assertEqual(self.gesture.send.call_count, 2)
+
+	def test_clearsPendingStateIfDelayedQueryFails(self):
+		self.focus.isOvertypeMode = False
+		self._press()
+		type(self.focus).isOvertypeMode = PropertyMock(side_effect=RuntimeError)
+		with self.assertRaises(RuntimeError):
+			self._advance(60)
+		self.assertIsNone(self.focus._overtypeModeBeforeInsert)
+		self.message.assert_not_called()
+
+
+class TestDoublePressPassThrough(unittest.TestCase):
+	def test_passThroughSettingOnlyAffectsDoublePressOfNVDAModifier(self):
+		key = (winUser.VK_INSERT, False)
+		for enabled, isModifier, expectedPass in (
+			(False, True, False),
+			(True, True, True),
+			(False, False, True),
+		):
+			with self.subTest(enabled=enabled, isModifier=isModifier):
+				gesture = SimpleNamespace(isNVDAModifierKey=isModifier, isModifier=False)
+				with (
+					patch.multiple(
+						keyboardHandler,
+						lastNVDAModifier=key if isModifier else None,
+						lastNVDAModifierReleaseTime=100,
+						bypassNVDAModifier=False,
+						passKeyThroughCount=-1,
+						stickyNVDAModifier=None,
+						keyCounter=0,
+						currentModifiers=set(),
+						trappedKeys=set(),
+					),
+					patch.object(keyboardHandler.time, "time", return_value=100.1),
+					patch.object(keyboardHandler, "KeyboardInputGesture", return_value=gesture),
+					patch.object(keyboardHandler, "shouldUseToUnicodeEx", return_value=False),
+					patch.object(winUser, "getSystemStickyKeys", return_value=SimpleNamespace(dwFlags=0)),
+					patch.object(
+						keyboardHandler, "_watchdogObserver", SimpleNamespace(isAttemptingRecovery=False)
+					),
+					patch.object(inputCore.decide_handleRawKey, "decide", return_value=True),
+					patch.object(
+						inputCore.manager,
+						"executeGesture",
+						side_effect=inputCore.NoInputGestureAction,
+					),
+					patch.object(
+						keyboardHandler.config,
+						"conf",
+						{
+							"keyboard": {
+								"passNVDAModifierThroughOnDoublePress": enabled,
+								"multiPressTimeout": 500,
+							},
+						},
+					),
+				):
+					passed = keyboardHandler.internal_keyDownEvent(key[0], 0x52, key[1], False)
+					self.assertEqual(passed, expectedPass)
+					self.assertEqual(gesture.isNVDAModifierKey, not expectedPass)

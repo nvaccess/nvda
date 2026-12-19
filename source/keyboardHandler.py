@@ -329,7 +329,8 @@ def _processKeyDownEvent(
 	if not (stickyKeysFlags & winUser.SKF_STICKYKEYSON) and (
 		bypassNVDAModifier
 		or (
-			keyCode == lastNVDAModifier
+			config.conf["keyboard"]["passNVDAModifierThroughOnDoublePress"]
+			and keyCode == lastNVDAModifier
 			and lastNVDAModifierReleaseTime
 			and time.time() - lastNVDAModifierReleaseTime
 			< config.conf["keyboard"]["multiPressTimeout"] / 1000

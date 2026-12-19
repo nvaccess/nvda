@@ -17,6 +17,8 @@ Currently this setting is only supported in Microsoft Word. (#20922, @burrm)
   * Read from the caret to the end of the line
   * Read from the beginning of the line up to the review cursor
   * Read from the review cursor to the end of the line
+* A new setting in NVDA's Keyboard settings allows you to prevent a quick double press of an NVDA key from passing it to the system. (#12511, @mehranlatifi83)
+* NVDA reports changes to overtype mode made with insert in applications that expose this state, such as Microsoft Word and Scintilla-based editors. (#12511, @mehranlatifi83)
 
 ### Changes
 
