@@ -41,6 +41,8 @@ Skype for Business remains supported. (#19781, @josephsl)
 
 #### Performance
 
+* Fixed an issue that could make NVDA progressively less responsive each time Windows Terminal, Windows Console, or a Microsoft Word document accessed via UI Automation regained focus. (#21326, @codeofdusk)
+
 #### Braille
 
 * The "Prevent display from turning off during say all or reading with braille" setting now also applies while braille automatic scrolling is active. (#20790, @cary-rowen)
