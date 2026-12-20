@@ -34,6 +34,8 @@ from NVDAState import WritePaths
 
 
 if TYPE_CHECKING:
+	from collections.abc import Mapping
+
 	import extensionPoints
 
 
@@ -237,13 +239,15 @@ class Logger(logging.Logger):
 	def _log(
 		self,
 		level: int,
-		msg: str,
-		args: tuple[Any, ...],
-		exc_info: _excInfo_t | bool | BaseException = None,
-		extra: dict | None = None,
+		msg: object,
+		args: tuple[object, ...] | Mapping[str, object],
+		exc_info: _excInfo_t | bool | BaseException | None = None,
+		extra: Mapping[str, object] | None = None,
+		stack_info: list[traceback.FrameSummary] | bool | None = None,
+		stacklevel: int = 1,
+		*,
 		codepath: str | None = None,
 		activateLogViewer: bool = False,
-		stack_info: list[traceback.FrameSummary] | bool | None = None,
 		redactSecrets: bool = False,
 	) -> Any:
 		"""Logs a message with the given severity level.
@@ -253,18 +257,26 @@ class Logger(logging.Logger):
 		:param args: The arguments to be merged into `msg` using the `%` operator for string formatting.
 		:param exc_info: Exception information to be logged
 		:param extra: Additional information to be logged
+		:param stack_info: Stack information to be logged
+		:param stacklevel: Number of stack frames to skip when computing the caller, defaults to 1.
+			Useful for recording the actual caller when using logging helpers.
 		:param codepath: The code path where the log was generated
 		:param activateLogViewer: Whether to activate the log viewer
-		:param stack_info: Stack information to be logged
 		:param redactSecrets: Whether to check for and redact secrets in the log message
 		:return: The result of the logging operation (None for builtin handlers).
 		"""
 
-		if not extra:
-			extra = {}
+		extra = dict(extra) if extra else {}
 
+		# findCaller skips stdlib logging methods, but counts our _log and custom logging methods.
+		f = sys._getframe(1)
+		stdlibStacklevel = stacklevel + (1 if f.f_globals is logging.__dict__ else 2)
 		if not codepath or stack_info is True:
-			f = inspect.currentframe().f_back.f_back
+			# Skip stdlib wrappers such as LoggerAdapter.debug.
+			while stacklevel > 0 and f.f_back is not None:
+				f = f.f_back
+				if f.f_globals is not logging.__dict__:
+					stacklevel -= 1
 
 		if not codepath:
 			codepath = getCodePath(f)
@@ -285,6 +297,7 @@ class Logger(logging.Logger):
 			logViewer.logViewer.outputCtrl.SetInsertionPointEnd()
 
 		if stack_info:
+			msg = str(msg)
 			if stack_info is True:
 				stack_info = traceback.extract_stack(f)
 			msg += "\nStack trace:\n" + stripBasePathFromTracebackText(
@@ -295,22 +308,23 @@ class Logger(logging.Logger):
 			from detect_secrets.core.scan import scan_line
 			from detect_secrets.settings import default_settings
 
-			try:
-				formattedMsg = msg % args if args else msg
-			except Exception:  # noqa: BLE001
-				formattedMsg = msg
-				self.exception(
-					"Failed to format log message for secret redaction, logging unredacted exception.",
-				)
+			formattedMsg = str(msg)
+			if args:
+				try:
+					formattedMsg %= args
+				except Exception:  # noqa: BLE001
+					self.exception(
+						"Failed to format log message for secret redaction, logging unredacted exception.",
+					)
 
 			with default_settings():
 				for secret in list(scan_line(formattedMsg)):
 					formattedMsg = formattedMsg.replace(secret.secret_value, "****")
 
-			res = super()._log(level, formattedMsg, (), exc_info, extra)
+			res = super()._log(level, formattedMsg, (), exc_info, extra, False, stdlibStacklevel)
 
 		else:
-			res = super()._log(level, msg, args, exc_info, extra)
+			res = super()._log(level, msg, args, exc_info, extra, False, stdlibStacklevel)
 
 		if activateLogViewer:
 			# Make the log text we just wrote appear in the log viewer.
