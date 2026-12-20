@@ -464,16 +464,13 @@ class UpdatableAddonsDialog(
 	def _createAddonsPanel(self, sHelper: BoxSizerHelper):
 		from .actions import _MonoActionsContextMenu  # noqa: I001
 		from .addonList import AddonVirtualList
-		from gui.addonStoreGui.viewModels.store import AddonStoreVM
+		from gui.addonStoreGui.viewModels.store import _PendingUpdatesVM
 
-		_storeVM = AddonStoreVM()
-		_storeVM._filteredStatusKey = _StatusFilterKey.UPDATE
-		_storeVM._filterIncludeIncompatible = config.conf["addonStore"]["allowIncompatibleUpdates"]
-		_storeVM.refresh()
+		self._storeVM = _PendingUpdatesVM(self.addonsPendingUpdate)
 		self.addonsList = AddonVirtualList(
 			parent=self,
-			addonsListVM=_storeVM.listVM,
-			actionsContextMenu=_MonoActionsContextMenu(_storeVM),
+			addonsListVM=self._storeVM.listVM,
+			actionsContextMenu=_MonoActionsContextMenu(self._storeVM),
 		)
 		self.addonsList.SetMinSize(self.addonsList.scaleSize((500, 100)))
 		self.SetMinSize(self.addonsList.scaleSize((500, 100)))
@@ -487,27 +484,15 @@ class UpdatableAddonsDialog(
 		self.EndModal(wx.ID_CLOSE)
 
 	def onUpdateAllButton(self, evt: wx.CommandEvent):
-		from gui.addonStoreGui.viewModels.store import AddonStoreVM
-
 		self.updateAllButton.Disable()
 		self.openStoreButton.Disable()
 
-		self.listItemVMs: list[AddonListItemVM] = []
-		for addon in self.addonsPendingUpdate:
-			listItemVM = AddonListItemVM(addon, status=getStatus(addon, _StatusFilterKey.UPDATE))
-			listItemVM.updated.register(self._statusUpdate)
-			self.listItemVMs.append(listItemVM)
-		AddonStoreVM.getAddons(self.listItemVMs)
+		self._storeVM.updateAll()
 		self.addonsList.Refresh()
 		# Translators: Message shown when updating add-ons in the updatable add-ons dialog
 		ui.message(pgettext("addonStore", "Updating add-ons..."))
 		self.addonsList.SetFocus()
 		self.addonsList.Focus(0)
-
-	def _statusUpdate(self, addonListItemVM: AddonListItemVM):
-		log.debug(f"{addonListItemVM.Id} status: {addonListItemVM.status}")
-		index = self.listItemVMs.index(addonListItemVM)
-		self.addonsList.SetItem(index, column=4, label=addonListItemVM.status.displayString)
 
 	def onCloseButton(self, evt: wx.CommandEvent):
 		self.Close()
