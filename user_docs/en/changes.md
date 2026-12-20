@@ -6,6 +6,7 @@
 
 ### New Features
 
+* Added an option (disabled by default) to strip trailing whitespace when copying text from Windows Terminal, so that pasted text no longer carries the terminal's line padding. (#21328, @pcressant)
 * A new setting in NVDA's Speech settings, "Speak selected text if it has fewer characters than", sets how long a selection NVDA speaks before it reports only the number of selected characters. (#21066, @cartertemm)
 * Added context menu and shortcuts support to the Symbol Pronunciation dialog. (#20692, @amirmahdifard)
 * In rich edit controls, NVDA now reports headings with their level and list items with their bullet or number. (#20982, @LeonarddeR)
