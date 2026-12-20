@@ -321,6 +321,7 @@ schemaVersion = integer(min=0, default={latestSchemaVersion})
 	keyboardSupportInLegacy = boolean(default=True)
 	diffAlgo = option("auto", "dmp", "difflib", default="auto")
 	wtStrategy = featureFlag(optionsEnum="WindowsTerminalStrategyFlag", behaviorOfDefault="diffing")
+	stripTrailingWhitespaceOnCopy = boolean(default=false)
 
 [update]
 	autoCheck = boolean(default=true)

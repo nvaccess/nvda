@@ -459,6 +459,14 @@ class _WinTerminalUIATextInfo(UIATextInfo):
 			unit = textInfos.UNIT_LINE
 		return unit
 
+	def _get_clipboardText(self) -> str:
+		if config.conf["terminals"]["stripTrailingWhitespaceOnCopy"]:
+			# Windows Terminal pads each line of its buffer to the full terminal width with spaces.
+			# Strip this trailing padding from copied text so that pasting it elsewhere
+			# doesn't carry the padding along.
+			return textInfos.convertToCrlf("\n".join(line.rstrip() for line in self.text.split("\n")))
+		return super()._get_clipboardText()
+
 
 class _DiffBasedWinTerminalUIA(EnhancedTermTypedCharSupport):
 	"""

@@ -4692,6 +4692,19 @@ class AdvancedPanelControls(
 		)
 		self.keyboardSupportInLegacyCheckBox.Enable(winVersion.getWinVer() >= winVersion.WIN10_1607)
 
+		# Translators: This is the label for a checkbox in the
+		#  Advanced settings panel.
+		label = _("Strip trailing &whitespace when copying from Windows Terminal")
+		self.stripTrailingWhitespaceOnCopyCheckBox = terminalsGroup.addItem(
+			wx.CheckBox(terminalsBox, label=label),
+		)
+		self.stripTrailingWhitespaceOnCopyCheckBox.SetValue(
+			config.conf["terminals"]["stripTrailingWhitespaceOnCopy"],
+		)
+		self.stripTrailingWhitespaceOnCopyCheckBox.defaultValue = self._getDefaultValue(
+			["terminals", "stripTrailingWhitespaceOnCopy"],
+		)
+
 		# Translators: This is the label for a combo box for selecting a
 		# method of detecting changed content in terminals in the advanced
 		# settings panel.
@@ -5061,6 +5074,9 @@ class AdvancedPanelControls(
 		self.enhancedEventProcessingComboBox.saveCurrentValueToConf()
 		config.conf["terminals"]["speakPasswords"] = self.winConsoleSpeakPasswordsCheckBox.IsChecked()
 		config.conf["terminals"]["keyboardSupportInLegacy"] = self.keyboardSupportInLegacyCheckBox.IsChecked()
+		config.conf["terminals"]["stripTrailingWhitespaceOnCopy"] = (
+			self.stripTrailingWhitespaceOnCopyCheckBox.IsChecked()
+		)
 		diffAlgoChoice = self.diffAlgoCombo.GetSelection()
 		config.conf["terminals"]["diffAlgo"] = self.diffAlgoVals[diffAlgoChoice]
 		self.wtStrategyCombo.saveCurrentValueToConf()
