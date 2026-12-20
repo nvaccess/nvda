@@ -7,19 +7,22 @@
 
 import unittest
 from types import SimpleNamespace
+from typing import cast
 from unittest.mock import patch
 
+from addonStore.models.addon import _AddonGUIModel
 from addonStore.models.status import AvailableAddonStatus
 from gui.addonStoreGui.viewModels.store import _PendingUpdatesVM
 
 
-def _makeAddon(addonId: str) -> SimpleNamespace:
-	return SimpleNamespace(
+def _makeAddon(addonId: str) -> _AddonGUIModel:
+	addon = SimpleNamespace(
 		addonId=addonId,
 		name=addonId,
 		displayName=addonId,
 		listItemVMId=f"{addonId}-stable",
 	)
+	return cast(_AddonGUIModel, addon)
 
 
 class TestPendingUpdatesVM(unittest.TestCase):
