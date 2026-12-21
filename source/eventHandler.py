@@ -50,6 +50,10 @@ def queueEvent(eventName, obj, **kwargs):
 	@param eventName: the name of the event type (e.g. 'gainFocus', 'nameChange')
 	@type eventName: string
 	"""
+	from winAPI.secureDesktop import isUserSessionOnSecureDesktop
+
+	if isUserSessionOnSecureDesktop():
+		return
 	_trackFocusObject(eventName, obj)
 	with _pendingEventCountsLock:
 		_pendingEventCountsByName[eventName] = _pendingEventCountsByName.get(eventName, 0) + 1
@@ -323,6 +327,13 @@ def executeEvent(
 		obj,
 		shouldLog=config.conf["debugLog"]["events"],
 	):
+		return
+	# Sleep mode is stored on the focused object, but events are checked against the
+	# object that fired them. A user-session notification therefore still speaks
+	# while the secure desktop is active unless those events are dropped here. (#21322)
+	from winAPI.secureDesktop import isUserSessionOnSecureDesktop
+
+	if isUserSessionOnSecureDesktop():
 		return
 	try:
 		global _virtualDesktopName

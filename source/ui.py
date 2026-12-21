@@ -176,6 +176,12 @@ def message(
 	@param speechPriority: The speech priority.
 	@param brailleText: If specified, present this alternative text on the braille display.
 	"""
+	from winAPI.secureDesktop import isUserSessionOnSecureDesktop
+
+	# Power status and similar messages do not go through events.
+	# Keep the user-session instance silent while the secure desktop is active. (#21322)
+	if isUserSessionOnSecureDesktop():
+		return
 	speech.speakMessage(text, priority=speechPriority)
 	braille.handler.message(brailleText if brailleText is not None else text)
 

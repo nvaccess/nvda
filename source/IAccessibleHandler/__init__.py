@@ -845,8 +845,10 @@ def processDesktopSwitchWinEvent(window: int, objectID: int, childID: int) -> No
 
 
 def _handleUserDesktop():
-	from winAPI.secureDesktop import post_secureDesktopStateChange
+	from winAPI.secureDesktop import post_secureDesktopStateChange, setUserSessionOnSecureDesktop
 
+	# Allow speech again before focus is restored, so returning to the user desktop is announced.
+	setUserSessionOnSecureDesktop(False)
 	eventHandler.queueEvent("gainFocus", api.getDesktopObject().objectWithFocus())
 	post_secureDesktopStateChange.notify(isSecureDesktop=False)
 

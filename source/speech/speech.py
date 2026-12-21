@@ -1134,6 +1134,12 @@ def speak(
 	@param symbolLevel: The symbol verbosity level; C{None} (default) to use the user's configuration.
 	@param priority: The speech priority.
 	"""
+	from winAPI.secureDesktop import isUserSessionOnSecureDesktop
+
+	# Notifications and other user-session speech can start after sleep mode is entered.
+	# Drop that speech so it cannot cover the secure-screen instance. (#21322)
+	if isUserSessionOnSecureDesktop():
+		return
 	originalSpeechSequence = speechSequence.copy()
 	speechSequence = filter_speechSequence.apply(speechSequence)
 	logBadSequenceTypes(speechSequence)

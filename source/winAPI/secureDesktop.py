@@ -1,5 +1,5 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2022 NV Access Limited
+# Copyright (C) 2022-2026 NV Access Limited
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
 
@@ -30,6 +30,24 @@ post_secureDesktopStateChange.register(onSecureDesktopChange)
 post_secureDesktopStateChange.unregister(onSecureDesktopChange)
 ```
 """
+
+_userSessionOnSecureDesktop = False
+"""
+True while this NVDA instance is the user-session instance and the secure desktop is active.
+The user-session instance must stay silent then, because sleep mode only drops events for
+objects that themselves have sleep mode. Notifications from the user session do not.
+"""
+
+
+def isUserSessionOnSecureDesktop() -> bool:
+	"""Return True if the user-session NVDA instance should stay silent on the secure desktop."""
+	return _userSessionOnSecureDesktop
+
+
+def setUserSessionOnSecureDesktop(active: bool) -> None:
+	"""Record whether the user-session instance is currently behind the secure desktop."""
+	global _userSessionOnSecureDesktop
+	_userSessionOnSecureDesktop = active
 
 
 def _handleSecureDesktopChange():
@@ -68,4 +86,10 @@ def _handleSecureDesktopChange():
 
 	secureDesktopObject = _SecureDesktopNVDAObject()
 	api.setFocusObject(secureDesktopObject)
+	# The secure-screen instance itself must keep speaking.
+	# Only the user-session instance is silenced while the secure desktop is showing.
+	from utils.security import isRunningOnSecureDesktop
+
+	if not isRunningOnSecureDesktop():
+		setUserSessionOnSecureDesktop(True)
 	post_secureDesktopStateChange.notify(isSecureDesktop=True)
