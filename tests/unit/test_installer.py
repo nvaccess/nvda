@@ -12,7 +12,7 @@ import unittest
 from typing import NamedTuple
 from unittest.mock import MagicMock, PropertyMock, call, patch
 
-import installer
+import _installer as installer
 import psutil
 from gui import installerGui
 from gui.message import DisplayableError
@@ -25,8 +25,8 @@ class Test_tryCopyFile(unittest.TestCase):
 	_qualifiedSourcePath = rf"\\?\{_sourcePath}"
 	_qualifiedDestPath = rf"\\?\{_destPath}"
 
-	@patch("installer.time.sleep")
-	@patch("installer.winBindings.kernel32.CopyFile", return_value=1)
+	@patch("_installer.time.sleep")
+	@patch("_installer.winBindings.kernel32.CopyFile", return_value=1)
 	def test_successDoesNotRetry(self, copyFileMock: MagicMock, sleepMock: MagicMock):
 		installer.tryCopyFile(self._sourcePath, self._destPath)
 
@@ -40,12 +40,12 @@ class Test_tryCopyFile(unittest.TestCase):
 	def test_temporaryFailuresAreRetried(self):
 		with (
 			patch(
-				"installer.winBindings.kernel32.CopyFile",
+				"_installer.winBindings.kernel32.CopyFile",
 				side_effect=(0, 0, 1),
 			) as copyFileMock,
-			patch("installer.ctypes.GetLastError", return_value=33),
-			patch("installer.os.path.exists", return_value=False),
-			patch("installer.time.sleep") as sleepMock,
+			patch("_installer.ctypes.GetLastError", return_value=33),
+			patch("_installer.os.path.exists", return_value=False),
+			patch("_installer.time.sleep") as sleepMock,
 		):
 			installer.tryCopyFile(
 				self._sourcePath,
@@ -63,12 +63,12 @@ class Test_tryCopyFile(unittest.TestCase):
 	def test_exhaustedRetriesRaiseOriginalError(self):
 		with (
 			patch(
-				"installer.winBindings.kernel32.CopyFile",
+				"_installer.winBindings.kernel32.CopyFile",
 				return_value=0,
 			) as copyFileMock,
-			patch("installer.ctypes.GetLastError", return_value=33),
-			patch("installer.os.path.exists", return_value=False),
-			patch("installer.time.sleep") as sleepMock,
+			patch("_installer.ctypes.GetLastError", return_value=33),
+			patch("_installer.os.path.exists", return_value=False),
+			patch("_installer.time.sleep") as sleepMock,
 			self.assertRaisesRegex(OSError, r"error 33 copying"),
 		):
 			installer.tryCopyFile(
@@ -88,18 +88,18 @@ class Test_tryCopyFile(unittest.TestCase):
 		tempPath = r"C:\temporary.txt"
 		with (
 			patch(
-				"installer.winBindings.kernel32.CopyFile",
+				"_installer.winBindings.kernel32.CopyFile",
 				side_effect=(0, 1),
 			) as copyFileMock,
-			patch("installer.ctypes.GetLastError", return_value=5),
-			patch("installer.os.path.exists", return_value=True),
+			patch("_installer.ctypes.GetLastError", return_value=5),
+			patch("_installer.os.path.exists", return_value=True),
 			patch(
-				"installer._createEmptyTempFileForDeletingFile",
+				"_installer._createEmptyTempFileForDeletingFile",
 				return_value=tempPath,
 			) as createTempFileMock,
-			patch("installer.os.replace") as replaceMock,
-			patch("installer.winKernel.moveFileEx") as moveFileMock,
-			patch("installer.time.sleep") as sleepMock,
+			patch("_installer.os.replace") as replaceMock,
+			patch("_installer.winKernel.moveFileEx") as moveFileMock,
+			patch("_installer.time.sleep") as sleepMock,
 		):
 			installer.tryCopyFile(self._sourcePath, self._destPath)
 
@@ -212,14 +212,14 @@ class Test_terminateRunningNVDA(unittest.TestCase):
 		"""The NVDA executables are found when they run directly from an installation folder.
 		Other executables, subfolders and other folders are not found.
 		"""
-		with patch("installer.psutil.process_iter", return_value=iter([self._fakeProcess(100, imagePath)])):
+		with patch("_installer.psutil.process_iter", return_value=iter([self._fakeProcess(100, imagePath)])):
 			found = list(installer._getRunningNVDAProcesses([self._installDir, self._installDirX86]))
 		self.assertEqual(bool(found), expected)
 
 	def test_getRunningNVDAProcesses_skipsCurrentProcess(self):
 		"""The current process is never found."""
 		process = self._fakeProcess(os.getpid(), f"{self._installDir}\\nvda.exe")
-		with patch("installer.psutil.process_iter", return_value=iter([process])):
+		with patch("_installer.psutil.process_iter", return_value=iter([process])):
 			found = list(installer._getRunningNVDAProcesses([self._installDir]))
 		self.assertEqual(found, [])
 
@@ -230,9 +230,9 @@ class Test_terminateRunningNVDA(unittest.TestCase):
 		staying = self._fakeProcess(200, f"{self._installDir}\\nvda.exe")
 		staying.is_running.return_value = True
 		with (
-			patch("installer._getRunningNVDAProcesses", return_value=iter([exiting, staying])),
-			patch("installer.time.monotonic", side_effect=[0, 1, 4]),
-			patch("installer.time.sleep"),
+			patch("_installer._getRunningNVDAProcesses", return_value=iter([exiting, staying])),
+			patch("_installer.time.monotonic", side_effect=[0, 1, 4]),
+			patch("_installer.time.sleep"),
 		):
 			remaining = installer._waitForRunningNVDAProcesses([self._installDir], timeout=3)
 		self.assertEqual(remaining, [staying])
@@ -240,8 +240,8 @@ class Test_terminateRunningNVDA(unittest.TestCase):
 	def test_waitForRunningNVDAProcesses_noneRunning(self):
 		"""Without running copies, nothing is waited for."""
 		with (
-			patch("installer._getRunningNVDAProcesses", return_value=iter([])),
-			patch("installer.time.sleep") as sleepMock,
+			patch("_installer._getRunningNVDAProcesses", return_value=iter([])),
+			patch("_installer.time.sleep") as sleepMock,
 		):
 			self.assertEqual(installer._waitForRunningNVDAProcesses([self._installDir]), [])
 		sleepMock.assert_not_called()
@@ -251,7 +251,7 @@ class Test_terminateRunningNVDA(unittest.TestCase):
 		failing = self._fakeProcess(100, f"{self._installDir}\\nvda.exe")
 		failing.kill.side_effect = psutil.AccessDenied(100)
 		ending = self._fakeProcess(200, f"{self._installDir}\\nvda.exe")
-		with patch("installer.psutil.wait_procs", return_value=([ending], [])) as waitProcsMock:
+		with patch("_installer.psutil.wait_procs", return_value=([ending], [])) as waitProcsMock:
 			installer._terminateProcesses([failing, ending])
 		ending.kill.assert_called_once_with()
 		waitProcsMock.assert_called_once_with([ending], timeout=2)
@@ -389,8 +389,8 @@ class Test_comparePreviousInstall(unittest.TestCase):
 				new_callable=PropertyMock,
 				return_value="C:\\Program Files (x86)\\NVDA",
 			),
-			patch("installer.os.path.isdir", return_value=False),
-			patch("installer.fileUtils.getFileVersionInfo") as getVersionMock,
+			patch("_installer.os.path.isdir", return_value=False),
+			patch("_installer.fileUtils.getFileVersionInfo") as getVersionMock,
 		):
 			result = installer._comparePreviousInstall()
 			self.assertEqual(result, installer.ComparisonState.FRESH_INSTALL)
@@ -421,9 +421,9 @@ class Test_comparePreviousInstall(unittest.TestCase):
 				new_callable=PropertyMock,
 				return_value="C:\\Program Files (x86)\\NVDA",
 			),
-			patch("installer.os.path.isdir", side_effect=_isdir),
+			patch("_installer.os.path.isdir", side_effect=_isdir),
 			patch(
-				"installer.fileUtils.getFileVersionInfo",
+				"_installer.fileUtils.getFileVersionInfo",
 				side_effect=_getVersion,
 			),
 		):
@@ -455,9 +455,9 @@ class Test_comparePreviousInstall(unittest.TestCase):
 				new_callable=PropertyMock,
 				return_value=installDirX86,
 			),
-			patch("installer.os.path.isdir", side_effect=_isdir),
+			patch("_installer.os.path.isdir", side_effect=_isdir),
 			patch(
-				"installer.fileUtils.getFileVersionInfo",
+				"_installer.fileUtils.getFileVersionInfo",
 				side_effect=_getVersion,
 			),
 		):
@@ -490,9 +490,9 @@ class Test_comparePreviousInstall(unittest.TestCase):
 				new_callable=PropertyMock,
 				return_value=None,
 			),
-			patch("installer.os.path.isdir", side_effect=_isdir),
+			patch("_installer.os.path.isdir", side_effect=_isdir),
 			patch(
-				"installer.fileUtils.getFileVersionInfo",
+				"_installer.fileUtils.getFileVersionInfo",
 				side_effect=_getVersion,
 			),
 		):
@@ -525,9 +525,9 @@ class Test_comparePreviousInstall(unittest.TestCase):
 				new_callable=PropertyMock,
 				return_value=None,
 			),
-			patch("installer.os.path.isdir", side_effect=_isdir),
+			patch("_installer.os.path.isdir", side_effect=_isdir),
 			patch(
-				"installer.fileUtils.getFileVersionInfo",
+				"_installer.fileUtils.getFileVersionInfo",
 				side_effect=_getVersion,
 			),
 		):
@@ -560,9 +560,9 @@ class Test_comparePreviousInstall(unittest.TestCase):
 				new_callable=PropertyMock,
 				return_value=None,
 			),
-			patch("installer.os.path.isdir", side_effect=_isdir),
+			patch("_installer.os.path.isdir", side_effect=_isdir),
 			patch(
-				"installer.fileUtils.getFileVersionInfo",
+				"_installer.fileUtils.getFileVersionInfo",
 				side_effect=_getVersion,
 			),
 		):
@@ -595,9 +595,9 @@ class Test_comparePreviousInstall(unittest.TestCase):
 				new_callable=PropertyMock,
 				return_value=None,
 			),
-			patch("installer.os.path.isdir", side_effect=_isdir),
+			patch("_installer.os.path.isdir", side_effect=_isdir),
 			patch(
-				"installer.fileUtils.getFileVersionInfo",
+				"_installer.fileUtils.getFileVersionInfo",
 				side_effect=_getVersion,
 			),
 		):
@@ -630,9 +630,9 @@ class Test_comparePreviousInstall(unittest.TestCase):
 				new_callable=PropertyMock,
 				return_value=None,
 			),
-			patch("installer.os.path.isdir", side_effect=_isdir),
+			patch("_installer.os.path.isdir", side_effect=_isdir),
 			patch(
-				"installer.fileUtils.getFileVersionInfo",
+				"_installer.fileUtils.getFileVersionInfo",
 				side_effect=_getVersion,
 			),
 		):
@@ -665,9 +665,9 @@ class Test_comparePreviousInstall(unittest.TestCase):
 				new_callable=PropertyMock,
 				return_value=None,
 			),
-			patch("installer.os.path.isdir", side_effect=_isdir),
+			patch("_installer.os.path.isdir", side_effect=_isdir),
 			patch(
-				"installer.fileUtils.getFileVersionInfo",
+				"_installer.fileUtils.getFileVersionInfo",
 				side_effect=_getVersion,
 			),
 		):
@@ -704,9 +704,9 @@ class Test_comparePreviousInstall(unittest.TestCase):
 				new_callable=PropertyMock,
 				return_value=installDirX86,
 			),
-			patch("installer.os.path.isdir", side_effect=_isdir),
+			patch("_installer.os.path.isdir", side_effect=_isdir),
 			patch(
-				"installer.fileUtils.getFileVersionInfo",
+				"_installer.fileUtils.getFileVersionInfo",
 				side_effect=_getVersion,
 			),
 		):

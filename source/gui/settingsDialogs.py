@@ -34,7 +34,7 @@ import characterProcessing
 import config
 import core
 import globalVars
-import installer
+import _installer as installer
 import keyboardHandler
 import languageHandler
 import logHandler
