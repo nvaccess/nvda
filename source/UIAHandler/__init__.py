@@ -7,6 +7,7 @@ import ctypes
 import ctypes.wintypes
 import threading
 import time
+import weakref
 from ctypes import POINTER
 from queue import Queue
 from typing import Final
@@ -455,10 +456,10 @@ class UIAHandler(COMObject):
 		self.globalEventHandlerGroup = None
 		self.localEventHandlerGroup = None
 		self.localEventHandlerGroupWithTextChanges = None
-		self._localEventHandlerGroupElements: dict[
+		self._localEventHandlerGroupElements: weakref.WeakKeyDictionary[
 			UIA.IUIAutomationElement,
 			UIA.IUIAutomationEventHandlerGroup | utils.FakeEventHandlerGroup,
-		] = {}
+		] = weakref.WeakKeyDictionary()
 		self.MTAThreadInitEvent = threading.Event()
 		self.MTAThreadQueue = Queue()
 		self.MTAThreadInitException = None
@@ -743,7 +744,7 @@ class UIAHandler(COMObject):
 		self.MTAThreadQueue.put_nowait(func)
 
 	def removeLocalEventHandlerGroupFromElement(self, element):
-		if not self.localEventHandlerGroup or element not in self._localEventHandlerGroupElements:
+		if not self.localEventHandlerGroup:
 			return
 
 		def func():
