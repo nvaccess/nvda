@@ -39,30 +39,11 @@ Objectives and Functioning:
 
 We welcome participation from our user community. If you have a keen interest in security and wish to contribute, please [contact us](mailto:info@nvaccess.org).
 
-## Severity Levels
-
-* P1 (Exploitable high): Vulnerabilities of critical or high severity (CVSS v3/v4 score 7+) that demonstrate practical exploitability (e.g. active exploitation, public PoC or trivial execution) and pose an imminent threat to NVDA users.
-* P2 (Theoretical high): Vulnerabilities with significant potential impact (high CVSS) where the risk is deemed theoretical due to high attack complexity, specific non-default configurations or lack of a viable exploit path.
-* P3 (Standard): All other issues, including minor security weaknesses, best-practice hardening or library vulnerabilities confirmed to be unreachable or unused in NVDA.
-
 ## Response Timelines (SLAs)
 
 * Acknowledgement and Triage: Within 3 business days of receipt.
-* P1 - Immediate action:
-  * Planning and mitigation: Detailed assessment of the issue and possible technical solutions, within 1 week of triage.
-  * Release: Target patch release within 2 weeks of completing assessment.
-  If only a workaround is achievable in this timeframe, a thorough and complete resolution may need to be scheduled into the next minor release.
-* P2 - Scheduled remediation:
-  * Planning and mitigation: Assessment within 2 weeks of triage.
-  * Release: Target patch release or the next scheduled minor release (if within 60 days).
-* P3 - Backlog:
-  * To be addressed on a best-effort basis.
-* Security Advisory: A security advisory will be published concurrently with the release of the patch.
-The advisory will provide details of the vulnerability and rectification steps.
-As details of the vulnerability will be available in the code repository, immediate disclosure aligns with responsible disclosure principles.
-
-## Resource Allocation
-
-* P1 (Critical): Immediate attention from core developers and/or the Security Advisory Group. Other development tasks may be temporarily deprioritised.
-* P2 (High): Dedicated resources will be allocated, with prioritisation based on severity and available development bandwidth.
-* P3 (Moderate / low): Resources will be allocated on a best-effort basis.
+* Assessment and remediation: NV Access is committed to investigating reported security vulnerabilities and taking appropriate action to protect NVDA users.
+Timelines for assessment, mitigation and remediation will be determined on a case-by-case basis, taking into consideration the nature and complexity of the issue.
+* Communication and coordinated disclosure: NV Access aims to work collaboratively with reporters to agree on reasonable remediation and disclosure timelines, and to keep reporters informed of progress and any significant changes to these timelines.
+* Security Advisory: A security advisory will be published a week after the stable release of the patch.
+The advisory will provide details of the vulnerability and mitigation steps if there are any.

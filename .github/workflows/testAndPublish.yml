@@ -35,8 +35,8 @@ env:
   supportedRunners: '["windows-2022", "windows-2025-vs2026"]'
   defaultArch: x64
   supportedArchitectures: '["x64"]'
-  defaultPythonVersion: '3.13.17'
-  supportedPythonVersions: '["3.13.17"]'
+  defaultPythonVersion: '3.15.3'
+  supportedPythonVersions: '["3.15.3"]'
 
 jobs:
   matrix:
@@ -152,32 +152,6 @@ jobs:
         Write-Output VERSION_TYPE=$env:versionType >> $env:GITHUB_OUTPUT
         Write-Output NVDA_API_VERSION=$(python -c "import sys; sys.path.append('source'); from addonAPIVersion import CURRENT; print('{}.{}.{}'.format(*CURRENT))") >> $env:GITHUB_OUTPUT
         Write-Output NVDA_API_COMPAT_TO=$(python -c "import sys; sys.path.append('source'); from addonAPIVersion import BACK_COMPAT_TO; print('{}.{}.{}'.format(*BACK_COMPAT_TO))") >> $env:GITHUB_OUTPUT
-
-  typeCheckPyright:
-    name: Check types with Pyright
-    runs-on: ${{ needs.matrix.outputs.defaultRunner }}
-    needs: [matrix, buildNVDA]
-    permissions:
-      contents: read
-    steps:
-    - parallel:
-        - name: Checkout cached build
-          uses: actions/cache/restore@v6
-          with:
-            path: .
-            key: ${{ github.ref }}-${{ github.run_id }}-${{ env.defaultPythonVersion }}-${{ env.defaultArch }}
-            fail-on-cache-miss: true
-        - name: Install Python
-          uses: actions/setup-python@v7
-          with:
-            python-version: ${{ env.defaultPythonVersion }}
-            architecture: ${{ env.defaultArch }}
-    - name: Install the latest version of uv
-      uses: astral-sh/setup-uv@v10.4.0
-      with:
-        prune-cache: true
-    - name: Static type analysis
-      run: ci/scripts/tests/typeCheckPyright.ps1
 
   typeCheckTy:
     name: Check types with ty
@@ -507,6 +481,7 @@ jobs:
           - startupShutdown
           - symbols
           - browseableMessage
+          - droppedFocus
           # - vscode
           - chrome_annotations
           - chrome_list
@@ -634,7 +609,7 @@ jobs:
     name: Check if all tests pass
     runs-on: ubuntu-latest
     if: always()
-    needs: [buildNVDA, typeCheckPyright, typeCheckTy, checkPo, checkPot, licenseCheck, unitTests, createLauncher, systemTests, createSymbols]
+    needs: [buildNVDA, typeCheckTy, checkPo, checkPot, licenseCheck, unitTests, createLauncher, systemTests, createSymbols]
     permissions:
       contents: read
     steps:

@@ -200,10 +200,13 @@ class KindleBrowseModeDocument(UIABrowseModeDocument):
 		Otherwise the focus highlight stays on the whole book until the caret first moves.
 		"""
 		super().event_treeInterceptor_gainFocus()
-		vision.handler.handleGainFocus(self.rootNVDAObject)
+		if vision.handler:
+			vision.handler.handleGainFocus(self.rootNVDAObject)
 		review.handleCaretMove(self)
-		braille.handler.handleCaretMove(self)
-		vision.handler.handleCaretMove(self)
+		if braille.handler:
+			braille.handler.handleCaretMove(self)
+		if vision.handler:
+			vision.handler.handleCaretMove(self)
 
 	def _set_selection(self, info: textInfos.TextInfo, reason: OutputReason = OutputReason.CARET) -> None:
 		"""Set the selection, then report the selection that Kindle kept.

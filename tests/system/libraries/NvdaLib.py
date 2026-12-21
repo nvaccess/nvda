@@ -408,7 +408,7 @@ class NvdaLib:
 			opSys.file_should_not_exist(crashPath)
 		except Exception:  # noqa: BLE001
 			crashTime = opSys.get_modified_time(crashPath, format="epoch")
-			crashTime = _datetime.fromtimestamp(crashTime)  # noqa: DTZ006
+			crashTime = _datetime.fromtimestamp(crashTime)
 			since = since.replace(microsecond=0)  # get_modified_time only reports seconds, not microseconds
 			if crashTime >= since:
 				return crashPath
@@ -428,7 +428,7 @@ class NvdaLib:
 		return saveToPath
 
 
-def getSpyLib() -> "NVDASpyLib":
+def getSpyLib() -> NVDASpyLib:
 	"""Gets the spy library instance. This has been augmented with methods for all supported keywords.
 	Requires NvdaLib and nvdaSpy (remote library - see speechSpyGlobalPlugin) to be initialised.
 	On failure check order of keywords in Robot log and NVDA log for failures.

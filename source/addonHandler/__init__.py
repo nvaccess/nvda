@@ -4,8 +4,6 @@
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
-from __future__ import annotations  # Avoids quoting of forward references
-
 import collections
 import gettext
 import importlib
@@ -258,7 +256,7 @@ class AddonsState(collections.UserDict[AddonStateCategory, CaseInsensitiveSet[st
 			try:
 				with open(statePath, "wt", encoding="utf-8") as file:
 					json.dump(self.toDict(), file)
-			except (OSError, TypeError):
+			except OSError, TypeError:
 				log.debugWarning("Error saving state", exc_info=True)
 			return True
 		return False
