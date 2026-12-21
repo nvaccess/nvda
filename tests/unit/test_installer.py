@@ -14,7 +14,7 @@ from unittest.mock import MagicMock, PropertyMock, call, patch
 
 import _installer as installer
 import psutil
-from gui import installerGui
+from gui import _installerGui as installerGui
 from gui.message import DisplayableError
 from parameterized import parameterized
 
@@ -261,19 +261,19 @@ class Test_doInstallTerminateRunningNVDA(unittest.TestCase):
 	"""Tests for asking whether to end running copies of NVDA before installing."""
 
 	def setUp(self):
-		self.progressDialogMock = self.enterContext(patch("gui.installerGui.gui.IndeterminateProgressDialog"))
-		self.errorMock = self.enterContext(patch("gui.installerGui._showInstallationFailedError"))
-		self.enterContext(patch("gui.installerGui._isOtherNVDARunning", return_value=True))
+		self.progressDialogMock = self.enterContext(patch("gui._installerGui.gui.IndeterminateProgressDialog"))
+		self.errorMock = self.enterContext(patch("gui._installerGui._showInstallationFailedError"))
+		self.enterContext(patch("gui._installerGui._isOtherNVDARunning", return_value=True))
 		self.execElevatedMock = self.enterContext(
-			patch("gui.installerGui.systemUtils.execElevated", return_value=1),
+			patch("gui._installerGui.systemUtils.execElevated", return_value=1),
 		)
 
 	@parameterized.expand(((False, "0"), (True, "1")))
 	def test_passesTerminateFlagToSlave(self, isOtherNVDARunning: bool, expected: str):
 		"""After the user agrees, the elevated slave is told to end the running copies."""
 		with (
-			patch("gui.installerGui._isOtherNVDARunning", return_value=isOtherNVDARunning),
-			patch("gui.installerGui._confirmTerminateRunningNVDA", return_value=True),
+			patch("gui._installerGui._isOtherNVDARunning", return_value=isOtherNVDARunning),
+			patch("gui._installerGui._confirmTerminateRunningNVDA", return_value=True),
 		):
 			installerGui.doInstall(isUpdate=True)
 		self.execElevatedMock.assert_called_once_with(
@@ -285,7 +285,7 @@ class Test_doInstallTerminateRunningNVDA(unittest.TestCase):
 
 	def test_noFailsInstallation(self):
 		"""Answering No closes the progress dialog, shows the installation failed error and doesn't install."""
-		with patch("gui.installerGui._confirmTerminateRunningNVDA", return_value=False):
+		with patch("gui._installerGui._confirmTerminateRunningNVDA", return_value=False):
 			installerGui.doInstall(isUpdate=True)
 		self.progressDialogMock.return_value.done.assert_called_once_with()
 		self.errorMock.assert_called_once_with()
@@ -294,7 +294,7 @@ class Test_doInstallTerminateRunningNVDA(unittest.TestCase):
 	@parameterized.expand((("freshInstall", False, False), ("silent", True, True)))
 	def test_neverAsks(self, _name: str, isUpdate: bool, silent: bool):
 		"""Fresh and silent installations never ask and never end running copies."""
-		with patch("gui.installerGui._confirmTerminateRunningNVDA") as confirmMock:
+		with patch("gui._installerGui._confirmTerminateRunningNVDA") as confirmMock:
 			installerGui.doInstall(isUpdate=isUpdate, silent=silent)
 		confirmMock.assert_not_called()
 		self.assertEqual(self.execElevatedMock.call_args.args[1][3], "0")
