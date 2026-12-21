@@ -261,7 +261,9 @@ class Test_doInstallTerminateRunningNVDA(unittest.TestCase):
 	"""Tests for asking whether to end running copies of NVDA before installing."""
 
 	def setUp(self):
-		self.progressDialogMock = self.enterContext(patch("gui._installerGui.gui.IndeterminateProgressDialog"))
+		self.progressDialogMock = self.enterContext(
+			patch("gui._installerGui.gui.IndeterminateProgressDialog"),
+		)
 		self.errorMock = self.enterContext(patch("gui._installerGui._showInstallationFailedError"))
 		self.enterContext(patch("gui._installerGui._isOtherNVDARunning", return_value=True))
 		self.execElevatedMock = self.enterContext(
