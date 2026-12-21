@@ -5698,7 +5698,7 @@ class GlobalCommands(ScriptableObject):
 		description=_("Review the previous item in speech history"),
 		category=SCRCAT_SPEECH,
 	)
-	def script_reviewPreviousItemInSpeechHistory(self, gesture: "inputCore.InputGesture") -> None:
+	def script_reviewPreviousItemInSpeechHistory(self, gesture: inputCore.InputGesture) -> None:
 		self._reviewOtherItemInSpeechHistory(backward=True)
 
 	@script(
@@ -5706,7 +5706,7 @@ class GlobalCommands(ScriptableObject):
 		description=_("Review the next item in speech history"),
 		category=SCRCAT_SPEECH,
 	)
-	def script_reviewNextItemInSpeechHistory(self, gesture: "inputCore.InputGesture") -> None:
+	def script_reviewNextItemInSpeechHistory(self, gesture: inputCore.InputGesture) -> None:
 		self._reviewOtherItemInSpeechHistory(backward=False)
 
 	def _reviewOtherItemInSpeechHistory(self, backward: bool):
