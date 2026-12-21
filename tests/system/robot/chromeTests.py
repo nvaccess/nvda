@@ -3321,6 +3321,11 @@ def _doTest_dpubRoles(reportingLevel: DpubRoleLevel) -> None:
 		if reportingLevel >= dpubRoleLevel:
 			expectedSpeechParts.insert(0, role)
 			expectedBrailleParts.insert(0, role)
+			_builtIn.should_contain(actualSpeech[index].replace(content, ""), role)
+			_builtIn.should_contain(actualBraille[index].replace(content, ""), role)
+		else:
+			_builtIn.should_not_contain(actualSpeech[index].replace(content, ""), role)
+			_builtIn.should_not_contain(actualBraille[index].replace(content, ""), role)
 		_asserts.speech_contains(
 			actualSpeech[index],
 			expectedSpeechParts,
