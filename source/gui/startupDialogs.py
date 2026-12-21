@@ -17,6 +17,7 @@ import gui.guiHelper
 import keyboardHandler
 from logHandler import log
 import buildVersion
+from typing import ClassVar
 
 
 class WelcomeDialog(
@@ -38,9 +39,9 @@ class WelcomeDialog(
 		"By default, the Insert and numpad Insert keys may both be used as the NVDA key.\n"
 		"You can also configure NVDA to use the CapsLock as the NVDA key.\n"
 		"Press NVDA+n at any time to activate the NVDA menu.\n"
-		"From this menu, you can configure NVDA, get help, and access other NVDA functions.",
+		"From this menu, you can configure NVDA, get help including the NVDA User Guide, and access other NVDA functions.",
 	)
-	_instances: set["WelcomeDialog"] = weakref.WeakSet()
+	_instances: ClassVar[weakref.WeakSet[WelcomeDialog]] = weakref.WeakSet()
 
 	def __init__(self, parent):
 		# Translators: The title of the Welcome dialog when user starts NVDA for the first time.
@@ -72,7 +73,7 @@ class WelcomeDialog(
 		try:
 			index = self.kbdNames.index(config.conf["keyboard"]["keyboardLayout"])
 			self.kbdList.SetSelection(index)
-		except (ValueError, KeyError):
+		except ValueError, KeyError:
 			log.error("Could not set Keyboard layout list to current layout", exc_info=True)  # noqa: G201
 		# Translators: The label of a checkbox in the Welcome dialog.
 		capsAsNVDAModifierText = _("&Use CapsLock as an NVDA modifier key")
@@ -139,7 +140,7 @@ class WelcomeDialog(
 		if self.startAfterLogonCheckBox.Enabled and self._hasStartAfterLogonChanged:
 			try:
 				config.setStartAfterLogon(self.startAfterLogonCheckBox.Value)
-			except (OSError, TypeError):
+			except OSError, TypeError:
 				log.exception("Unable to set start after sign-in")
 				if not core._hasShutdownBeenTriggered:
 					gui.message.MessageDialog(

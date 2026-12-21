@@ -16,7 +16,7 @@ from winBindings import user32
 import winBindings.winmm
 import languageHandler
 from winBindings.mmeapi import WAVEFORMATEX
-from comtypes import CoCreateInstance, CoInitialize, COMObject, COMError, GUID, hresult, ReturnHRESULT
+from comtypes import CoCreateInstance, CoInitialize, COMObject, COMError, GUID, hresult, ReturnHRESULT  # pyright: ignore[reportPrivateImportUsage]
 from ctypes import (
 	addressof,
 	byref,
@@ -346,7 +346,7 @@ class SynthDriverAudio(COMObject):
 		self._player: nvwave.WavePlayer | None = None
 		self._writtenBytes = 0
 		self._playedBytes = 0
-		self._startTime = datetime.now()  # noqa: DTZ005
+		self._startTime = datetime.now()
 		self._startBytes = 0
 		self._freeBytes = 0
 		self._audioQueue: deque[bytes] = deque()
@@ -525,7 +525,7 @@ class SynthDriverAudio(COMObject):
 			raise ReturnHRESULT(AudioError.ALREADY_STARTED, None)
 		elif self._deviceState not in (_AudioState.CLAIMED, _AudioState.RECLAIMING):
 			raise ReturnHRESULT(AudioError.NOT_CLAIMED, None)
-		self._startTime = datetime.now()  # noqa: DTZ005
+		self._startTime = datetime.now()
 		self._startBytes = self._playedBytes
 		try:
 			self._player.pause(False)

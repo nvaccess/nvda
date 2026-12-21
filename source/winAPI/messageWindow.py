@@ -1,7 +1,7 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2022 NV Access Limited
-# This file is covered by the GNU General Public License.
-# See the file COPYING for more details.
+# Copyright (C) 2022-2026 NV Access Limited, Cary-rowen
+# This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
+# For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 """
 A submodule for NVDA's message window, used for handling Window Messages.
@@ -45,6 +45,14 @@ class WindowMessage(IntEnum):
 
 	https://docs.microsoft.com/en-us/windows/win32/gdi/wm-displaychange
 	"""
+
+	SYSTEM_COMMAND = 0x0112
+	"""Requests a system command, such as minimizing or restoring a window (WM_SYSCOMMAND).
+
+	.. seealso::
+		https://learn.microsoft.com/en-us/windows/win32/menurc/wm-syscommand
+	"""
+
 	POWER_BROADCAST = 0x0218
 	"""
 	WM_POWERBROADCAST

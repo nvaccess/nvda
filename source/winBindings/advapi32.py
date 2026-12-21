@@ -5,26 +5,26 @@
 
 """Functions exported by advapi32.dll, and supporting data structures and enumerations."""
 
-from ctypes import (  # noqa: I001
-	WINFUNCTYPE,
-	sizeof,
-	Structure,
+from ctypes import (
 	POINTER,
-	windll,
-	c_void_p,
+	WINFUNCTYPE,
+	Structure,
 	c_byte,
+	c_void_p,
+	sizeof,
+	windll,
 )
 from ctypes.wintypes import (
 	BOOL,
 	DWORD,
-	PDWORD,
-	WORD,
 	HANDLE,
 	HKEY,
 	LONG,
 	LPCWSTR,
-	LPWSTR,
 	LPVOID,
+	LPWSTR,
+	PDWORD,
+	WORD,
 )
 from enum import IntEnum, IntFlag, StrEnum
 
@@ -33,7 +33,6 @@ __all__ = (
 	"GetTokenInformation",
 	"OpenProcessToken",
 	"RegCloseKey",
-	"RegDeleteTree",
 	"RegOpenKeyEx",
 	"RegQueryValueEx",
 )
@@ -80,22 +79,6 @@ RegCloseKey.argtypes = (
 	HKEY,  # hKey
 )
 RegCloseKey.restype = LONG
-
-RegDeleteTree = WINFUNCTYPE(None)(("RegDeleteTreeW", dll))
-"""
-Deletes a subkey and all its descendants.
-.. seealso::
-	https://learn.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-RegDeleteTree
-
-.. note::
-	This function can be replaced with ``winreg.DeleteTree`` in python 3.14.
-	https://github.com/python/cpython/pull/138388
-"""
-RegDeleteTree.argtypes = (
-	HKEY,  # hKey
-	LPCWSTR,  # lpSubKey
-)
-RegDeleteTree.restype = LONG
 
 RegOpenKeyEx = WINFUNCTYPE(None)(("RegOpenKeyExW", dll))
 """
