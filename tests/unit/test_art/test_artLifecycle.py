@@ -685,7 +685,8 @@ class TestConnectionLossOwnership(unittest.TestCase):
 	"""Connection-loss classification must respect ownership changes during the exit wait."""
 
 	def setUp(self) -> None:
-		self.controller = MagicMock(spec_set=("wait",))
+		self.controller = MagicMock(spec_set=("name", "wait"))
+		self.controller.name = "name"
 		self.session = AddonSession(self.controller)
 		self.conn = MagicMock(spec_set=("closed",))
 		self.conn.closed = True
@@ -1989,7 +1990,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.conn.close.side_effect = self.failConnectionClose
 		with (
 			patch("_art.session.addonSession.rpyc.async_", return_value=MagicMock()),
-			patch("_art.session.addonSession.log.exception") as logException,
+			patch.object(self.session._log, "exception") as logException,
 			patch.object(self.session, "_hostRoot", new=SimpleNamespace(shutdown=MagicMock())),
 		):
 			self.runShutdown()
@@ -2003,7 +2004,7 @@ class TestShutdownErrors(unittest.TestCase):
 		self.session._fail(originalFailure, stopHost=False)
 		self.controller.poll.return_value = 0
 		self.conn.close.side_effect = self.failConnectionClose
-		with patch("_art.session.addonSession.log.exception") as logException:
+		with patch.object(self.session._log, "exception") as logException:
 			self.runShutdown()
 		logException.assert_called_once_with("Failed to close ART control connection")
 		self.assertIs(self.session.state, SessionState.FAILED)

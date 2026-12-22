@@ -28,7 +28,6 @@ from typing import IO, TYPE_CHECKING, Final, Protocol
 
 import globalVars
 import NVDAState
-from logHandler import log
 from winBindings.kernel32 import (
 	DUPLICATE,
 	GENERIC,
@@ -41,11 +40,14 @@ from winBindings.kernel32 import (
 
 from .._winHandles import duplicateHandleForSelf, duplicateHandleIntoProcess
 from ..transport import PipeStream
+from .loggerAdapter import getLogger
 
 if TYPE_CHECKING:
 	from collections.abc import Sequence
 
 	from rpyc.core.stream import Stream
+
+	from .loggerAdapter import ArtLoggerAdapter
 
 #: The module run to boot a host process.
 _HOST_ENTRYPOINT_MODULE: Final[str] = "_art.host.entrypoint"
@@ -157,6 +159,7 @@ class SubprocessHostController:
 			Defaults to running the host entry point module.
 		"""
 		self._name = name
+		self._log = getLogger(name)
 		self._command: list[str] = (
 			list(command) if command is not None else interpreterCommand("-m", _HOST_ENTRYPOINT_MODULE)
 		)
@@ -176,7 +179,7 @@ class SubprocessHostController:
 			raise RuntimeError("Host has already been started")
 		if not NVDAState.isRunningAsSource():
 			raise RuntimeError("The ART host can only be launched on the interpreter path")
-		log.debug(f"Launching ART host {self._name}: {subprocess.list2cmdline(self._command)}")
+		self._log.debug(f"Launching ART host: {subprocess.list2cmdline(self._command)}")
 		self._process = subprocess.Popen(
 			self._command,
 			stdin=subprocess.PIPE,
@@ -203,19 +206,19 @@ class SubprocessHostController:
 		assert self._process is not None and self._process.stderr is not None
 		self._stderrThread = threading.Thread(
 			target=self._drainStderr,
-			args=(self._name, self._process.stderr),
+			args=(self._log, self._process.stderr),
 			name=f"ART host stderr drain [{self._name}]",
 			daemon=True,
 		)
 		self._stderrThread.start()
 
 	@staticmethod
-	def _drainStderr(name: str, stderr: IO[bytes]) -> None:
+	def _drainStderr(logger: ArtLoggerAdapter, stderr: IO[bytes]) -> None:
 		try:
 			for line in stderr:
 				text = line.decode("utf-8", errors="replace").rstrip()
 				if text:
-					log.warning(f"ART host [{name}]: {text}")
+					logger.warning(text)
 		finally:
 			# We must close our end of the pipe, as an open but undrained pipe will hang the host if it fills the buffer.
 			# After this, the host attempting to write to the pipe will fail, but not block.
@@ -259,7 +262,7 @@ class SubprocessHostController:
 		"""
 		if self._process is None or self._process.poll() is not None:
 			return
-		log.debug("Terminating ART host process")
+		self._log.debug("Terminating ART host process")
 		self._process.terminate()
 		self._process.wait()
 

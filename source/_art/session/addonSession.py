@@ -23,9 +23,9 @@ from typing import TYPE_CHECKING, Final, NamedTuple, Self, assert_never, datacla
 
 import rpyc
 import rpyc.core.consts
-from logHandler import log
 
 from ..transport import Connection
+from .loggerAdapter import getLogger
 from .rootService import CoreRootService
 
 if TYPE_CHECKING:
@@ -439,6 +439,7 @@ class AddonSession[HostPipeEnd]:
 		if not 0 < stopTimeout < float("inf"):
 			raise ValueError("stopTimeout must be finite and positive")
 		self._controller = controller
+		self._log = getLogger(controller.name)
 		self._exitConfirmGrace = exitConfirmGrace
 		self._heartbeatInterval = heartbeatInterval
 		self._consecutiveHeartbeatMissLimit = consecutiveHeartbeatMissLimit
@@ -611,15 +612,15 @@ class AddonSession[HostPipeEnd]:
 				try:
 					result = Connection(
 						stream,
-						CoreRootService(onReady=self._onReady),
+						CoreRootService(onReady=self._onReady, logger=self._log),
 						name=CONTROL_CONNECTION_NAME.format(name=self.name),
 					)
 				except Exception as e:  # noqa: BLE001 -- pass launch errors back to the starting thread.
 					result = (StartupOperation.CREATE_CONNECTION, e)
 					try:
 						stream.close()
-					except Exception:
-						log.exception("Failed to close control stream")
+					except Exception:  # noqa: BLE001
+						self._log.exception("Failed to close control stream")
 			with self._stateChanged:
 				if self._state in (SessionState.STARTING, SessionState.STOPPING):
 					self._cleanupClaimed = False
@@ -737,7 +738,7 @@ class AddonSession[HostPipeEnd]:
 						assert self._failure is not None
 						raise HostLaunchError(self._failure) from e
 					self._setState(SessionState.READY)
-					log.debug("ART add-on session is ready")
+					self._log.debug("Add-on session is ready")
 					return
 		# Stopping the host blocks this thread,
 		# but we are interested in state changes in the meantime,
@@ -973,7 +974,7 @@ class AddonSession[HostPipeEnd]:
 		with self._stateChanged:
 			if self._state.isFinal or self._state is SessionState.FAILING:
 				return
-			log.warning(f"ART add-on session failed: {reason}")
+			self._log.warning(f"Add-on session failed: {reason}")
 			self._failure = reason
 			if stopHost:
 				self._cleanupClaimed = True
@@ -997,8 +998,8 @@ class AddonSession[HostPipeEnd]:
 						daemon=True,
 						name=self._threadName(self._SHUTDOWN_NAME),
 					).start()
-				except Exception as e:
-					log.exception("Failed to start shutdown worker")
+				except Exception as e:  # noqa: BLE001
+					self._log.exception("Failed to start shutdown worker")
 					self._fail(
 						ShutdownOperationFailure(ShutdownOperation.START_CLEANUP_WORKER, e),
 						stopHost=False,
@@ -1052,7 +1053,7 @@ class AddonSession[HostPipeEnd]:
 				name=self._threadName(self._COOP_SHUTDOWN_NAME),
 			).start()
 		except Exception as e:  # noqa: BLE001
-			log.debugWarning("Failed to start cooperative shutdown", exc_info=True)
+			self._log.debugWarning("Failed to start cooperative shutdown", exc_info=True)
 			self._fail(
 				ShutdownOperationFailure(ShutdownOperation.START_COOPERATIVE_WORKER, e),
 				stopHost=False,
@@ -1070,8 +1071,8 @@ class AddonSession[HostPipeEnd]:
 			try:
 				if (exitStatus := self._controller.poll()) is not None:
 					result = exitStatus
-			except Exception as e:
-				log.exception("Unable to poll host controller")
+			except Exception as e:  # noqa: BLE001
+				self._log.exception("Unable to poll host controller")
 				if result is None:
 					result = ShutdownOperationFailure(ShutdownOperation.CONFIRM_EXIT, e)
 		if isinstance(result, ShutdownOperationFailure):
@@ -1089,7 +1090,7 @@ class AddonSession[HostPipeEnd]:
 				try:
 					self._controller.terminate()
 				except Exception as exc:  # noqa: BLE001
-					log.debugWarning("Host termination failed", exc_info=True)
+					self._log.debugWarning("Host termination failed", exc_info=True)
 					self._fail(
 						ShutdownOperationFailure(ShutdownOperation.TERMINATE_HOST, exc),
 						stopHost=False,
@@ -1102,15 +1103,15 @@ class AddonSession[HostPipeEnd]:
 							self._setState(SessionState.FAILED)
 						elif self._state is SessionState.STOPPING:
 							self._setState(SessionState.STOPPED)
-			except Exception as e:
-				log.exception("Unable to poll host controller")
+			except Exception as e:  # noqa: BLE001
+				self._log.exception("Unable to poll host controller")
 				self._fail(ShutdownOperationFailure(ShutdownOperation.CONFIRM_EXIT, e), stopHost=False)
 		finally:
 			if conn is not None and not conn.closed:
 				try:
 					conn.close()
-				except Exception:
-					log.exception("Failed to close ART control connection")
+				except Exception:  # noqa: BLE001
+					self._log.exception("Failed to close ART control connection")
 
 	_SHUTDOWN_NAME: Final[str] = "shutdown"
 
@@ -1123,7 +1124,7 @@ class AddonSession[HostPipeEnd]:
 				hostRoot, self._hostRoot = self._hostRoot, None
 				self._attemptCooperativeShutdown(hostRoot, conn, timeout)
 		except Exception as e:  # noqa: BLE001
-			log.debugWarning("Cooperative shutdown coordination failed", exc_info=True)
+			self._log.debugWarning("Cooperative shutdown coordination failed", exc_info=True)
 			self._fail(ShutdownOperationFailure(ShutdownOperation.COORDINATE_SHUTDOWN, e), stopHost=False)
 		finally:
 			try:

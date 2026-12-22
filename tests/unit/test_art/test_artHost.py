@@ -29,6 +29,7 @@ from _art.session.hostController import (
 )
 from _art.session.rootService import CoreRootService
 from _art.transport import Connection, PipeStream, Service
+from logHandler import log
 
 from .threadHostController import ThreadHostController
 
@@ -316,18 +317,19 @@ class TestSubprocessHostController(
 		in the 32-bit synth driver host; this is the drain that stops that happening here.
 		"""
 		stderr = io.BytesIO(b"Traceback (most recent call last):\nValueError: boom\n")
-		with patch("_art.session.hostController.log", new=MagicMock()) as mockLog:
-			SubprocessHostController._drainStderr("name", stderr)
-		logged = " ".join(str(call) for call in mockLog.warning.call_args_list)
-		self.assertIn("ValueError: boom", logged)
-		self.assertIn("Traceback", logged)
+		with self.assertLogs(log, level="WARNING") as captured:
+			SubprocessHostController._drainStderr(self.controller._log, stderr)
+		self.assertEqual(
+			[record.getMessage() for record in captured.records],
+			["ART[name]: Traceback (most recent call last):", "ART[name]: ValueError: boom"],
+		)
 
 	def test_drainSurvivesUndecodableOutput(self) -> None:
 		"""A host writing non-UTF-8 bytes must not kill the drain thread."""
 		stderr = io.BytesIO(b"\xff\xfe not valid utf-8\n")
-		with patch("_art.session.hostController.log", new=MagicMock()) as mockLog:
-			SubprocessHostController._drainStderr("name", stderr)
-		self.assertTrue(mockLog.warning.called)
+		with self.assertLogs(log, level="WARNING") as captured:
+			SubprocessHostController._drainStderr(self.controller._log, stderr)
+		self.assertEqual(captured.records[0].getMessage(), "ART[name]: \ufffd\ufffd not valid utf-8")
 
 	def test_drainClosesItsEndOfThePipe(self) -> None:
 		"""A finished drain must close core's read end.
@@ -337,10 +339,8 @@ class TestSubprocessHostController(
 		"""
 		stderr = io.BytesIO(b"anything\n")
 		self.assertFalse(stderr.closed)
-		# test_stderrIsForwardedToTheLog asserts that what is written to stderr reaches the log,
-		# mocking log here keeps the runner's log clean.
-		with patch("_art.session.hostController.log", new=MagicMock()):
-			SubprocessHostController._drainStderr("name", stderr)
+		with self.assertLogs(log, level="WARNING"):
+			SubprocessHostController._drainStderr(self.controller._log, stderr)
 		self.assertTrue(stderr.closed)
 
 

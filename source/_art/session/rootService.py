@@ -17,6 +17,8 @@ from ..transport import Service
 if TYPE_CHECKING:
 	from collections.abc import Callable
 
+	from .loggerAdapter import ArtLoggerAdapter
+
 
 @rpyc.service
 class CoreRootService(Service):
@@ -26,14 +28,21 @@ class CoreRootService(Service):
 	and the object through which an add-on asks for the capabilities it wants.
 	"""
 
-	def __init__(self, onReady: Callable[[str | None], None] | None = None) -> None:
+	def __init__(
+		self,
+		onReady: Callable[[str | None], None] | None = None,
+		*,
+		logger: ArtLoggerAdapter | None = None,
+	) -> None:
 		"""Initializer.
 
 		:param onReady: Called with the outcome of the host's readiness signal:
 			``None`` if the host is ready, or why launch failed.
 			Called at most once, on the connection's serving thread, so it must not block.
+		:param logger: The owning session's logger, if this service belongs to a session.
 		"""
 		super().__init__()
+		self._log = logger if logger is not None else log
 		self._onReady = onReady
 		self._readinessLock = threading.Lock()
 		self._readinessReported = False
@@ -66,7 +75,7 @@ class CoreRootService(Service):
 			raise TypeError(f"Readiness failure must be a str or None, not {type(failure).__name__}")
 		with self._readinessLock:
 			if self._readinessReported:
-				log.debugWarning("Ignoring repeated readiness signal from ART host")
+				self._log.debugWarning("Ignoring repeated readiness signal from ART host")
 				return
 			self._readinessReported = True
 		if self._onReady is not None:
@@ -79,5 +88,5 @@ class CoreRootService(Service):
 		:param name: Name of the capability being requested.
 		:raises PermissionNotGrantedError: Always, for now.
 		"""
-		log.debug(f"Capability requested before the broker exists: {name!r}")
+		self._log.debug(f"Capability requested before the broker exists: {name!r}")
 		raise PermissionNotGrantedError(f"No capability named {name!r} has been granted")
