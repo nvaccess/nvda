@@ -20,8 +20,8 @@ from enum import (
 	auto,
 	unique,
 )
+from typing import cast
 
-import braille
 import config
 import globalVars
 import nvwave
@@ -153,15 +153,16 @@ def _reportPowerStatus(context: _ReportContext) -> None:
 	if not speechSequence:
 		return
 
-	notification: PowerStatusNotification = PowerStatusNotification.SPEECH
+	notification: PowerStatusNotification = PowerStatusNotification.MESSAGE
+	if context == _ReportContext.AC_STATUS_CHANGE:
+		conf = cast(config.ConfigManager, config.conf)
+		notification = PowerStatusNotification(conf["general"]["powerStatusNotification"])
 	if (
-		context == _ReportContext.AC_STATUS_CHANGE
+		notification in (PowerStatusNotification.SOUND, PowerStatusNotification.MESSAGE_AND_SOUND)
 		and systemPowerStatus is not None
 		and not systemPowerStatus.BatteryFlag & BatteryFlag.NO_SYSTEM_BATTERY
 		and systemPowerStatus.ACLineStatus in (PowerState.AC_ONLINE, PowerState.AC_OFFLINE)
 	):
-		notification = PowerStatusNotification(config.conf["general"]["powerStatusNotification"])
-	if notification != PowerStatusNotification.SPEECH:
 		sound: str = "powerConnected.wav" if _powerState == PowerState.AC_ONLINE else "powerDisconnected.wav"
 		try:
 			nvwave.playWaveFile(os.path.join(globalVars.appDir, "waves", sound))
@@ -169,11 +170,8 @@ def _reportPowerStatus(context: _ReportContext) -> None:
 			# Logging an error could try to play another sound.
 			log.debugWarning("Unable to play power status sound", exc_info=True)
 
-	message: str = " ".join(speechSequence)
-	if notification == PowerStatusNotification.SOUND:
-		braille.handler.message(message)
-	else:
-		ui.message(message)
+	if notification in (PowerStatusNotification.MESSAGE, PowerStatusNotification.MESSAGE_AND_SOUND):
+		ui.message(" ".join(speechSequence))
 
 
 def _getPowerStatus() -> SystemPowerStatus | None:

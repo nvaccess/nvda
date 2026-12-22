@@ -2119,19 +2119,19 @@ This option is a checkbox that, when checked, tells NVDA to play sounds when it 
 On computers with a battery, this setting controls how NVDA reports connecting or disconnecting external power.
 Sounds provide immediate feedback even while NVDA is speaking.
 
-Power status notifications are also displayed in braille with all three options.
 This setting does not affect the report battery status command (`NVDA+shift+b`).
 
 | . {.hideHeaderRow} |.|
 | --- | --- |
-| Options | Speech, Sound, Speech and sound |
-| Default | Speech |
+| Options | Off, Message, Sound, Message and sound |
+| Default | Message |
 
 | Option | Behaviour |
 | --- | --- |
-| Speech | Announce the power status and remaining battery charge. |
-| Sound | Play a different sound for connecting and disconnecting power. |
-| Speech and sound | Play a sound and announce the power status and remaining battery charge. |
+| Off | Do not report power connection changes. |
+| Message | Report the power status and remaining battery charge in speech and braille. |
+| Sound | Play a different sound for connecting and disconnecting power, without speech or braille. |
+| Message and sound | Play a sound and report the power status and remaining battery charge in speech and braille. |
 
 ##### Start NVDA after I sign in {#GeneralSettingsStartAfterLogOn}
 

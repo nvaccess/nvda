@@ -55,19 +55,22 @@ class NVDAKey(DisplayStringIntFlag):
 class PowerStatusNotification(DisplayStringIntEnum):
 	"""How to notify the user when external power is connected or disconnected."""
 
-	SPEECH = 0
-	SOUND = 1
-	SPEECH_AND_SOUND = 2
+	OFF = 0
+	MESSAGE = 1
+	SOUND = 2
+	MESSAGE_AND_SOUND = 3
 
 	@property
 	def _displayStringLabels(self) -> dict[PowerStatusNotification, str]:
 		return {
 			# Translators: A choice for power status notifications in General settings.
-			PowerStatusNotification.SPEECH: _("Speech"),
+			PowerStatusNotification.OFF: _("Off"),
+			# Translators: A choice for power status notifications in General settings, using speech and braille.
+			PowerStatusNotification.MESSAGE: _("Message"),
 			# Translators: A choice for power status notifications in General settings.
 			PowerStatusNotification.SOUND: _("Sound"),
-			# Translators: A choice for power status notifications in General settings.
-			PowerStatusNotification.SPEECH_AND_SOUND: _("Speech and sound"),
+			# Translators: A choice for power status notifications in General settings, using speech, braille and sound.
+			PowerStatusNotification.MESSAGE_AND_SOUND: _("Message and sound"),
 		}
 
 

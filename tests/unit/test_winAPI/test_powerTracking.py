@@ -41,8 +41,20 @@ class TestPowerStatusNotifications(unittest.TestCase):
 		self.enterContext(patch("ui.message", self.output.message))
 		self.enterContext(patch("braille.handler.message", self.output.braille))
 
-	@parameterized.expand([(mode,) for mode in PowerStatusNotification])
-	def test_notificationModes(self, mode: PowerStatusNotification) -> None:
+	@parameterized.expand(
+		[
+			(PowerStatusNotification.OFF, False, False),
+			(PowerStatusNotification.MESSAGE, False, True),
+			(PowerStatusNotification.SOUND, True, False),
+			(PowerStatusNotification.MESSAGE_AND_SOUND, True, True),
+		],
+	)
+	def test_notificationModes(
+		self,
+		mode: PowerStatusNotification,
+		hasSound: bool,
+		hasMessage: bool,
+	) -> None:
 		self.generalConfig["powerStatusNotification"] = mode.value
 		expected = []
 		for state, sound, message in (
@@ -51,36 +63,62 @@ class TestPowerStatusNotifications(unittest.TestCase):
 		):
 			self.status.ACLineStatus = state
 			_powerTracking.reportACStateChange()
-			if mode != PowerStatusNotification.SPEECH:
+			_powerTracking.reportACStateChange()
+			if hasSound:
 				expected.append(call.sound(os.path.join(globalVars.appDir, "waves", sound)))
-			expected.append(
-				call.braille(message) if mode == PowerStatusNotification.SOUND else call.message(message),
-			)
-		self.assertEqual(self.output.mock_calls, expected)
+			if hasMessage:
+				expected.append(call.message(message))
+			self.assertEqual(self.output.mock_calls, expected)
+			self.assertEqual(_powerTracking._powerState, state)
+
+	@parameterized.expand([(PowerStatusNotification.OFF,), (PowerStatusNotification.SOUND,)])
+	def test_manualQueryRemainsSpoken(self, mode: PowerStatusNotification) -> None:
+		self.generalConfig["powerStatusNotification"] = mode.value
+		_powerTracking.reportCurrentBatteryStatus()
+		self.assertEqual(self.output.mock_calls, [call.message("75 percent Plugged in")])
 
 	@parameterized.expand(
 		[
-			(_ReportContext.FETCH_STATUS, SystemPowerStatus(ACLineStatus=PowerState.AC_ONLINE)),
-			(_ReportContext.AC_STATUS_CHANGE, None),
-			(_ReportContext.AC_STATUS_CHANGE, SystemPowerStatus(BatteryFlag=BatteryFlag.UNKNOWN)),
-			(_ReportContext.AC_STATUS_CHANGE, SystemPowerStatus(BatteryFlag=BatteryFlag.NO_SYSTEM_BATTERY)),
-			(_ReportContext.AC_STATUS_CHANGE, SystemPowerStatus(ACLineStatus=PowerState.UNKNOWN)),
+			(None,),
+			(SystemPowerStatus(BatteryFlag=BatteryFlag.UNKNOWN),),
+			(SystemPowerStatus(BatteryFlag=BatteryFlag.NO_SYSTEM_BATTERY),),
+			(SystemPowerStatus(ACLineStatus=PowerState.UNKNOWN),),
 		],
 	)
-	def test_statusReportsRemainSpoken(
-		self,
-		context: _ReportContext,
-		status: SystemPowerStatus | None,
-	) -> None:
+	def test_unavailableStatus(self, status: SystemPowerStatus | None) -> None:
 		self.getStatus.return_value = status
-		_powerTracking._reportPowerStatus(context)
-		self.assertEqual(self.output.mock_calls, [call.message(ANY)])
+		for mode in PowerStatusNotification:
+			with self.subTest(mode=mode):
+				self.generalConfig["powerStatusNotification"] = mode.value
+				_powerTracking._powerState = PowerState.AC_OFFLINE
+				self.output.reset_mock()
+				_powerTracking.reportACStateChange()
+				expected = (
+					[call.message(ANY)]
+					if mode in (PowerStatusNotification.MESSAGE, PowerStatusNotification.MESSAGE_AND_SOUND)
+					else []
+				)
+				self.assertEqual(self.output.mock_calls, expected)
 
-	def test_soundFailurePreservesBrailleAndSuppressesDuplicateEvents(self) -> None:
+	@parameterized.expand(
+		[
+			(PowerStatusNotification.SOUND, [call.sound(ANY)]),
+			(
+				PowerStatusNotification.MESSAGE_AND_SOUND,
+				[call.sound(ANY), call.message("Plugged in 75 percent")],
+			),
+		],
+	)
+	def test_soundFailure(
+		self,
+		mode: PowerStatusNotification,
+		expected: list,
+	) -> None:
+		self.generalConfig["powerStatusNotification"] = mode.value
 		self.output.sound.side_effect = OSError("Audio device unavailable")
 		_powerTracking.reportACStateChange()
 		_powerTracking.reportACStateChange()
-		self.assertEqual(self.output.mock_calls, [call.sound(ANY), call.braille("Plugged in 75 percent")])
+		self.assertEqual(self.output.mock_calls, expected)
 
 
 class Test_GetSpeechForBatteryStatus(unittest.TestCase):
