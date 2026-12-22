@@ -13,7 +13,7 @@ import winsound
 import time
 import weakref
 import re
-from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
+from comtypes import COMError
 
 import wx
 import core

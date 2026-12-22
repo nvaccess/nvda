@@ -11,7 +11,7 @@ from typing import (  # noqa: I001
 from collections.abc import Generator
 import re
 from ctypes import c_short
-from comtypes import COMError, BSTR  # pyright: ignore[reportPrivateImportUsage]
+from comtypes import COMError, BSTR
 from comtypes.hresult import E_NOTIMPL
 
 import oleacc
@@ -399,7 +399,7 @@ class Math(Ia2Web):
 				log.debug(f"Got MathML from IA2 math attribute: {mathMl}")
 			return mathMl
 
-		from comtypes.gen.ISimpleDOM import ISimpleDOMNode  # type: ignore[reportMissingImports]
+		from comtypes.gen.ISimpleDOM import ISimpleDOMNode
 
 		try:
 			node = self.IAccessibleObject.QueryInterface(ISimpleDOMNode)
