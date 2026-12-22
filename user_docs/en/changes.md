@@ -51,6 +51,10 @@ NVDA uses factory defaults instead, and warns that installing that version will 
 * NVDA now announces the newly focused window after switching windows with `alt+tab` or `windows+tab`, such as from Windows Terminal to Firefox, or after hiding or closing a window.
 Previously, NVDA could stay silent and keep reporting the old window until focus moved again. (#20822, @nibarAhmed)
 
+#### performance
+
+* Fixed an issue that could make NVDA progressively less responsive each time Windows Terminal, Windows Console, or a Microsoft Word document accessed via UI Automation regained focus. (#21326, @codeofdusk)
+
 #### Braille
 
 * HID braille displays connected via USB are now detected more reliably when they are plugged in. (#21294, @bramd)
@@ -137,8 +141,6 @@ Skype for Business remains supported. (#19781, @josephsl)
 * On ARM64 Windows, NVDA started automatically at sign-in no longer fails to read content in Mozilla Firefox, and no longer reads only the first letter of controls in Chromium-based apps. (#20767, @LeonarddeR)
 
 #### Performance
-
-* Fixed an issue that could make NVDA progressively less responsive each time Windows Terminal, Windows Console, or a Microsoft Word document accessed via UI Automation regained focus. (#21326, @codeofdusk)
 
 #### Braille
 
