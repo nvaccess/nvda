@@ -270,21 +270,3 @@ In addition to verifying technical correctness, please consider the following qu
 
 Feedback about priority assignments is particularly valuable because the usefulness of an announcement may depend on the type of document being read.
 
-## 5. Reporting Test Results
-
-Please report problems and observations in the issue [Add support for ARIA DPub roles](https://github.com/nvaccess/nvda/issues/20877).
-
-For each problem, include:
-
-* NVDA version/build:
-* Application version:
-* DPUB-ARIA role:
-* Assigned priority:
-* Selected announcement setting:
-* Expected announcement or behavior:
-* Actual announcement or behavior:
-* Steps to reproduce:
-
-When possible, identify the specific example in the test document where the problem occurred.
-
-Please also report any roles that you believe should have a different priority or a different announcement.
