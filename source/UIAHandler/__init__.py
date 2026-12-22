@@ -454,8 +454,12 @@ class UIAHandler(COMObject):
 	def __init__(self):
 		super().__init__()
 		self.globalEventHandlerGroup = None
-		self.localEventHandlerGroup = None
-		self.localEventHandlerGroupWithTextChanges = None
+		self.localEventHandlerGroup: (
+			UIA.IUIAutomationEventHandlerGroup | utils.FakeEventHandlerGroup | None
+		) = None
+		self.localEventHandlerGroupWithTextChanges: (
+			UIA.IUIAutomationEventHandlerGroup | utils.FakeEventHandlerGroup | None
+		) = None
 		self._localEventHandlerGroupElements: weakref.WeakKeyDictionary[
 			UIA.IUIAutomationElement,
 			UIA.IUIAutomationEventHandlerGroup | utils.FakeEventHandlerGroup,
@@ -699,7 +703,11 @@ class UIAHandler(COMObject):
 		else:
 			raise NotImplementedError
 
-	def addLocalEventHandlerGroupToElement(self, element, isFocus=False):
+	def addLocalEventHandlerGroupToElement(
+		self,
+		element: IUIAutomationElement,
+		isFocus: bool = False,
+	) -> None:
 		if not self.localEventHandlerGroup or element in self._localEventHandlerGroupElements:
 			return
 
@@ -725,10 +733,20 @@ class UIAHandler(COMObject):
 				):
 					group = self.localEventHandlerGroupWithTextChanges
 					logPrefix = "Explicitly"
+					groupName = "localEventHandlerGroupWithTextChanges"
 				else:
 					group = self.localEventHandlerGroup
 					logPrefix = "Not"
+					groupName = "localEventHandlerGroup"
 
+				if group is None:
+					log.error(
+						"Cannot  register for events from UIA element "
+						f"with class name {element.currentClassName!r} "
+						f"and automation ID {element.CachedAutomationID!r}, "
+						f"as self.{groupName} is None",
+					)
+					return
 				if _isDebug():
 					log.debugWarning(
 						f"{logPrefix} registering for textChange events from UIA element "
