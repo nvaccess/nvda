@@ -12,6 +12,8 @@
 * Two new unassigned commands have been added to open the NVDA Settings dialog in the Math and in the Document Navigation categories. (#21158, @CyrilleB79)
 * Small Caps has been added to Document Formatting settings.
 Currently this setting is only supported in Microsoft Word. (#20922, @burrm)
+* Added support for reading and navigating books in the new Kindle for Windows app, including access to headings, links, footnotes, graphics, tables, math, highlighted text and user notes.
+Please see the Kindle for Windows section of the NVDA User Guide for further information. (#21264, @marodrui)
 * Four new unassigned commands have been introduced: (#15093, @CyrilleB79)
   * Read from the beginning of the line up to the caret
   * Read from the caret to the end of the line
@@ -93,6 +95,7 @@ Please refer to [the developer guide](https://download.nvaccess.org/documentatio
 
 * `audio.soundSplit.SoundSplitState` and `audio.soundSplit.VolumeTupleT` are deprecated.
   Use `audio.SoundSplitState` and `audio.soundSplitState.VolumeTupleT` instead. (#21035, @akash07k)
+* `appModules.kindle.BookPageView`, `BookPageViewTextInfo`, `BookPageViewTreeInterceptor`, `ElementsListDialog`, `Math` and `PageTurnFocusIgnorer` are deprecated with no replacement. (#21264)
 
 <!-- Beyond this point, Markdown should not be automatically linted, as we don't modify old change log sections and lint rules may change over time. -->
 <!-- markdownlint-disable -->
