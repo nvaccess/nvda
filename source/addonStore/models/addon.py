@@ -17,6 +17,7 @@ from typing import (
 from requests.structures import CaseInsensitiveDict
 
 import addonAPIVersion
+import winKernel
 from NVDAState import WritePaths
 
 from .channel import Channel
@@ -193,7 +194,22 @@ class _AddonStoreModel(_AddonGUIModel):
 		if self.submissionTime is None:
 			return None
 		# Convert `self.submissionTime` to seconds.
-		return datetime.strftime(datetime.fromtimestamp(self.submissionTime // 1000), "%x")
+		return formatDateForGUI(datetime.fromtimestamp(self.submissionTime // 1000))
+
+
+def formatDateForGUI(date: datetime) -> str:
+	"""Format a date for display, using the short date format and calendar from the user's Windows settings.
+
+	Python's strftime("%x") follows the process locale, which NVDA sets from its interface language.
+	For some languages, such as Arabic, the default calendar of that locale is not Gregorian,
+	so dates were shown in a different calendar from the one the user chose in Windows.
+	"""
+	return winKernel.GetDateFormatEx(
+		winKernel.LOCALE_NAME_USER_DEFAULT,
+		winKernel.DATE_SHORTDATE,
+		date,
+		None,
+	)
 
 
 class _AddonManifestModel(_AddonGUIModel):

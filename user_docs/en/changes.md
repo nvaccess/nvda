@@ -30,6 +30,8 @@ The dialog is still shown when using the Find dialog (`NVDA+control+f`). (#7422,
 
 ### Bug Fixes
 
+* In the Add-on Store, publication and install dates now use the date format and calendar set in Windows, instead of the default calendar of NVDA's interface language.
+For example, dates are no longer shown in the Hijri calendar when NVDA's language is Arabic. (#19681)
 * NVDA no longer announces "out of link" when navigating by line in some documents or edit fields, such as in Microsoft Word, Microsoft PowerPoint, and LibreOffice. (#21182, @daarshnicsanjeev)
 * NVDA and add-on windows now restore correctly after pressing `windows+d` followed by `alt+tab`. (#21230, @cary-rowen)
 * When upgrading NVDA, old library directories whose contents were locked are now also queued for deletion on reboot, keeping the `lib` folder clean after restart. (#19778, @kefaslungu)
