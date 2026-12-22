@@ -7,6 +7,7 @@ import ctypes
 import ctypes.wintypes
 import threading
 import time
+import weakref
 from ctypes import POINTER
 from queue import Queue
 from typing import Final
@@ -455,7 +456,10 @@ class UIAHandler(COMObject):
 		self.globalEventHandlerGroup = None
 		self.localEventHandlerGroup = None
 		self.localEventHandlerGroupWithTextChanges = None
-		self._localEventHandlerGroupElements = set()
+		self._localEventHandlerGroupElements: weakref.WeakKeyDictionary[
+			UIA.IUIAutomationElement,
+			UIA.IUIAutomationEventHandlerGroup | utils.FakeEventHandlerGroup,
+		] = weakref.WeakKeyDictionary()
 		self.MTAThreadInitEvent = threading.Event()
 		self.MTAThreadQueue = Queue()
 		self.MTAThreadInitException = None
@@ -735,23 +739,24 @@ class UIAHandler(COMObject):
 			except COMError:
 				log.error("Could not register for UIA events for element", exc_info=True)  # noqa: G201
 			else:
-				self._localEventHandlerGroupElements.add(element)
+				self._localEventHandlerGroupElements[element] = group
 
 		self.MTAThreadQueue.put_nowait(func)
 
 	def removeLocalEventHandlerGroupFromElement(self, element):
-		if not self.localEventHandlerGroup or element not in self._localEventHandlerGroupElements:
+		if not self.localEventHandlerGroup:
 			return
 
 		def func():
 			try:
-				self.removeEventHandlerGroup(element, self.localEventHandlerGroup)
+				self.removeEventHandlerGroup(element, self._localEventHandlerGroupElements.pop(element))
+			except KeyError:
+				pass
 			except COMError:
 				# The old UIAElement has probably died as the window was closed.
 				# The system should forget the old event registration itself.
 				# Yet, as we don't expect this to happen very often, log a debug warning.
 				log.debugWarning("Could not unregister for UIA events for element", exc_info=True)
-			self._localEventHandlerGroupElements.remove(element)
 
 		self.MTAThreadQueue.put_nowait(func)
 
