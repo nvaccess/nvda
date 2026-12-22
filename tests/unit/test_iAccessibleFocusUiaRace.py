@@ -14,7 +14,7 @@ import IAccessibleHandler
 import NVDAObjects.IAccessible
 import NVDAObjects.UIA
 import UIAHandler
-from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
+from comtypes import COMError
 
 
 def _makeIAccessible(

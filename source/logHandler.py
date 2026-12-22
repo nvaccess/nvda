@@ -358,7 +358,7 @@ class Logger(logging.Logger):
 				)
 			)
 			or (
-				isinstance(exc, comtypes.COMError)  # pyright: ignore[reportPrivateImportUsage]
+				isinstance(exc, comtypes.COMError)
 				and (
 					exc.hresult
 					in (

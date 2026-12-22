@@ -4,7 +4,7 @@
 # See the file COPYING for more details.
 
 import operator  # noqa: I001
-from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
+from comtypes import COMError
 import config
 from config.featureFlagEnums import WindowsTerminalStrategyFlag
 import ctypes

@@ -24,7 +24,7 @@ import textUtils
 import watchdog
 import winKernel
 import winUser
-from comtypes import BSTR, COMError  # pyright: ignore[reportPrivateImportUsage]
+from comtypes import BSTR, COMError
 from controlTypes import TextAlign, TextPosition
 from logHandler import log
 from textUtils.segFlag import CharSegFlag, WordSegFlag

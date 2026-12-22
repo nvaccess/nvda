@@ -7,7 +7,7 @@
 This is now used by other applications as well.
 """
 
-from comtypes import COMError  # noqa: I001  # pyright: ignore[reportPrivateImportUsage]
+from comtypes import COMError  # noqa: I001
 import winUser
 import textInfos
 from textInfos import offsets
