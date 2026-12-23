@@ -52,7 +52,7 @@ def getNvdaHelperRemote():
 
 
 def main():
-	import installer
+	import _installer as installer
 
 	try:
 		action = sys.argv[1]
@@ -69,8 +69,6 @@ def main():
 				progressCallback=getNvdaHelperRemote().nvdaControllerInternal_progressNotify,
 			)
 		elif action == "unregisterInstall":
-			import installer
-
 			installer.unregisterInstallation()
 		elif action == "fixCOMRegistrations":
 			import COMRegistrationFixes
