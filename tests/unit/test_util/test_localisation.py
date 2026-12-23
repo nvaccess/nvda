@@ -5,7 +5,7 @@
 
 """Unit tests for the localisation submodule."""
 
-from datetime import datetime, timedelta  # noqa: I001
+from datetime import datetime, timedelta
 import locale
 import unittest
 from unittest.mock import patch

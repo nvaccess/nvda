@@ -10,7 +10,7 @@ Functions that wrap Windows API functions from kernel32.dll and advapi32.dll.
 When working on this file, consider moving to winAPI.
 """
 
-import contextlib  # noqa: I001
+import contextlib
 import ctypes
 import ctypes.wintypes
 from ctypes import byref, sizeof, Structure, WinError

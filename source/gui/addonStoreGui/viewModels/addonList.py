@@ -3,7 +3,7 @@
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
 
-from abc import abstractmethod  # noqa: I001
+from abc import abstractmethod
 from dataclasses import dataclass
 from enum import Enum
 

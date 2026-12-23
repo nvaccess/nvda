@@ -95,7 +95,6 @@ Please refer to [the developer guide](https://download.nvaccess.org/documentatio
   * uv to 0.13.15. (#21302)
 * pyright is no longer used for static type checking. (#19393, @LeonarddeR)
 * Added `utils.localisation.formatDate`, which formats a date with the short or long date format and calendar from the user's Windows regional settings. (#19681, @marioawney)
-* Added `winKernel.DateFormat`, an `IntEnum` of the date format flags for `winKernel.GetDateFormatEx`. (#19681, @marioawney)
 
 #### Deprecations
 

@@ -3,7 +3,7 @@
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
 
-from typing import TYPE_CHECKING  # noqa: I001
+from typing import TYPE_CHECKING
 
 import wx
 
