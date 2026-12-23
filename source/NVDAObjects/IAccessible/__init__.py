@@ -865,6 +865,8 @@ class IAccessible(Window):
 		# MSAA child elements do not have unique winEvent params as a childID could be reused if an element was deleted etc
 		if self.IAccessibleChildID > 0:
 			return False
+		if self == obj:
+			return True
 		return (
 			obj.event_windowHandle == self.event_windowHandle
 			and obj.event_objectID == self.event_objectID
