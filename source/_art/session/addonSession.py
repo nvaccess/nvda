@@ -513,8 +513,7 @@ class AddonSession[HostPipeEnd]:
 			Defaults to :const:`_EXIT_CONFIRM_GRACE`.
 		:param heartbeatInterval: Seconds between heartbeat requests and the time allowed for each reply.
 			Defaults to :const:`_HEARTBEAT_INTERVAL`.
-		:param consecutiveHeartbeatMissLimit: How many replies in a row the host must miss
-			before core considers it unresponsive.
+		:param consecutiveHeartbeatMissLimit: How many replies in a row the host must miss before core considers it unresponsive.
 			Defaults to :const:`_CONSECUTIVE_HEARTBEAT_MISS_LIMIT`.
 		:param startTimeout: Seconds allowed for startup, including retrieval of the host's root service.
 			Defaults to :const:`_STARTUP_TIMEOUT`.
@@ -539,8 +538,8 @@ class AddonSession[HostPipeEnd]:
 		self._controller = controller
 		self._log = getLogger(controller.name)
 		self._exitConfirmGrace = exitConfirmGrace
-		self._heartbeatInterval = heartbeatInterval
-		self._consecutiveHeartbeatMissLimit = consecutiveHeartbeatMissLimit
+		self._heartbeatInterval: Final[float] = heartbeatInterval
+		self._consecutiveHeartbeatMissLimit: Final[int] = consecutiveHeartbeatMissLimit
 		# Both conditions protect the session state. Separate waiters so each heartbeat reply
 		# wakes only the watchdog. The shared lock allows a failure to change state under either condition.
 		rLock = threading.RLock()
@@ -553,7 +552,7 @@ class AddonSession[HostPipeEnd]:
 		# A successful readiness signal carries None, so the payload alone can't tell us if it arrived.
 		self._readinessReported = False
 		self._readinessFailure: str | None = None
-		self._heartbeatAckId = None
+		self._heartbeatAckId: int | None = None
 		self._heartbeatSender: threading.Thread | None = None
 		self._heartbeatWatcher: threading.Thread | None = None
 		# A stop requested during startup sets STOPPING before anyone takes charge of stopping the host.
@@ -988,22 +987,20 @@ class AddonSession[HostPipeEnd]:
 
 		:param send: Queue of requests for the heartbeat sender.
 		"""
+		interval = self._heartbeatInterval
+		missLimit = self._consecutiveHeartbeatMissLimit
 		idGen = itertools.count()
 		missed = 0
-		fail = lambda: self._fail(
-			HostUnresponsiveFailure(self._heartbeatInterval, self._consecutiveHeartbeatMissLimit),
-		)
+		fail = lambda: self._fail(HostUnresponsiveFailure(interval, missLimit))
 		try:
 			with self._heartbeatCond:
 				if self._state is not SessionState.READY:
 					return
 				while True:
 					id = next(idGen)
-					deadline = time.monotonic() + self._heartbeatInterval
+					deadline = time.monotonic() + interval
 					try:
-						send.put_nowait(
-							_HeartbeatRequest(id=id, deadline=time.monotonic() + self._heartbeatInterval),
-						)
+						send.put_nowait(_HeartbeatRequest(id=id, deadline=deadline))
 					except queue.Full:
 						# The sender has fallen behind by an entire run of missed heartbeats.
 						fail()
@@ -1016,7 +1013,7 @@ class AddonSession[HostPipeEnd]:
 						break
 					if self._heartbeatAckId != id:
 						missed += 1
-						if missed >= self._consecutiveHeartbeatMissLimit:
+						if missed >= missLimit:
 							fail()
 							break
 					else:
