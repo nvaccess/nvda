@@ -31,7 +31,9 @@ from .._winHandles import claimHandleFromDescriptor
 if TYPE_CHECKING:
 	from rpyc.core.stream import Stream
 
+	from ..session.rootService import CoreRootService
 	from ..transport import Connection
+	from .rootService import HostRootService
 
 #: Name of the host's end of the control connection, used in logging.
 CONTROL_CONNECTION_NAME: Final[str] = "ART host control"
@@ -73,7 +75,7 @@ def run(stream: Stream) -> None:
 		conn.close()
 
 
-def _signalReadiness(conn: Connection, failure: str | None = None) -> None:
+def _signalReadiness(conn: Connection[HostRootService, CoreRootService], failure: str | None = None) -> None:
 	"""Tell core whether the host is ready to serve requests.
 
 	This is a one-way, one-shot signal: core acts on the first valid signal only, and does not acknowledge receipt.

@@ -168,7 +168,7 @@ class ExceptionDiagnostic:
 
 
 @dataclass_transform(frozen_default=True, slots_default=True)
-def _failureRecord(cls: type[object]) -> type[object]:
+def _failureRecord(cls: type[object]) -> object:
 	"""Give all session failure records the same dataclass options.
 
 	:param cls: The class describing a failure.
@@ -392,6 +392,7 @@ class HostExitObservationFailure:
 		"""
 		object.__setattr__(self, "error", ExceptionDiagnostic.fromException(exception))
 
+	@override
 	def __str__(self) -> str:
 		""":returns: The connection loss and the error encountered while waiting for exit."""
 		return f"Control connection was lost and waiting for host exit failed: {self.error}"
