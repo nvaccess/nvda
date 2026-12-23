@@ -52,34 +52,34 @@ if TYPE_CHECKING:
 #: The module run to boot a host process.
 _HOST_ENTRYPOINT_MODULE: Final[str] = "_art.host.entrypoint"
 
-#: Buffer size for pipes backing dependent connections, matching rpyc's own default.
+#: Buffer size in bytes for each pipe in a dependent connection, matching RPyC's default.
 _PIPE_BUFFER_SIZE: Final[int] = 130000
 
-#: Environment variable through which a virtual environment's launcher tells the base interpreter which environment it belongs to.
-#: An implementation detail of CPython's venv support on Windows.
+#: CPython's Windows launcher sets this to its own path so the base interpreter can locate the venv.
 _VENV_LAUNCHER_ENV: Final[str] = "__PYVENV_LAUNCHER__"
 
 
 def interpreterCommand(*arguments: str) -> list[str]:
-	"""The command line that runs the current interpreter with ``arguments``, as a direct child of this process.
+	"""Build a command that runs the host as a direct child of NVDA.
 
-	In a virtual environment, :data:`sys.executable` is a launcher that runs the base interpreter as a child of its own.
-	A host started through it is our grandchild, so its process ID is not the one we hold,
-	and the launcher keeps its own copies of the host's standard handles for as long as the host runs.
-	The base interpreter is run directly instead; :class:`SubprocessHostController` tells it which environment it is in,
-	just as the launcher would.
+	In a Windows virtual environment, :data:`sys.executable` points to a launcher that starts the base interpreter in another process.
+	NVDA would hold the launcher's process ID, and the launcher would keep copies of the host's pipe handles open.
+	Starting the base interpreter directly lets NVDA duplicate handles into the host itself and detect when the host closes its pipes.
 
-	:param arguments: Arguments to the interpreter.
-	:returns: The command line.
+	:param arguments: Arguments to pass to the interpreter, in command line order.
+	:returns: The path to the base interpreter followed by the supplied arguments.
+		Use :func:`_interpreterEnvironment` to preserve the virtual environment when starting a process with this command.
 	"""
-	# sys._base_executable is internal, but seems to be widely used and the only (good) way of getting what we want.
+	# CPython exposes the interpreter behind the Windows venv launcher via this private attribute.
+	# It seems to be widely used and the only (good) way of getting what we want.
 	return [sys._base_executable, *arguments]  # ty: ignore[missing-attribute]
 
 
 def _interpreterEnvironment() -> dict[str, str] | None:
-	"""The environment for a host run by :func:`interpreterCommand`.
+	"""Give the base interpreter the virtual environment information normally supplied by the launcher.
 
-	:returns: The environment, or ``None`` to inherit this process's unchanged.
+	:returns: A copy of the environment with the launcher path set, or ``None`` to inherit
+		NVDA's environment unchanged when running outside a virtual environment.
 	"""
 	if sys.prefix == sys.base_prefix:
 		return None
@@ -87,7 +87,10 @@ def _interpreterEnvironment() -> dict[str, str] | None:
 
 
 class HostController[HostPipeEnd](Protocol):
-	"""Starts a host, watches it, and stops it."""
+	"""Manage an ART add-on's host.
+
+	Generic over ``HostPipeEnd``, the type of the host's end of connections.
+	"""
 
 	@property
 	def name(self) -> str:
@@ -97,14 +100,17 @@ class HostController[HostPipeEnd](Protocol):
 	def start(self) -> Stream:
 		"""Start the host and return core's end of the control connection.
 
-		:returns: Core's end of the control connection, ready to be wrapped in a
-			:class:`~_art.transport.Connection`.
+		A controller can only be started once.
+
+		:returns: A stream for the caller to wrap in a :class:`~_art.transport.Connection`.
+		:raises RuntimeError: If the host has already been started.
+		:raises OSError: If starting the host or setting up its pipes fails.
 		"""
 		...
 
 	@property
 	def started(self) -> bool:
-		"""Whether the host has been started."""
+		"""Whether the host has been started, even if it has since exited."""
 		...
 
 	def poll(self) -> int | None:
@@ -125,17 +131,18 @@ class HostController[HostPipeEnd](Protocol):
 		...
 
 	def terminate(self) -> None:
-		"""Stop the host.
+		"""Stop the host without relying on it to process a shutdown request.
 
-		Safe to call on a host that has already finished.
+		Safe to call before startup or after the host has exited.
 		"""
 		...
 
 	def createPipePair(self) -> tuple[Stream, HostPipeEnd]:
-		"""Manufacture a pipe pair for a dependent connection.
+		"""Create a pair of one-way pipes for a dependent connection to a running host.
 
-		:returns: Core's end as a stream, and the host's end in whatever form this host consumes.
-		:raises RuntimeError: If the host is not running.
+		:returns: Core's stream and the corresponding pipe ends for the caller to pass to the host.
+		:raises RuntimeError: If the host has not yet been started.
+		:raises OSError: If the pipes or the host's handles cannot be created.
 		"""
 		...
 
@@ -152,11 +159,14 @@ class SubprocessHostController:
 	"""
 
 	def __init__(self, name: str, command: Sequence[str] | None = None) -> None:
-		"""Initializer.
+		"""Initialize the host controller.
 
-		:param command: The command line that launches the host.
-			Since hosts currently run on the interpreter, this should be built with :func:`interpreterCommand`.
-			Defaults to running the host entry point module.
+		The host is not started until :meth:`start` is called.
+
+		:param name: A stable name for the hosted workload, usually the add-on ID.
+			It identifies the host in log messages and thread names.
+		:param command: The command line to launch, or ``None`` to run :mod:`_art.host.entrypoint`.
+			Use :func:`interpreterCommand` for a custom Python host so it runs as a direct child of NVDA.
 		"""
 		self._name = name
 		self._log = getLogger(name)
@@ -168,12 +178,18 @@ class SubprocessHostController:
 
 	@property
 	def name(self) -> str:
+		"""The name identifying this host in the session's log messages and thread names."""
 		return self._name
 
 	def start(self) -> Stream:
-		"""Launch the host process and return core's end of the control connection.
+		"""Launch the host process and return core's end of the control stream.
 
-		:raises RuntimeError: If NVDA is not running from source, since there is no host executable to use yet.
+		NVDA must be running from source and this controller must be unused.
+
+		:returns: A stream that reads from the host's standard output and writes to its standard input.
+		:raises RuntimeError: If the host has already started, NVDA isn't running from source,
+			the standard error reader cannot start or a control pipe is missing.
+		:raises OSError: If launching the process or claiming the control pipes fails.
 		"""
 		if self._process is not None:
 			raise RuntimeError("Host has already been started")
@@ -191,17 +207,16 @@ class SubprocessHostController:
 			env=_interpreterEnvironment(),
 			creationflags=subprocess.CREATE_NO_WINDOW,
 		)
+		# Start reading before waiting for any control traffic. Even a startup traceback
+		# could fill the standard error pipe and prevent the host from reporting readiness.
 		self._startStderrDrain()
 		return claimProcessControlStream(self._process)
 
 	def _startStderrDrain(self) -> None:
-		"""Forward the host's standard error into NVDA's log.
+		"""Start a background thread to forward the host's standard error to NVDA's log.
 
-		With standard error piped to a buffered pipe,
-		the host will deadlock as soon as it fills the pipe buffer.
-
-		Also currently the only way host diagnostics are visible at all.
-		Without this, unhandled exceptions simply disappear.
+		:raises AssertionError: If the process or its standard error pipe is missing.
+		:raises RuntimeError: If the reader thread cannot start.
 		"""
 		assert self._process is not None and self._process.stderr is not None
 		self._stderrThread = threading.Thread(
@@ -214,6 +229,14 @@ class SubprocessHostController:
 
 	@staticmethod
 	def _drainStderr(logger: ArtLoggerAdapter, stderr: IO[bytes]) -> None:
+		"""Log each non-blank line from the host's standard error as a warning.
+
+		Runs until end-of-file.
+
+		:param logger: The logger identifying the host that produced the output.
+		:param stderr: Core's read end of the host's standard error pipe. Closed on exit.
+		:raises OSError: If reading from the pipe fails.
+		"""
 		try:
 			for line in stderr:
 				text = line.decode("utf-8", errors="replace").rstrip()
@@ -227,6 +250,10 @@ class SubprocessHostController:
 
 	@property
 	def started(self) -> bool:
+		"""Whether the host process was created.
+
+		Use :meth:`poll` to check whether the host process has exited.
+		"""
 		return self._process is not None
 
 	def poll(self) -> int | None:
@@ -234,6 +261,7 @@ class SubprocessHostController:
 
 		:returns: The exit code of the process, or ``None`` if it is still alive.
 		:raises RuntimeError: If the host has not been started.
+		:raises OSError: If Windows cannot determine the process's exit status.
 		"""
 		if self._process is None:
 			raise RuntimeError("Cannot poll a host that has not been started")
@@ -242,9 +270,10 @@ class SubprocessHostController:
 	def wait(self, timeout: float | None = None) -> int | None:
 		"""Wait for the host process to exit.
 
-		:param timeout: How long to wait, in seconds.
-		:returns: The exit code of the process, or ``None`` if it was still alive after ``timeout`` had elapsed.
+		:param timeout: How long to wait, in seconds, or ``None`` to wait indefinitely.
+		:returns: The exit code of the process, or ``None`` if the wait timed out.
 		:raises RuntimeError: If the host has not been started.
+		:raises OSError: If Windows cannot wait for the process or retrieve its exit code.
 		"""
 		if self._process is None:
 			raise RuntimeError("Cannot wait on a host that has not been started")
@@ -254,11 +283,9 @@ class SubprocessHostController:
 			return None
 
 	def terminate(self) -> None:
-		"""Stop the host process.
+		"""Forcibly terminate the host process and wait for it to exit.
 
-		.. note::
-			This currently hard-kills the host immediately.
-			It can only become a cooperative shutdown once the host has a protocol for one.
+		:raises OSError: If Windows cannot terminate the process or confirm its exit.
 		"""
 		if self._process is None or self._process.poll() is not None:
 			return
@@ -267,16 +294,16 @@ class SubprocessHostController:
 		self._process.wait()
 
 	def createPipePair(self) -> tuple[Stream, tuple[int, int]]:
-		"""Manufacture a pipe pair for a dependent connection.
+		"""Create the pipes for a dependent connection to the running host.
 
-		Core keeps a stream over its own ends; the host's ends are duplicated into the host
-		process, and their values handed over for it to rebuild a stream from.
+		Windows handle values are local to a process. Create both pipes in core,
+		then duplicate the host's ends into the host process so it can construct its own stream.
+		The local copies of the host's ends are closed after duplication.
 
-		:returns: A 2-tuple:
-			The first member is core's end of the connection;
-			The second member is a (read, write) tuple of file handles valid in the host process.
-		:raises RuntimeError: If the host process is not running.
-		:raises OSError: If pipe creation or handle duplication fails.
+		:returns: Core's stream and a ``(read, write)`` pair of pipe handle values, valid in the host,
+			for the caller to pass along.
+		:raises RuntimeError: If the host process has never been started.
+		:raises OSError: If opening the host process, creating a pipe or duplicating a handle fails.
 		"""
 		if self._process is None:
 			raise RuntimeError("Cannot create a pipe pair before the host has started")
@@ -319,7 +346,7 @@ class SubprocessHostController:
 					)
 				raise
 			# The host has its own copies now; ours would otherwise hold the pipes open,
-			# so the host would never see end-of-file when core goes away.
+			# so we would never see end-of-file when the host goes away.
 			CloseHandle(hostReadLocal)
 			CloseHandle(hostWriteLocal)
 			# For type checking; part of the contract of CreatePipe.
@@ -346,10 +373,12 @@ def claimProcessControlStream[T: str | bytes](process: subprocess.Popen[T]) -> P
 	Since handles are reused, this may result in an entirely unrelated handle being closed.
 	Duplicating the handles for the stream and closing the file objects immediately leaves one owner of each.
 
-	:param process: The child process whose standard streams carry the control connection.
-	:returns: A stream over the child's standard input and output.
-	:raises RuntimeError: If ``process`` was created without one or both of stdin or stdout piped.
-	:raises OSError: If pipe handle duplication fails.
+	:param process: A child with both standard input and standard output piped and open.
+		On success, the caller must use the returned stream for all further control traffic.
+	:returns: Core's stream, which reads from the child's standard output and writes to its standard input.
+	:raises RuntimeError: If either standard input or standard output was not piped.
+	:raises ValueError: If either file object has already been closed.
+	:raises OSError: If obtaining or duplicating a handle or closing a file object fails.
 	"""
 	stdout = process.stdout
 	stdin = process.stdin

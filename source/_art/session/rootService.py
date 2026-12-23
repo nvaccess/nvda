@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 class CoreRootService(Service):
 	"""The irreducible API core hands down to an add-on.
 
-	This is the host's entry point into core,
+	This is the host's entry point into core, which it uses to report the outcome of launch,
 	and the object through which an add-on asks for the capabilities it wants.
 	"""
 
@@ -34,12 +34,12 @@ class CoreRootService(Service):
 		*,
 		logger: ArtLoggerAdapter | None = None,
 	) -> None:
-		"""Initializer.
+		"""Create the service for one host's control connection.
 
-		:param onReady: Called with the outcome of the host's readiness signal:
-			``None`` if the host is ready, or why launch failed.
+		:param onReady: Optional callback to handle the first valid readiness signal.
+			Receives ``None`` on success, or the host's explanation of a failed launch as a string.
 			Called at most once, on the connection's serving thread, so it must not block.
-		:param logger: The owning session's logger, if this service belongs to a session.
+		:param logger: The session's logger, or ``None`` to use NVDA's logger directly.
 		"""
 		super().__init__()
 		self._log = logger if logger is not None else log
@@ -51,28 +51,31 @@ class CoreRootService(Service):
 	def ping(self) -> Literal["pong"]:
 		"""Report that core is serving requests.
 
-		:returns: "pong"
+		:returns: ``"pong"``.
+		:raises RuntimeError: If the service has already been terminated.
 		"""
 		return "pong"
 
 	@Service.exposed
 	def _ready(self, failure: str | None = None) -> None:
-		"""Receive the host's readiness signal, which ends launch.
+		"""Report the host's first valid readiness signal to the session.
 
-		Exposed under a sunder name to mark it as ART's own launch plumbing,
-		rather than part of the API that add-ons build on.
+		The leading underscore marks this as part of ART's launch protocol.
+		The add-on shares the host process and can also send this signal,
+		so later signals must never change the outcome.
 
-		Only the first signal counts.
-		The add-on shares the host's process, so it can send this too;
-		anything after the first is treated as untrusted noise, and logged and ignored.
-
-		:param failure: Why launch failed, or ``None`` if the host is ready to serve.
-		:raises TypeError: If ``failure`` is neither ``None`` nor a ``str``.
-			A malformed signal does not count as the first one.
+		:param failure: Why launch failed, or ``None`` if the host is ready to serve requests.
+		:raises RuntimeError: If the service has already been terminated.
+		:raises TypeError: If ``failure`` is neither ``None`` nor a plain string.
+			A malformed signal does not count as the first signal.
+		:raises Exception: If the callback raises. The signal still counts as received.
 		"""
-		# Exact type check: a ``str`` subclass would arrive as a netref to an object in the host.
+		# A str subclass would arrive as a remote reference. Keep only locally held text
+		# so reporting the failure never requires a call back into a failing host.
 		if failure is not None and type(failure) is not str:
 			raise TypeError(f"Readiness failure must be a str or None, not {type(failure).__name__}")
+		# Record receipt under the lock, then release it before calling into the session.
+		# A concurrent signal must be ignored even while the first callback is still running.
 		with self._readinessLock:
 			if self._readinessReported:
 				self._log.debugWarning("Ignoring repeated readiness signal from ART host")
@@ -86,7 +89,8 @@ class CoreRootService(Service):
 		"""Request a capability, returning a handle to it if the permission is granted.
 
 		:param name: Name of the capability being requested.
-		:raises PermissionNotGrantedError: Always, for now.
+		:raises RuntimeError: If the service has already been terminated.
+		:raises PermissionNotGrantedError: All requests are denied until the capability broker is available.
 		"""
 		self._log.debug(f"Capability requested before the broker exists: {name!r}")
 		raise PermissionNotGrantedError(f"No capability named {name!r} has been granted")
