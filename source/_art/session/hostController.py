@@ -54,7 +54,10 @@ _PIPE_BUFFER_SIZE: Final[int] = 130000
 
 
 class HostController[HostPipeEnd](Protocol):
-	"""Starts a host, watches it, and stops it."""
+	"""Manage an ART add-on's host.
+
+	Generic over ``HostPipeEnd``, the type of the host's end of connections.
+	"""
 
 	@property
 	def name(self) -> str:
@@ -64,14 +67,17 @@ class HostController[HostPipeEnd](Protocol):
 	def start(self) -> Stream:
 		"""Start the host and return core's end of the control connection.
 
-		:returns: Core's end of the control connection, ready to be wrapped in a
-			:class:`~_art.transport.Connection`.
+		A controller can only be started once.
+
+		:returns: A stream for the caller to wrap in a :class:`~_art.transport.Connection`.
+		:raises RuntimeError: If the host has already been started.
+		:raises OSError: If starting the host or setting up its pipes fails.
 		"""
 		...
 
 	@property
 	def started(self) -> bool:
-		"""Whether the host has been started."""
+		"""Whether the host has been started, even if it has since exited."""
 		...
 
 	def poll(self) -> int | None:
@@ -94,15 +100,16 @@ class HostController[HostPipeEnd](Protocol):
 	def terminate(self) -> None:
 		"""Stop the host.
 
-		Safe to call on a host that has already finished.
+		Safe to call before startup or after the host has exited.
 		"""
 		...
 
 	def createPipePair(self) -> tuple[Stream, HostPipeEnd]:
-		"""Manufacture a pipe pair for a dependent connection.
+		"""Create a pair of one-way pipes for a dependent connection to a running host.
 
-		:returns: Core's end as a stream, and the host's end in whatever form this host consumes.
-		:raises RuntimeError: If the host is not running.
+		:returns: Core's stream and the corresponding pipe ends for the caller to pass to the host.
+		:raises RuntimeError: If the host has not yet been started.
+		:raises OSError: If the pipes or the host's handles cannot be created.
 		"""
 		...
 
@@ -119,7 +126,13 @@ class SubprocessHostController:
 	"""
 
 	def __init__(self, name: str) -> None:
-		"""Initializer."""
+		"""Initialize the host controller.
+
+		The host is not started until :meth:`start` is called.
+
+		:param name: A stable name for the hosted workload, usually the add-on ID.
+			It identifies the host in log messages and thread names.
+		"""
 		self._name = name
 		self._log = getLogger(name)
 		self._process: subprocess.Popen[bytes] | None = None
@@ -127,6 +140,7 @@ class SubprocessHostController:
 
 	@property
 	def name(self) -> str:
+		"""The name identifying this host in the session's log messages and thread names."""
 		return self._name
 
 	def start(self) -> Stream:
@@ -172,6 +186,14 @@ class SubprocessHostController:
 
 	@staticmethod
 	def _drainStderr(logger: ArtLoggerAdapter, stderr: IO[bytes]) -> None:
+		"""Log each non-blank line from the host's standard error as a warning.
+
+		Runs until end-of-file.
+
+		:param logger: The logger identifying the host that produced the output.
+		:param stderr: Core's read end of the host's standard error pipe. Closed on exit.
+		:raises OSError: If reading from the pipe fails.
+		"""
 		try:
 			for line in stderr:
 				text = line.decode("utf-8", errors="replace").rstrip()
@@ -185,6 +207,10 @@ class SubprocessHostController:
 
 	@property
 	def started(self) -> bool:
+		"""Whether the host process was created.
+
+		Use :meth:`poll` to check whether the host process has exited.
+		"""
 		return self._process is not None
 
 	def poll(self) -> int | None:

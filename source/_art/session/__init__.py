@@ -11,6 +11,7 @@ host process, loaded add-on, granted capabilities, and the control connection be
 This package owns launching one, watching it, and tearing it down.
 
 * :mod:`.hostController`: the seam at which ART's process dependency is injected,
-	provided to allow different strategies when testing.
+  provided to allow different strategies when testing.
+* :mod:`.loggerAdapter`: helpers for identifying ART objects in NVDA logs.
 * :mod:`.rootService`: the root service core exposes to the host.
 """

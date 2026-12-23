@@ -28,7 +28,7 @@ class CoreRootService(Service):
 	def __init__(self, *, logger: ArtLoggerAdapter | None = None) -> None:
 		"""Initializer.
 
-		:param logger: The owning session's logger, if this service belongs to a session.
+		:param logger: The session's logger, or ``None`` to use NVDA's logger directly.
 		"""
 		super().__init__()
 		self._log = logger if logger is not None else log
