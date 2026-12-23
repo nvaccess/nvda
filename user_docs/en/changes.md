@@ -27,6 +27,7 @@ Currently this setting is only supported in Microsoft Word. (#20922, @burrm)
   * Setting it to 0 means lines are no longer split by length.
 * When finding next or previous text in browse mode (`NVDA+f3` or `NVDA+shift+f3`), NVDA now announces that the text was not found via speech and braille rather than displaying an error dialog.
 The dialog is still shown when using the Find dialog (`NVDA+control+f`). (#7422, @CyrilleB79)
+* The advanced setting "Registration for UI Automation events and property changes" now states that NVDA must be restarted for a change to take effect. (#13505, @shihaanhussain)
 
 ### Bug Fixes
 

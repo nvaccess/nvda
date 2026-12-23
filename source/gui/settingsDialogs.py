@@ -4490,7 +4490,7 @@ class AdvancedPanelControls(
 			# Translators: This is the label for a combo box for selecting the
 			# means of registering for UI Automation events in the advanced settings panel.
 			# Choices are automatic, selective, and global.
-			"Regi&stration for UI Automation events and property changes:",
+			"Regi&stration for UI Automation events and property changes (requires restart):",
 		)
 		selectiveUIAEventRegistrationChoices = [
 			# Translators: A choice in a combo box in the advanced settings

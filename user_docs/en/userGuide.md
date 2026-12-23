@@ -4256,6 +4256,8 @@ However, on older versions of Windows, NVDA may have trouble tracking focus in s
 * Global: NVDA registers for many UIA events that are processed and discarded within NVDA itself.
 While focus tracking is more reliable in more situations, performance is significantly degraded, especially in applications like Microsoft Visual Studio.
 
+After changing this option, you will need to restart NVDA for the change to take effect.
+
 ##### Use UI automation to access Microsoft Word document controls {#MSWordUIA}
 
 Configures whether or not NVDA should use the UI Automation accessibility API to access Microsoft Word documents, rather than the older Microsoft Word object model.
