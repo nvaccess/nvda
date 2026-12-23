@@ -269,4 +269,3 @@ In addition to verifying technical correctness, please consider the following qu
 * Which announcement setting would you prefer for everyday reading?
 
 Feedback about priority assignments is particularly valuable because the usefulness of an announcement may depend on the type of document being read.
-
