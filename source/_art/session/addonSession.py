@@ -47,49 +47,6 @@ _CONSECUTIVE_HEARTBEAT_MISS_LIMIT: Final[int] = 3
 _SHUTDOWN_TIMEOUT: Final[float] = 3.0
 
 
-class SessionState(enum.Enum):
-	"""Where an add-on session is in its lifecycle.
-
-	A healthy session moves through ``NEW``, ``STARTING``, ``READY``, ``STOPPING`` and ``STOPPED`` in order.
-	Stopping during startup takes the session straight from ``STARTING`` to ``STOPPING``.
-	Stopping before startup takes it straight from ``NEW`` to ``STOPPED``.
-
-	A failure during ``STARTING``, ``READY`` or ``STOPPING`` moves the session to ``FAILING``.
-	It remains there until core confirms that the host has exited or never started.
-	``STOPPED`` and ``FAILED`` are final.
-	"""
-
-	NEW = enum.auto()
-	"""Constructed, but not yet started."""
-	STARTING = enum.auto()
-	"""Core is launching the host, waiting for readiness or fetching the host's root service."""
-	READY = enum.auto()
-	"""The host's root service is available and heartbeat monitoring has started."""
-	STOPPING = enum.auto()
-	"""Core has requested a stop. The host may still be starting."""
-	STOPPED = enum.auto()
-	"""The session was stopped. Final."""
-	FAILING = enum.auto()
-	"""Core has recorded a failure and has yet to confirm that the host is no longer running."""
-	FAILED = enum.auto()
-	"""The session failed and core has confirmed that the host is no longer running. Final."""
-
-	@property
-	def isFinal(self) -> bool:
-		"""Whether the session can no longer change state."""
-		return self is SessionState.STOPPED or self is SessionState.FAILED
-
-
-@dataclass_transform(frozen_default=True, slots_default=True)
-def _failureRecord(cls: type[object]) -> type[object]:
-	"""Give all session failure records the same dataclass options.
-
-	:param cls: The class describing a failure.
-	:returns: A frozen, slotted dataclass.
-	"""
-	return dataclasses.dataclass(cls, frozen=True, slots=True)
-
-
 class TracebackLocation(NamedTuple):
 	"""The source location of one traceback entry, without a reference to its frame."""
 
@@ -208,6 +165,16 @@ class ExceptionDiagnostic:
 	def __str__(self) -> str:
 		""":returns: The exception message without its type or traceback."""
 		return self.message
+
+
+@dataclass_transform(frozen_default=True, slots_default=True)
+def _failureRecord(cls: type[object]) -> type[object]:
+	"""Give all session failure records the same dataclass options.
+
+	:param cls: The class describing a failure.
+	:returns: A frozen, slotted dataclass.
+	"""
+	return dataclasses.dataclass(cls, frozen=True, slots=True)
 
 
 @_failureRecord
@@ -432,16 +399,16 @@ class HostExitObservationFailure:
 
 #: The possible causes of a session entering ``FAILING``.
 type AddonSessionFailure = (
-	StartTimeoutFailure
-	| StopTimeoutFailure
+	StartupOperationFailure
 	| HostReportedStartupFailure
-	| UnexpectedHostExitFailure
-	| HostShutdownExitFailure
+	| StartTimeoutFailure
 	| HostUnresponsiveFailure
 	| ControlConnectionLostFailure
+	| UnexpectedHostExitFailure
 	| ShutdownOperationFailure
-	| StartupOperationFailure
+	| HostShutdownExitFailure
 	| HostExitObservationFailure
+	| StopTimeoutFailure
 )
 
 
@@ -486,6 +453,39 @@ class _HeartbeatRequest(NamedTuple):
 	"""Sequence number echoed by the host."""
 	deadline: float
 	"""Time on the monotonic clock at which a reply becomes too late to count."""
+
+
+class SessionState(enum.Enum):
+	"""Where an add-on session is in its lifecycle.
+
+	A healthy session moves through ``NEW``, ``STARTING``, ``READY``, ``STOPPING`` and ``STOPPED`` in order.
+	Stopping during startup takes the session straight from ``STARTING`` to ``STOPPING``.
+	Stopping before startup takes it straight from ``NEW`` to ``STOPPED``.
+
+	A failure during ``STARTING``, ``READY`` or ``STOPPING`` moves the session to ``FAILING``.
+	It remains there until core confirms that the host has exited or never started.
+	``STOPPED`` and ``FAILED`` are final.
+	"""
+
+	NEW = enum.auto()
+	"""Constructed, but not yet started."""
+	STARTING = enum.auto()
+	"""Core is launching the host, waiting for readiness or fetching the host's root service."""
+	READY = enum.auto()
+	"""The host's root service is available and heartbeat monitoring has started."""
+	STOPPING = enum.auto()
+	"""Core has requested a stop. The host may still be starting."""
+	STOPPED = enum.auto()
+	"""The session was stopped. Final."""
+	FAILING = enum.auto()
+	"""Core has recorded a failure and has yet to confirm that the host is no longer running."""
+	FAILED = enum.auto()
+	"""The session failed and core has confirmed that the host is no longer running. Final."""
+
+	@property
+	def isFinal(self) -> bool:
+		"""Whether the session can no longer change state."""
+		return self is SessionState.STOPPED or self is SessionState.FAILED
 
 
 class AddonSession[HostPipeEnd]:
@@ -541,28 +541,32 @@ class AddonSession[HostPipeEnd]:
 		self._exitConfirmGrace: Final[float] = exitConfirmGrace
 		self._heartbeatInterval: Final[float] = heartbeatInterval
 		self._consecutiveHeartbeatMissLimit: Final[int] = consecutiveHeartbeatMissLimit
+		self._startTimeout = startTimeout
+		self._shutdownTimeout = stopTimeout
+
+		self._heartbeatSender: threading.Thread | None = None
+		self._heartbeatWatcher: threading.Thread | None = None
+
 		# Both conditions protect the session state. Separate waiters so each heartbeat reply
 		# wakes only the watchdog. The shared lock allows a failure to change state under either condition.
 		rLock = threading.RLock()
 		self._stateChanged = threading.Condition(rLock)
 		self._heartbeatCond = threading.Condition(rLock)
-		self._state = SessionState.NEW
-		self._failure: AddonSessionFailure | None = None
+		# The following attributes must only be set or unset with the lock held.
 		self._conn: Connection[CoreRootService, HostRootService] | None = None
 		self._hostRoot: HostRootService | None = None
+		# The remaining attributes must only be updated with the lock held.
+		self._state = SessionState.NEW
+		self._failure: AddonSessionFailure | None = None
 		# A successful readiness signal carries None, so the payload alone can't tell us if it arrived.
 		self._readinessReported = False
 		self._readinessFailure: str | None = None
 		self._heartbeatAckId: int | None = None
-		self._heartbeatSender: threading.Thread | None = None
-		self._heartbeatWatcher: threading.Thread | None = None
 		# A stop requested during startup sets STOPPING before anyone takes charge of stopping the host.
 		# Once claimed, the shutdown path also takes responsibility for detecting host exit.
 		self._stopClaimed: bool = False
 		# Exclude retries while a worker owns cleanup, including a launch worker that might return late.
 		self._cleanupClaimed: bool = False
-		self._startTimeout = startTimeout
-		self._shutdownTimeout = stopTimeout
 
 	@property
 	def state(self) -> SessionState:
