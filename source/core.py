@@ -966,7 +966,7 @@ def main():
 	):
 		import gui._installerGui
 
-		isUpdate = gui._installerGui._nvdaExistsInDir(globalVars.appArgs.portablePath)
+		isUpdate = gui._installerGui._nvdaExistsInDir(str(globalVars.appArgs.portablePath))
 		# If we are updating, we don't want to warn for non-empty directory.
 		warnForNonEmptyDirectory = not isUpdate and not globalVars.appArgs.createPortableSilent
 		wx.CallAfter(

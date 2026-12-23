@@ -1541,12 +1541,6 @@
         "lineCount": 1
       },
       {
-        "rule": "not-subscriptable",
-        "startColumn": 15,
-        "endColumn": 25,
-        "lineCount": 1
-      },
-      {
         "rule": "invalid-explicit-return",
         "startColumn": 9,
         "endColumn": 30,
@@ -1822,18 +1816,6 @@
         "rule": "missing-union-attribute",
         "startColumn": 9,
         "endColumn": 41,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 10,
-        "endColumn": 21,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 10,
-        "endColumn": 23,
         "lineCount": 1
       }
     ],
@@ -7408,6 +7390,24 @@
       },
       {
         "rule": "missing-attribute",
+        "startColumn": 5,
+        "endColumn": 43,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
+        "startColumn": 56,
+        "endColumn": 94,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
+        "startColumn": 34,
+        "endColumn": 72,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
         "startColumn": 37,
         "endColumn": 52,
         "lineCount": 1
@@ -7416,6 +7416,12 @@
         "rule": "missing-attribute",
         "startColumn": 19,
         "endColumn": 47,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
+        "startColumn": 4,
+        "endColumn": 41,
         "lineCount": 1
       },
       {
@@ -7476,6 +7482,12 @@
         "rule": "missing-attribute",
         "startColumn": 17,
         "endColumn": 45,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
+        "startColumn": 51,
+        "endColumn": 84,
         "lineCount": 1
       },
       {
@@ -11464,6 +11476,80 @@
         "rule": "invalid-assignment",
         "startColumn": 3,
         "endColumn": 20,
+        "lineCount": 1
+      }
+    ],
+    "source/_installer.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 9,
+        "endColumn": 13,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 50,
+        "endColumn": 54,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 32,
+        "endColumn": 36,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
+        "startColumn": 49,
+        "endColumn": 61,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
+        "startColumn": 61,
+        "endColumn": 73,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-explicit-return",
+        "startColumn": 9,
+        "endColumn": 3,
+        "lineCount": 16
+      },
+      {
+        "rule": "invalid-explicit-return",
+        "startColumn": 9,
+        "endColumn": 3,
+        "lineCount": 9
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 3,
+        "endColumn": 16,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 24,
+        "endColumn": 37,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 20,
+        "endColumn": 33,
+        "lineCount": 1
+      },
+      {
+        "rule": "no-matching-overload",
+        "startColumn": 24,
+        "endColumn": 67,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 16,
+        "endColumn": 29,
         "lineCount": 1
       }
     ],
@@ -21936,12 +22022,6 @@
       },
       {
         "rule": "invalid-argument-type",
-        "startColumn": 47,
-        "endColumn": 78,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
         "startColumn": 3,
         "endColumn": 52,
         "lineCount": 1
@@ -26257,6 +26337,62 @@
         "lineCount": 1
       }
     ],
+    "source/gui/_installerGui.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 2,
+        "endColumn": 15,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 46,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 31,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 68,
+        "endColumn": 95,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 1,
+        "endColumn": 23,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 4,
+        "endColumn": 27,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 1,
+        "endColumn": 24,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 5,
+        "endColumn": 28,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 2,
+        "endColumn": 15,
+        "lineCount": 1
+      }
+    ],
     "source/gui/addonGui.py": [
       {
         "rule": "invalid-argument-type",
@@ -27556,62 +27692,6 @@
         "rule": "invalid-argument-type",
         "startColumn": 17,
         "endColumn": 21,
-        "lineCount": 1
-      }
-    ],
-    "source/gui/installerGui.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 2,
-        "endColumn": 15,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 12,
-        "endColumn": 46,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 12,
-        "endColumn": 31,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 68,
-        "endColumn": 95,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 1,
-        "endColumn": 23,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 4,
-        "endColumn": 27,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 1,
-        "endColumn": 24,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 5,
-        "endColumn": 28,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 2,
-        "endColumn": 15,
         "lineCount": 1
       }
     ],
@@ -32024,80 +32104,6 @@
         "rule": "not-subscriptable",
         "startColumn": 9,
         "endColumn": 32,
-        "lineCount": 1
-      }
-    ],
-    "source/installer.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 9,
-        "endColumn": 13,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 50,
-        "endColumn": 54,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 32,
-        "endColumn": 36,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-attribute",
-        "startColumn": 49,
-        "endColumn": 61,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-attribute",
-        "startColumn": 61,
-        "endColumn": 73,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-explicit-return",
-        "startColumn": 9,
-        "endColumn": 3,
-        "lineCount": 16
-      },
-      {
-        "rule": "invalid-explicit-return",
-        "startColumn": 9,
-        "endColumn": 3,
-        "lineCount": 9
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 3,
-        "endColumn": 16,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 24,
-        "endColumn": 37,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 20,
-        "endColumn": 33,
-        "lineCount": 1
-      },
-      {
-        "rule": "no-matching-overload",
-        "startColumn": 24,
-        "endColumn": 67,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 16,
-        "endColumn": 29,
         "lineCount": 1
       }
     ],
@@ -39678,8 +39684,38 @@
     "tests/unit/test_NVDAObjects_window_edit.py": [
       {
         "rule": "missing-attribute",
+        "startColumn": 14,
+        "endColumn": 36,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
+        "startColumn": 14,
+        "endColumn": 37,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
         "startColumn": 2,
         "endColumn": 11,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
+        "startColumn": 31,
+        "endColumn": 55,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
+        "startColumn": 30,
+        "endColumn": 54,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
+        "startColumn": 73,
+        "endColumn": 92,
         "lineCount": 1
       }
     ],
