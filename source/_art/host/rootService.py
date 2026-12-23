@@ -22,9 +22,16 @@ class HostRootService(Service):
 
 	This is ART's own code, not the add-on's.
 	Add-ons implement feature components; this service is the registry that hands them out.
+
+	Each instance serves one control connection. Core can request an orderly shutdown
+	through :meth:`shutdown`. Losing the connection also terminates the service.
 	"""
 
 	def __init__(self) -> None:
+		"""Create the service.
+
+		RPyC supplies the connection in :meth:`on_connect`.
+		"""
 		super().__init__()
 		self._conn: rpyc.Connection | None = None
 
@@ -32,25 +39,19 @@ class HostRootService(Service):
 	def on_connect(self, conn: rpyc.Connection) -> None:
 		"""Record the connection so :attr:`coreRoot` can reach core.
 
-		:param conn: The rpyc connection this service is being served over.
+		:param conn: The RPyC control connection for this host.
 		"""
 		super().on_connect(conn)
 		self._conn = conn
 
 	@override
 	def on_disconnect(self, conn: rpyc.Connection) -> None:
-		"""Tear the service down when core drops the control connection.
+		"""Release the connection and terminate the service when either end disconnects.
 
-		Clears the recorded connection so :attr:`coreRoot` no longer hands out a dead reference,
-		and terminates the service so anything bound to its lifetime is released deterministically
-		rather than lingering until process exit or garbage collection.
+		After disconnection, :attr:`coreRoot` is unavailable. If :meth:`shutdown` has
+		already terminated the service, calling :meth:`terminate` again has no effect.
 
-		:param conn: The rpyc connection that has closed.
-
-		.. note::
-			Since there should only ever be one ``HostRootService`` per add-on,
-			this method does not check the identity of ``con``,
-			as it should always be the same as that passed to ``on_connect``.
+		:param conn: The same control connection RPyC passed to :meth:`on_connect`.
 		"""
 		super().on_disconnect(conn)
 		self._conn = None
@@ -58,9 +59,13 @@ class HostRootService(Service):
 
 	@property
 	def coreRoot(self) -> CoreRootService:
-		"""Core's root service, through which capabilities are requested.
+		"""Core's root service, through which the host requests capabilities.
 
-		:raises RuntimeError: If the control connection has not been established.
+		If RPyC hasn't already cached the service, this makes a synchronous request to core.
+
+		:raises RuntimeError: If the service has no control connection.
+		:raises TimeoutError: If core does not return its root service in time.
+		:raises EOFError: If the connection is lost during the lookup.
 		"""
 		if self._conn is None:
 			raise RuntimeError("Host root service is not connected")
@@ -68,12 +73,10 @@ class HostRootService(Service):
 
 	@Service.exposed
 	def ping(self) -> Literal["pong"]:
-		"""Report that the host process is serving requests.
+		"""Check that the host can serve a request without invoking add-on code.
 
-		Answered by ART itself rather than by add-on code, so it measures the health of the host's
-		transport rather than the health of whatever the add-on is doing.
-
-		:returns: "pong"
+		:returns: ``"pong"``.
+		:raises RuntimeError: If the service has already been terminated.
 		"""
 		return "pong"
 
@@ -82,21 +85,29 @@ class HostRootService(Service):
 		"""Instantiate one of the add-on's feature components and expose it to core.
 
 		:param name: Name of the feature component to load.
-		:raises NotImplementedError: Always, for now.
+		:raises RuntimeError: If the service has already been terminated.
+		:raises NotImplementedError: Component loading is not yet implemented.
 		"""
 		log.debug(f"Component load requested before components exist: {name!r}")
 		raise NotImplementedError("Component loading arrives with the manifest and component registry")
 
 	@Service.exposed
 	def shutdown(self) -> None:
-		"""Called by core to shutdown this add-on.
+		"""Terminate the host's services and close the control connection to end the host event loop.
 
-		Add-ons must complete allrequired finalization as quickly as possible.
-		Add-ons which fail to complete finalization and shutdown in a timely manner may be forcibly terminated by NVDA.
+		Core sends this request asynchronously and waits for the host process to exit.
+		Dependent services must finish their cleanup promptly, while the connection is still open.
+		Core may forcibly terminate the host if it hasn't exited by the shutdown deadline.
+
+		:raises RuntimeError: If the service has already been terminated.
+		:raises Exception: If service termination fails, the error propagates after attempting
+			to close the control connection.
 		"""
 		try:
 			self.terminate()
 		finally:
+			# Closing the connection can call on_disconnect() before close() returns.
+			# Clear our reference first so coreRoot cannot reuse the connection during teardown.
 			conn, self._conn = self._conn, None
 			if conn is not None and not conn.closed:
 				conn.close()

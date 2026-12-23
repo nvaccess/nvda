@@ -3,8 +3,7 @@
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
-"""
-First-launch code of the ART host process.
+"""First-launch code of the ART host process.
 
 Run as ``python -m _art.host.entrypoint``
 with the control connection wired to the process's standard input and output.
@@ -12,7 +11,9 @@ with the control connection wired to the process's standard input and output.
 The work is split in two so that the same boot path can be exercised without a process:
 
 * :func:`run` is process-agnostic and takes a ready-made stream.
+  Tests can run a host in a thread by passing it a control stream directly.
 * :func:`main` is the process half, and does the standard stream manipulation that only makes sense when running in our own process.
+  It takes over the process's standard streams and configures logging.
 """
 
 import logging
@@ -43,11 +44,17 @@ _STDERR_FD: Final[int] = 2
 
 
 def run(stream: Stream) -> None:
-	"""Serve the host root service over ``stream`` until the connection closes.
+	"""Expose the host's root service, signal readiness, and serve core's requests.
 
-	Runs the event loop in the calling thread, so this blocks for the lifetime of the host.
+	The event loop blocks the calling thread until shutdown or loss of the connection.
+	Once the connection is established, this function initiates control stream closure on exit,
+	even if signalling readiness fails.
 
-	:param stream: The host's end of the control connection.
+	:param stream: The open stream to core, for the exclusive use of the control connection.
+	:raises AttributeError: If core does not expose its readiness handler.
+	:raises TimeoutError: If looking up core's root service or readiness handler times out.
+	:raises EOFError: If the connection is lost while reporting readiness.
+	:raises RuntimeError: If the connection needs a worker thread to close and it cannot start.
 	"""
 	# Import late to allow ``main`` to set the host marker first.
 	from .._log import log
@@ -57,8 +64,7 @@ def run(stream: Stream) -> None:
 	service = HostRootService()
 	conn = Connection(stream, service, name=CONTROL_CONNECTION_NAME)
 	try:
-		# There are no components to load yet, so launch always succeeds.
-		# Once there are, the outcome of loading them is what gets reported here.
+		# Once the host loads add-on components, report any load failure here.
 		_signalReadiness(conn)
 		log.debug("ART host serving control connection")
 		conn.eventLoop()
@@ -68,22 +74,23 @@ def run(stream: Stream) -> None:
 
 
 def _signalReadiness(conn: Connection, failure: str | None = None) -> None:
-	"""Tell core that launch has finished.
+	"""Tell core whether the host is ready to serve requests.
 
-	The signal is one-way: the host does not wait for core to acknowledge it.
+	This is a one-way, one-shot signal: core acts on the first valid signal only, and does not acknowledge receipt.
+	Remote method lookup may block, but the call is made asynchronously, and this function does not wait for RPyC to signal receipt.
 
-	:param conn: The host's end of the control connection.
-	:param failure: Why launch failed, or ``None`` if the host is ready to serve.
-		A failure tells core to abort the session.
+	:param conn: The open control connection to core.
+	:param failure: A plain string explaining why core should abort launch, or ``None`` on success.
+	:raises RuntimeError: If ``conn`` has already been closed.
+	:raises AttributeError: If core does not expose its readiness handler.
+	:raises TimeoutError: If looking up core's root service or readiness handler times out.
+	:raises EOFError: If the connection is lost during lookup or delivery.
 	"""
 	rpyc.async_(conn.remoteService._ready)(failure)
 
 
 def _redirectToDevNull(targetFd: int) -> None:
-	"""Point a descriptor at the null device.
-
-	The descriptor opened to reach the null device is closed again before returning,
-	so this owns nothing once it is done.
+	"""Redirect an open descriptor to the null device.
 
 	:param targetFd: Descriptor to redirect.
 		Left open, but pointing at the null device.
@@ -99,16 +106,12 @@ def _redirectToDevNull(targetFd: int) -> None:
 def _redirectStandardStreams() -> None:
 	"""Move this process's standard input and output off the descriptors carrying the control connection.
 
-	Standard input is pointed at the null device, and standard output is folded into standard error,
-	so that anything written to either after boot cannot desynchronise rpyc's framing on the wire.
-	Both the descriptors and the :mod:`sys` objects layered over them are moved,
-	since either is enough to corrupt the connection.
+	The caller must first duplicate the descriptors for the control connection.
 
-	Standard error is left where it is:
-	it is the host's diagnostic channel, which NVDA drains to its log.
-
-	Owns nothing on return, so a caller part way through claiming descriptors
-	has nothing extra to release if this raises.
+	Redirect both the descriptors and Python's streams so neither native nor Python code
+	can consume or corrupt RPyC traffic. Standard input reads from the null device.
+	Standard output goes to standard error, which NVDA logs, or to the null device
+	if standard error is unavailable.
 
 	:raises OSError: If the null device cannot be opened, or a descriptor cannot be redirected.
 	"""
@@ -116,6 +119,7 @@ def _redirectStandardStreams() -> None:
 	_redirectToDevNull(_STDIN_FD)
 	sys.stdin = open(os.devnull)  # noqa: SIM115
 	# make stdout point to stderr
+	# The standard error descriptor and sys.stderr can be unavailable independently.
 	try:
 		os.dup2(_STDERR_FD, _STDOUT_FD)
 	except OSError:
@@ -125,22 +129,21 @@ def _redirectStandardStreams() -> None:
 
 
 def _claimControlStream() -> Stream:
-	"""Take private ownership of the standard descriptors and return the control stream.
+	"""Create the control stream with exclusive use of standard input and output.
 
-	The control connection runs over stdin and stdout, which carry framed rpyc traffic rather than text.
-	Writing anything else to them will corrupt the connection.
-	To give the wire exclusive use of the original descriptors, duplicate them,
-	then move the standard streams elsewhere (see :func:`_redirectStandardStreams`).
+	The host marker must be set when this function is called.
 
-	The duplicated descriptors are then converted into handles the returned stream solely owns,
-	so that nothing else closes them out from under it
-	(see :func:`_art._winHandles.claimHandleFromDescriptor`).
+	The control stream consists of a pair of anonymous pipes that the host process inherits as standard input and output.
+	They carry framed rpyc traffic rather than text, and writing anything else to them will corrupt the connection.
+	To avoid this, it must be the only user of the pipes from which it is created.
 
-	The host marker must already be set, as in :func:`main`, before this imports the transport.
+	To give the wire exclusive use of the pipes, we duplicate the original descriptors, then redirect the standard streams.
+	We then obtain independent Windows handles to the duplicates, with which we construct the control stream.
+	This lets it close the handles without the C runtime trying to close them again.
 
-	:returns: The host's end of the control connection.
+	:returns: The host's end of the control connection, which owns both pipe handles.
 	:raises OSError: If the descriptors cannot be duplicated, redirected, or claimed.
-		Nothing is left open in that case.
+		The host releases any private copies it acquired. Redirection of standard streams is not undone.
 	"""
 	# Import late: even transport.stream initializes the transport package and its logger.
 	from ..transport import PipeStream
@@ -177,9 +180,10 @@ def _claimControlStream() -> Stream:
 def _initializeLogging() -> None:
 	"""Send this process's log output to standard error.
 
-	Configures the ``_art`` logger tree root, which every ART logger propagates to, so all of the host's records reach the handler.
-	The level is set as low as it goes so that the host captures everything for now;
-	NVDA drains the host's standard error into its own log.
+	Call once during startup. NVDA collects messages from the ``_art`` logger at ``DEBUG``
+	and above by draining the host's standard error.
+
+	:raises OSError: If standard error is unavailable and the null device cannot be opened.
 	"""
 	artLog = logging.getLogger("_art")
 	artLog.setLevel(logging.DEBUG)
@@ -189,13 +193,15 @@ def _initializeLogging() -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-	"""Entry point of the host process.
+	"""Set up and run a dedicated ART host process.
 
-	:param argv: Unused for now.
-		Accepted so that the build ID and the launch arguments that follow it have somewhere to go.
-	:returns: Process exit status.
-		0 on success;
-		1 if claiming the control stream fails, or if we get an unhandled exception from ``run``.
+	Core must supply the control pipes as standard input and output.
+	This permanently redirects both streams and selects host logging for the process.
+
+	:param argv: Command line arguments after the module name. Currently unused.
+	:returns: Exit status ``0`` if :func:`run` returns normally, or ``1`` if claiming the control
+		stream fails with an OS error or :func:`run` raises an exception.
+	:raises OSError: If setting the host marker or initialising logging fails.
 	"""
 	# Mark this process as the host before any shared module is imported,
 	# so shared code doesn't attempt to pull in core.
