@@ -23,6 +23,7 @@ from typing import (
 	Any,
 	TYPE_CHECKING,
 	cast,
+	ClassVar,
 )
 
 import audio
@@ -155,7 +156,7 @@ class SettingsDialog(
 		DESTROYED = 1
 
 	# holds instances of SettingsDialogs as keys, and state as the value
-	_instances = weakref.WeakKeyDictionary()
+	_instances: ClassVar = weakref.WeakKeyDictionary()
 	title = ""
 	helpId = "NVDASettings"
 	shouldSuspendConfigProfileTriggers = True

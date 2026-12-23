@@ -5,7 +5,7 @@
 
 from typing import cast  # noqa: I001
 from dataclasses import dataclass
-from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
+from comtypes import COMError
 from . import lowLevel
 from UIAHandler import UIA
 from . import builder

@@ -108,9 +108,8 @@ def _runSynthDriverHost():
 		import comtypes
 
 		comtypes.CoInitialize()
-		# Pyright wants this import to be relative
-		# But under py2exe at runtime it is not a package.
-		import synthDriverHost  # type: ignore[import]
+		# synthDriverHost is not a package under py2exe at runtime, so the import is absolute.
+		import synthDriverHost
 
 		synthDriverHost.main()
 	except Exception:

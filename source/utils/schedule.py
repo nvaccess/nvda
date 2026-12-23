@@ -88,7 +88,7 @@ class ScheduleThread(threading.Thread):
 			time.sleep(cls.SLEEP_INTERVAL_SECS)
 
 	def _calculateDailyTimeOffset(self) -> str:
-		startTime = datetime.fromtimestamp(NVDAState.getStartTime())  # noqa: DTZ006
+		startTime = datetime.fromtimestamp(NVDAState.getStartTime())
 		# Schedule jobs so that they occur offset by a regular period to avoid overlapping jobs.
 		# Start with a delay to give time for NVDA to start up.
 		startTimeMinuteOffset = (

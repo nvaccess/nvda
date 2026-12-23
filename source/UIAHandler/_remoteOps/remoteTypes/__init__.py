@@ -22,7 +22,7 @@ from ctypes import (
 from comtypes import (
 	GUID,
 	IUnknown,
-	COMError,  # pyright: ignore[reportPrivateImportUsage]
+	COMError,
 )
 import enum
 from UIAHandler import UIA
@@ -735,7 +735,7 @@ def getRemoteTypeForLocalType(LocalType: type[object]) -> type[RemoteBaseObject]
 
 
 # Import some more complex types after defining the base classes to avoid circular imports
-# flake8: noqa: F401
+# ruff: noqa: F401
 from .intEnum import RemoteIntEnum  # noqa: I001
 from .extensionTarget import RemoteExtensionTarget
 from .cacheRequest import RemoteCacheRequest

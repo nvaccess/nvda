@@ -32,7 +32,7 @@ from ctypes.wintypes import (
 	RECT,
 )
 from comtypes import (
-	HRESULT,  # pyright: ignore[reportPrivateImportUsage]
+	HRESULT,
 	BSTR,
 	IUnknown,
 	GUID,
