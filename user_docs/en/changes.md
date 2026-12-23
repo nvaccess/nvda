@@ -64,6 +64,7 @@ Previously, NVDA could stay silent and keep reporting the old window until focus
 #### Web browsers
 
 * In Chromium-based web browsers, opening the context menu from browse mode with the applications key or `shift+f10` no longer bounces focus back to browse mode. (#18670, @nibarAhmed)
+* In web browsers such as Google Chrome and Microsoft Edge, switching between ARIA tabs with arrow keys no longer causes the newly selected tab to be announced twice. (#21166, @daarshnicsanjeev)
 
 #### Applications
 
@@ -236,6 +237,7 @@ Overrides of these methods must call the superclass method or preserve its profi
 * `vision.providerBase.VisionEnhancementProviderSettings` no longer registers a `config.pre_configSave` callback.
 `vision.visionHandler.VisionHandler` saves settings for active providers only.
 Code editing inactive providers' settings must call `saveSettings()` explicitly. (#21162, @cary-rowen)
+* The `installer` and `gui.installerGui` modules have been removed without planned public replacement. (#20730)
 
 #### Deprecations
 
