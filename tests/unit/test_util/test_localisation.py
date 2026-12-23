@@ -5,12 +5,59 @@
 
 """Unit tests for the localisation submodule."""
 
-from datetime import timedelta  # noqa: I001
+from datetime import datetime, timedelta  # noqa: I001
+import locale
 import unittest
+from unittest.mock import patch
 
+import winKernel
 from utils.localisation import (
 	TimeOutputFormat,
+	formatDate,
 )
+
+
+class Test_formatDate(unittest.TestCase):
+	def test_usesWindowsUserShortDateFormat(self):
+		date = datetime(2026, 7, 21)
+		with patch(
+			"utils.localisation.winKernel.GetDateFormatEx", return_value="21/07/2026"
+		) as getDateFormat:
+			self.assertEqual(formatDate(date), "21/07/2026")
+		getDateFormat.assert_called_once_with(
+			winKernel.LOCALE_NAME_USER_DEFAULT,
+			winKernel.DateFormat.SHORTDATE,
+			date,
+			None,
+		)
+
+	def test_usesWindowsUserLongDateFormat(self):
+		date = datetime(2026, 7, 21)
+		with patch(
+			"utils.localisation.winKernel.GetDateFormatEx",
+			return_value="Tuesday, 21 July 2026",
+		) as getDateFormat:
+			self.assertEqual(formatDate(date, longFormat=True), "Tuesday, 21 July 2026")
+		getDateFormat.assert_called_once_with(
+			winKernel.LOCALE_NAME_USER_DEFAULT,
+			winKernel.DateFormat.LONGDATE,
+			date,
+			None,
+		)
+
+	def test_ignoresProcessLocale(self):
+		"""Changing the process locale to Arabic must not switch the calendar (#19681)."""
+		date = datetime(2026, 7, 21)
+		expected = formatDate(date)
+		originalLocale = locale.setlocale(locale.LC_ALL)
+		try:
+			try:
+				locale.setlocale(locale.LC_ALL, "Arabic_Saudi Arabia")
+			except locale.Error:
+				self.skipTest("Arabic locale is not available")
+			self.assertEqual(formatDate(date), expected)
+		finally:
+			locale.setlocale(locale.LC_ALL, originalLocale)
 
 
 class Test_TimeOutputFormat(unittest.TestCase):

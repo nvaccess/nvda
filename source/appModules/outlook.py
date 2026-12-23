@@ -12,6 +12,7 @@ import ctypes
 from scriptHandler import script
 import winBindings.kernel32
 import winKernel
+from utils.localisation import formatDate
 import comHelper
 import NVDAHelper
 import winUser
@@ -394,12 +395,7 @@ class CalendarView(IAccessible):
 			or startDate != CalendarView._lastStartDate
 			or endDate != startDate
 		):
-			startDateText = winKernel.GetDateFormatEx(
-				winKernel.LOCALE_NAME_USER_DEFAULT,
-				winKernel.DATE_LONGDATE,
-				startTime,
-				None,
-			)
+			startDateText = formatDate(startTime, longFormat=True)
 			startText = "%s %s" % (startDateText, startText)  # noqa: UP031
 		CalendarView._lastStartDate = startDate
 		if endDate != startDate:
@@ -409,12 +405,7 @@ class CalendarView(IAccessible):
 				# Translators: a message reporting the date of a all day Outlook calendar entry
 				return _("{date} (all day)").format(date=startDateText)
 			endText = "%s %s" % (  # noqa: UP031
-				winKernel.GetDateFormatEx(
-					winKernel.LOCALE_NAME_USER_DEFAULT,
-					winKernel.DATE_LONGDATE,
-					endTime,
-					None,
-				),
+				formatDate(endTime, longFormat=True),
 				endText,
 			)
 		# Translators: a message reporting the time range (i.e. start time to end time) of an Outlook calendar entry
@@ -485,24 +476,14 @@ class CalendarView(IAccessible):
 				except COMError:
 					return super().reportFocus()
 				timeSlotText = self._generateTimeRangeText(selectedStartTime, selectedEndTime)
-				startDate = winKernel.GetDateFormatEx(
-					winKernel.LOCALE_NAME_USER_DEFAULT,
-					winKernel.DATE_LONGDATE,
-					selectedStartTime,
-					None,
-				)
+				startDate = formatDate(selectedStartTime, longFormat=True)
 				startTime = winKernel.GetTimeFormatEx(
 					winKernel.LOCALE_NAME_USER_DEFAULT,
 					winKernel.TIME_NOSECONDS,
 					selectedStartTime,
 					None,
 				)
-				endDate = winKernel.GetDateFormatEx(
-					winKernel.LOCALE_NAME_USER_DEFAULT,
-					winKernel.DATE_LONGDATE,
-					selectedEndTime,
-					None,
-				)
+				endDate = formatDate(selectedEndTime, longFormat=True)
 				endTime = winKernel.GetTimeFormatEx(
 					winKernel.LOCALE_NAME_USER_DEFAULT,
 					winKernel.TIME_NOSECONDS,

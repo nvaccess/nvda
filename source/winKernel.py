@@ -15,6 +15,7 @@ import ctypes
 import ctypes.wintypes
 from ctypes import byref, sizeof, Structure, WinError
 from ctypes.wintypes import BOOL, DWORD, HANDLE, LARGE_INTEGER, LCID, LPVOID
+from enum import IntEnum
 from typing import (
 	TYPE_CHECKING,
 )
@@ -79,6 +80,7 @@ __getattr__ = _deprecate.handleDeprecations(
 		"PROCESS",
 		"QUERY_INFORMATION",
 	),
+	_deprecate.MovedSymbol("DATE_LONGDATE", "winKernel", "DateFormat", "LONGDATE"),
 )
 
 
@@ -98,8 +100,17 @@ STD_OUTPUT_HANDLE = -11
 STD_ERROR_HANDLE = -12
 LOCALE_USER_DEFAULT = 0x0400
 LOCALE_NAME_USER_DEFAULT = None
-DATE_SHORTDATE = 0x00000001
-DATE_LONGDATE = 0x00000002
+
+
+class DateFormat(IntEnum):
+	"""Flags for :func:`GetDateFormatEx` which choose the date format to use."""
+
+	SHORTDATE = 0x00000001
+	"""The short date format from the user's regional settings."""
+	LONGDATE = 0x00000002
+	"""The long date format from the user's regional settings."""
+
+
 TIME_NOSECONDS = 0x00000002
 # Create Mutex
 ERROR_ALREADY_EXISTS = 0xB7

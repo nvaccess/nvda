@@ -31,7 +31,7 @@ The dialog is still shown when using the Find dialog (`NVDA+control+f`). (#7422,
 ### Bug Fixes
 
 * In the Add-on Store, publication and install dates now use the date format and calendar set in Windows, instead of the default calendar of NVDA's interface language.
-For example, dates are no longer shown in the Hijri calendar when NVDA's language is Arabic. (#19681)
+For example, dates are no longer shown in the Hijri calendar when NVDA's language is Arabic. (#19681, @marioawney)
 * NVDA no longer announces "out of link" when navigating by line in some documents or edit fields, such as in Microsoft Word, Microsoft PowerPoint, and LibreOffice. (#21182, @daarshnicsanjeev)
 * NVDA and add-on windows now restore correctly after pressing `windows+d` followed by `alt+tab`. (#21230, @cary-rowen)
 * When upgrading NVDA, old library directories whose contents were locked are now also queued for deletion on reboot, keeping the `lib` folder clean after restart. (#19778, @kefaslungu)
@@ -94,11 +94,15 @@ Please refer to [the developer guide](https://download.nvaccess.org/documentatio
       Existing diagnostics are recorded in `ty-baseline.json`, so only new diagnostics fail the check.
   * uv to 0.13.15. (#21302)
 * pyright is no longer used for static type checking. (#19393, @LeonarddeR)
+* Added `utils.localisation.formatDate`, which formats a date with the short or long date format and calendar from the user's Windows regional settings. (#19681, @marioawney)
+* Added `winKernel.DateFormat`, an `IntEnum` of the date format flags for `winKernel.GetDateFormatEx`. (#19681, @marioawney)
 
 #### Deprecations
 
 * `audio.soundSplit.SoundSplitState` and `audio.soundSplit.VolumeTupleT` are deprecated.
   Use `audio.SoundSplitState` and `audio.soundSplitState.VolumeTupleT` instead. (#21035, @akash07k)
+* `winKernel.DATE_LONGDATE` is deprecated.
+  Use `winKernel.DateFormat.LONGDATE` instead. (#19681, @marioawney)
 
 <!-- Beyond this point, Markdown should not be automatically linted, as we don't modify old change log sections and lint rules may change over time. -->
 <!-- markdownlint-disable -->

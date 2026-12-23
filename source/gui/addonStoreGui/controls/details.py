@@ -10,12 +10,12 @@ import wx
 from addonStore.models.addon import (
 	_AddonStoreModel,
 	_AddonManifestModel,
-	formatDateForGUI,
 )
 from gui import guiHelper
 from gui.dpiScalingHelper import DpiScalingHelperMixinWithoutInit
 from logHandler import log
 from utils.debounce import debounceLimiter
+from utils.localisation import formatDate
 
 from ..viewModels.addonList import AddonDetailsVM, AddonListField
 
@@ -398,7 +398,7 @@ class AddonDetails(
 						self._appendDetailsLabelValue(
 							# Translators: Label for an extra detail field for the selected add-on in the add-on store dialog.
 							pgettext("addonStore", "Install date:"),
-							formatDateForGUI(details.installDate),
+							formatDate(details.installDate),
 						)
 
 				if isinstance(details, _AddonStoreModel):  # noqa: SIM102
