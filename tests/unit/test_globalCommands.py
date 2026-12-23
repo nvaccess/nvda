@@ -1,18 +1,21 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2023 NV Access Limited, Łukasz Golonka
+# Copyright (C) 2023-2026 NV Access Limited, Łukasz Golonka, Cyrille Bougot
 # This file may be used under the terms of the GNU General Public License, version 2 or later.
 # For more details see: https://www.gnu.org/licenses/gpl-2.0.html
 
 """Set of unit tests veryfying behavior of scripts defined in ``globalCommands``."""
 
 import unittest  # noqa: I001
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import config
 import globalCommands
 import inputCore
 import speech
+from characterProcessing import SymbolLevel
 from speech.commands import EndUtteranceCommand
+from speech.history import SpeechHistoryBuffer
+from speech.priorities import Spri
 import textInfos
 
 from .textProvider import BasicTextProvider
@@ -40,12 +43,25 @@ class _ReviewCopyTextProvider(BasicTextProvider):
 		return isinstance(other, _ReviewCopyTextProvider) and self._identity == other._identity
 
 
-class LastSpokenInformation(unittest.TestCase):
-	"""Tests commands which use the last spoken information."""
+class SpeechHistoryAndLastSpokenInformation(unittest.TestCase):
+	"""Tests commands which use speech history and the last spoken information."""
+
+	def setUp(self) -> None:
+		self.buffer = SpeechHistoryBuffer()
+		self.bufferPatcher = patch.object(
+			globalCommands.speech.history,
+			"speechHistoryBuffer",
+			self.buffer,
+		)
+		self.bufferPatcher.start()
+		config.conf["speechHistory"]["enabled"] = True
+
+	def tearDown(self) -> None:
+		self.bufferPatcher.stop()
+		config.conf.reset()
 
 	def test_copyLastSpokenInformation_withoutLastSpeech(self) -> None:
 		with (
-			patch.object(globalCommands.speech.speech, "_lastSpeech", None),
 			patch.object(globalCommands.ui, "message") as message,
 			patch.object(globalCommands.api, "copyToClip") as copyToClip,
 		):
@@ -55,14 +71,102 @@ class LastSpokenInformation(unittest.TestCase):
 		copyToClip.assert_not_called()
 
 	def test_copyLastSpokenInformation(self) -> None:
-		lastSpeech = (["first", EndUtteranceCommand(), "second"], None)
-		with (
-			patch.object(globalCommands.speech.speech, "_lastSpeech", lastSpeech),
-			patch.object(globalCommands.api, "copyToClip") as copyToClip,
-		):
+		self.buffer.addSequence(["first", EndUtteranceCommand(), "second"], None, Spri.NORMAL)
+		with patch.object(globalCommands.api, "copyToClip") as copyToClip:
 			globalCommands.commands.script_copyLastSpokenInformation(_FakeInputGesture())
 
 		copyToClip.assert_called_once_with("first  second", notify=True)
+
+	def test_repeatLastSpokenInformation_withoutLastSpeech(self) -> None:
+		with (
+			patch.object(globalCommands.ui, "message") as message,
+			patch.object(globalCommands.speech, "speak") as speak,
+		):
+			globalCommands.commands.script_repeatLastSpokenInformation(_FakeInputGesture())
+
+		message.assert_called_once_with("Nothing to repeat")
+		speak.assert_not_called()
+
+	def test_repeatLastSpokenInformation_singlePress(self) -> None:
+		self.buffer.addSequence(["Hello", "world"], SymbolLevel.SOME, Spri.NORMAL)
+		with (
+			patch.object(globalCommands, "getLastScriptRepeatCount", return_value=0),
+			patch.object(globalCommands.speech, "speak") as speak,
+			patch.object(globalCommands.braille.handler, "message") as brailleMessage,
+		):
+			globalCommands.commands.script_repeatLastSpokenInformation(_FakeInputGesture())
+
+		speak.assert_called_once_with(["Hello", "world"], symbolLevel=SymbolLevel.SOME)
+		brailleMessage.assert_called_once_with("Hello  world")
+
+	def test_repeatLastSpokenInformation_doublePress_historyEnabled(self) -> None:
+		self.buffer.addSequence(["First <tag>"], None, Spri.NORMAL)
+		self.buffer.addSequence(["Second"], None, Spri.NORMAL)
+		with (
+			patch.object(globalCommands, "getLastScriptRepeatCount", return_value=1),
+			patch.object(globalCommands.ui, "browseableMessage") as browseableMessage,
+		):
+			globalCommands.commands.script_repeatLastSpokenInformation(_FakeInputGesture())
+
+		browseableMessage.assert_called_once_with(
+			"Second",
+			"Currently reviewed item",
+			copyButton=True,
+			closeButton=True,
+		)
+
+	def test_repeatLastSpokenInformation_doublePress_historyDisabled(self) -> None:
+		config.conf["speechHistory"]["enabled"] = False
+		self.buffer.addSequence(["First"], None, Spri.NORMAL)
+		self.buffer.addSequence(["Second"], None, Spri.NORMAL)
+		with (
+			patch.object(globalCommands, "getLastScriptRepeatCount", return_value=1),
+			patch.object(globalCommands.ui, "browseableMessage") as browseableMessage,
+		):
+			globalCommands.commands.script_repeatLastSpokenInformation(_FakeInputGesture())
+
+		browseableMessage.assert_called_once_with(
+			"Second",
+			"Last spoken information",
+			copyButton=True,
+			closeButton=True,
+		)
+
+	def test_reviewNavigation_historyDisabled(self) -> None:
+		config.conf["speechHistory"]["enabled"] = False
+		with patch.object(globalCommands.ui, "message") as message:
+			globalCommands.commands.script_reviewPreviousItemInSpeechHistory(_FakeInputGesture())
+			globalCommands.commands.script_reviewNextItemInSpeechHistory(_FakeInputGesture())
+
+		expectedMsg = "Speech history is disabled. To use it, enable it in the Privacy and Security category of NVDA Settings."
+		message.assert_has_calls([call(expectedMsg), call(expectedMsg)])
+		self.assertEqual(message.call_count, 2)
+
+	def test_reviewNavigation_previousAndNext(self) -> None:
+		self.buffer.addSequence(["First"], None, Spri.NORMAL)
+		self.buffer.addSequence(["Second"], None, Spri.NORMAL)
+		with (
+			patch.object(globalCommands.ui, "message") as message,
+			patch.object(globalCommands.speech, "speak") as speak,
+			patch.object(globalCommands.braille.handler, "message") as brailleMessage,
+		):
+			# Move to previous ("First")
+			globalCommands.commands.script_reviewPreviousItemInSpeechHistory(_FakeInputGesture())
+			speak.assert_called_with(["First"], symbolLevel=None)
+			brailleMessage.assert_called_with("First")
+
+			# At start of history -> error message
+			globalCommands.commands.script_reviewPreviousItemInSpeechHistory(_FakeInputGesture())
+			message.assert_called_with("No previous item")
+
+			# Move to next ("Second")
+			globalCommands.commands.script_reviewNextItemInSpeechHistory(_FakeInputGesture())
+			speak.assert_called_with(["Second"], symbolLevel=None)
+			brailleMessage.assert_called_with("Second")
+
+			# At end of history -> error message
+			globalCommands.commands.script_reviewNextItemInSpeechHistory(_FakeInputGesture())
+			message.assert_called_with("No next item")
 
 
 class ReviewCopyMarker(unittest.TestCase):

@@ -737,6 +737,34 @@ A gesture allows cycling through the various speech modes:
 
 If you only need to switch between a limited subset of speech modes, see [Modes available in the Cycle speech mode command](#SpeechModesDisabling) for a way to disable unwanted modes.
 
+### Speech history {#SpeechHistory}
+
+Speech history lets you review, repeat, or copy text that NVDA has recently spoken.
+This is useful if you missed or misheard a spoken message, or if you want to refer back to previous speech output without repeating the original action.
+It can also serve as an alternative to using the review cursor when you want to copy text where the caret cannot be moved.
+
+Review commands allow you to step through individual items without opening a dialog, so the system caret and review cursor do not move.
+
+The following commands are available when speech history is enabled:
+
+<!-- KC:beginInclude -->
+
+| Name | Key | Description |
+|---|---|---|
+| Repeat last spoken information | `NVDA+x` | Repeats the currently reviewed item in speech history. Pressing twice displays it in a browseable window |
+| Copy last spoken information | `NVDA+control+x` | Copies the currently reviewed item in speech history to the clipboard |
+| Review the previous item in speech history | None | Moves to the previous item in speech history and reports it |
+| Review the next item in speech history | None | Moves to the next item in speech history and reports it |
+
+<!-- KC:endInclude -->
+
+By default, speech history is configured to keep only the last spoken information in memory for privacy reasons.
+It may be configured to be completely disabled, i.e. no past spoken information kept in memory, or to keep more spoken items in memory.
+To configure it, go to the Speech history section in [Privacy and Security settings](#PrivacyAndSecuritySettings).
+To be able to step through speech history items without opening a browseable window, you also need to assign gestures to the review commands in the [Input Gestures dialog](#InputGestures).
+
+At any time, you can [clear the speech history](#SpeechHistoryClear) in [Privacy and Security settings](#PrivacyAndSecuritySettings).
+
 ## Navigating with NVDA {#NavigatingWithNVDA}
 
 NVDA allows you to explore and navigate the system in several ways, including both normal interaction and review.
@@ -2998,6 +3026,19 @@ Apart from the [mandatory information required to check for updates](#GeneralSet
 * The current output Braille table (if Braille is in use)
 
 This information greatly aids NV Access to prioritize future development of NVDA.
+
+##### Enable speech history {#SpeechHistoryEnable}
+
+This checkbox controls whether NVDA records spoken output in speech history.
+If disabled, only the last spoken information can be repeated or copied.
+
+##### Maximum number of items to keep {#SpeechHistoryMaxSize}
+
+This option sets the maximum number of spoken items retained in speech history when the feature is enabled.
+
+##### Clear speech history {#SpeechHistoryClear}
+
+Pressing this button immediately clears all items currently stored in speech history.
 
 #### Vision {#VisionSettings}
 

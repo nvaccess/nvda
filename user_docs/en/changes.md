@@ -17,6 +17,11 @@ Currently this setting is only supported in Microsoft Word. (#20922, @burrm)
   * Read from the caret to the end of the line
   * Read from the beginning of the line up to the review cursor
   * Read from the review cursor to the end of the line
+* Added a speech history feature, which can be configured in the Privacy and Security category of NVDA's settings. (#18400, @CyrilleB79)
+  * By default, only the last spoken item is kept in memory, as in previous NVDA versions.
+  * New unassigned commands allow reviewing the previous and next spoken items in the history without moving the focus.
+  * Pressing `NVDA+x` repeats the currently reviewed item, and pressing it twice displays it in a browseable window.
+  * Pressing `NVDA+control+x` copies the currently reviewed item to the clipboard.
 
 ### Changes
 
