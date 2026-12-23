@@ -218,6 +218,7 @@ The NVDA modifier key can also be set to the `capsLock` key.
 
 To learn and practice the location of keys, press `NVDA+1` to turn Input help on.
 While in input help mode, performing any input gesture (such as pressing a key or performing a touch gesture) will report the action and describe what it does (if anything).
+For commands provided by an add-on, NVDA also reports the add-on's name after the description, in speech and braille.
 The actual commands will not execute while in input help mode.
 
 #### Starting and stopping NVDA {#StartingAndStoppingNVDA}
@@ -660,6 +661,7 @@ Many NVDA commands are mentioned throughout the rest of this user guide, but an 
 To turn on input help, press NVDA+1.
 To turn it off, press NVDA+1 again.
 While in input help, performing any input gesture (such as pressing a key or performing a touch gesture) will report the action and describe what it does (if anything).
+For commands provided by an add-on, NVDA also reports the add-on's name after the description, in speech and braille.
 The actual commands will not execute while in input help mode.
 
 ### The NVDA menu {#TheNVDAMenu}

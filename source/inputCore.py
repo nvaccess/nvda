@@ -1,6 +1,6 @@
 # A part of NonVisual Desktop Access (NVDA)
 # Copyright (C) 2010-2026 NV Access Limited, Babbage B.V., Mozilla Corporation, Cyrille Bougot,
-# Leonard de Ruijter
+# Leonard de Ruijter, Cary-rowen
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
@@ -10,35 +10,37 @@ The singleton L{InputManager} (L{manager}) manages functionality related to inpu
 For example, it is used to execute gestures and handle input help.
 """
 
-import sys  # noqa: I001
+import inspect
 import os
-import weakref
+import sys
 import time
+import weakref
+from collections.abc import Callable, Generator
 from typing import (
 	Any,
 	TypeVar,
 )
-from collections.abc import Callable, Generator
-from gui import blockAction
-import configobj
-from speech import sayAll
-import baseObject
-import scriptHandler
-import queueHandler
+
+import addonHandler
 import api
-import speech
+import baseObject
 import characterProcessing
 import config
-from fileUtils import FaultTolerantFile
-import systemUtils
-import watchdog
-from logHandler import log
-import globalVars
-import languageHandler
+import configobj
 import controlTypes
 import extensionPoints
+import globalVars
+import languageHandler
+import queueHandler
+import scriptHandler
+import speech
+import systemUtils
+import watchdog
+from fileUtils import FaultTolerantFile
+from gui import blockAction
+from logHandler import log
 from NVDAState import WritePaths, shouldWriteToDisk
-
+from speech import sayAll
 
 InputGestureBindingClassT = TypeVar("InputGestureBindingClassT")
 ScriptNameT = str
@@ -703,6 +705,16 @@ class InputManager(baseObject.AutoPropertyObject):
 		if onlyLog:
 			return
 
+		addonMessage: str | None = None
+		if script and not runScript:
+			try:
+				addon = addonHandler.getCodeAddon(inspect.unwrap(script))
+			except addonHandler.AddonError:
+				pass
+			else:
+				# Translators: In input help, identifies the add-on providing the command, after its description.
+				addonMessage = _("From {addon}").format(addon=addon.manifest["summary"])
+
 		locale = speech.getCurrentLanguage()
 		if inputHelpCharacter is not None:
 			spellInputHelpCharacter = _shouldSpellInputHelpCharacter(inputHelpCharacter)
@@ -719,6 +731,8 @@ class InputManager(baseObject.AutoPropertyObject):
 			brailleItems.append(inputHelpCharacter)
 		if scriptDescription:
 			brailleItems.append(scriptDescription)
+		if addonMessage:
+			brailleItems.append(addonMessage)
 
 		import braille
 
@@ -740,6 +754,8 @@ class InputManager(baseObject.AutoPropertyObject):
 				)
 		if scriptDescription:
 			speech.speakMessage(scriptDescription)
+		if addonMessage:
+			speech.speakMessage(addonMessage)
 
 		if runScript:
 			script(gesture)
