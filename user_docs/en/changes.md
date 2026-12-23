@@ -129,6 +129,7 @@ Overrides of these methods must call the superclass method or preserve its profi
 * `vision.providerBase.VisionEnhancementProviderSettings` no longer registers a `config.pre_configSave` callback.
 `vision.visionHandler.VisionHandler` saves settings for active providers only.
 Code editing inactive providers' settings must call `saveSettings()` explicitly. (#21162, @cary-rowen)
+* The `installer` and `gui.installerGui` modules have been removed without planned public replacement. (#20730)
 
 #### Deprecations
 

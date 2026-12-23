@@ -308,7 +308,7 @@ def setSystemConfigToCurrentConfig(*, addonsToCopy: Collection[str] = ()):
 			Only enabled add-ons should be copied.
 			Providing IDs of add-ons that are disabled may cause unexpected results,
 			especially for add-ons that are not compatible with the current API version.
-	:raises installer.RetriableFailure: If copying the user to the system config fails.
+	:raises _installer.RetriableFailure: If copying the user to the system config fails.
 	:raises RuntimeError: If calling ``nvda_slave`` fails for some other reason.
 	"""
 	fromPath = WritePaths.configDir
@@ -323,7 +323,7 @@ def setSystemConfigToCurrentConfig(*, addonsToCopy: Collection[str] = ()):
 			wait=True,
 		)
 		if res == 2:
-			import installer
+			import _installer as installer
 
 			raise installer.RetriableFailure
 		elif res != 0:
@@ -347,7 +347,7 @@ def _setSystemConfig(
 	:param isMigration: Whether this is a migration from one system config location to another, defaults to ``False``.
 		When this is ``True``, the ``addons/`` directory and ``addonsState.json`` in ``fromPath`` will be copied as-is, if they exist.
 	"""
-	import installer  # noqa: I001
+	import _installer as installer
 	import addonHandler
 
 	toPath = os.path.join(prefix, "systemConfig")
