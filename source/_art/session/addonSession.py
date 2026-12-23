@@ -535,9 +535,10 @@ class AddonSession[HostPipeEnd]:
 			raise ValueError("startTimeout must be finite and positive")
 		if not 0 < stopTimeout < float("inf"):
 			raise ValueError("stopTimeout must be finite and positive")
+
 		self._controller = controller
 		self._log = getLogger(controller.name)
-		self._exitConfirmGrace = exitConfirmGrace
+		self._exitConfirmGrace: Final[float] = exitConfirmGrace
 		self._heartbeatInterval: Final[float] = heartbeatInterval
 		self._consecutiveHeartbeatMissLimit: Final[int] = consecutiveHeartbeatMissLimit
 		# Both conditions protect the session state. Separate waiters so each heartbeat reply
@@ -936,8 +937,9 @@ class AddonSession[HostPipeEnd]:
 			if shouldIgnore():
 				return
 		# Shutdown or another failure can take over while we wait. Recheck before reporting either outcome.
+		grace = self._exitConfirmGrace
 		try:
-			exitStatus = self._controller.wait(self._exitConfirmGrace)
+			exitStatus = self._controller.wait(grace)
 		except Exception as e:  # noqa: BLE001
 			with self._stateChanged:
 				if not shouldIgnore():
@@ -947,7 +949,7 @@ class AddonSession[HostPipeEnd]:
 			if shouldIgnore():
 				return
 			if exitStatus is None:
-				self._fail(ControlConnectionLostFailure(self._exitConfirmGrace))
+				self._fail(ControlConnectionLostFailure(grace))
 			else:
 				self._fail(UnexpectedHostExitFailure(exitStatus))
 
