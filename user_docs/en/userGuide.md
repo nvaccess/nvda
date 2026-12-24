@@ -3258,6 +3258,17 @@ For the example command, a too short timeout will cause two presses to report th
 The default timeout is 500 ms, i.e. half a second.
 Increasing this timeout may be especially useful for people using sticky keys, or who have a physical disability.
 
+##### Pass the NVDA key to the system when pressed twice {#PassNVDAModifierThrough}
+
+When this option is on, pressing an NVDA key twice quickly sends the key to Windows and applications instead of NVDA using it.
+For example, pressing caps lock twice toggles caps lock, and pressing insert twice toggles the insert/overtype mode of the focused application.
+In overtype mode, typed text replaces the existing text instead of being inserted.
+NVDA announces a change to overtype mode when you press insert in an application that reports this state, such as Microsoft Word or a Scintilla-based editor like Notepad++.
+If you often turn on overtype mode or caps lock by accident, you can turn this option off.
+When this option is off, a double press is not passed through.
+You can still use NVDA's pass next key through command to send the key to the application.
+This option is on by default.
+
 #### Mouse {#MouseSettings}
 
 <!-- KC:setting -->
