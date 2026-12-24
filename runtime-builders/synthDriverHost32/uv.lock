@@ -1,5 +1,5 @@
 version = 1
-revision = 6
+revision = 5
 requires-python = "==3.15.*"
 resolution-markers = [
     "sys_platform == 'win32'",
@@ -19,11 +19,11 @@ wheels = [
 
 [[package]]
 name = "comtypes"
-version = "1.4.11"
+version = "1.5.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/3c/b9/4431119a640f568190499fd76fac4b4ccb5695659c4b3aac570329c150ea/comtypes-1.4.11.zip", hash = "sha256:0a4259370ec48b685fe4483b0944ba1df0aa45163922073fe9b7df1d187db09e", size = 272448, upload-time = "2025-05-14T23:32:11.608Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f4/22/9513b041bbac70e0690a64dbb498996c7be746adf5ed9c3fb688ed45d96c/comtypes-1.5.1.tar.gz", hash = "sha256:b0dad7f2e0d3112d0d0482b36070a994ecf78888f1aa57766cadad7cd90fb2c0", size = 324266, upload-time = "2026-12-23T13:45:37.041Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f1/f4/7b7fdbb613992013c4518a0bf8fee2915f79ec07bcfa6180569bca7fa8ef/comtypes-1.4.11-py3-none-any.whl", hash = "sha256:1760d5059ca7ca1d61b574c998378d879c271a86c41f88926619ea97497592bb", size = 246365, upload-time = "2025-05-14T23:32:10.427Z" },
+    { url = "https://files.pythonhosted.org/packages/2b/ea/5f07655b0001329174cb335eb57b6dc6b408c4a82c394f41539bdb618bb6/comtypes-1.5.1-py3-none-any.whl", hash = "sha256:364728c248bab2e5306739b008cebd203fc4d8293c5e3fc70d418e72a6c51be7", size = 364178, upload-time = "2026-12-23T13:45:36.13Z" },
 ]
 
 [[package]]
@@ -136,7 +136,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "comtypes", specifier = "==1.4.11" },
+    { name = "comtypes", specifier = "==1.5.1" },
     { name = "configobj" },
     { name = "pyserial", specifier = "==3.5" },
     { name = "pywin32", specifier = "==312" },

@@ -82,7 +82,7 @@ Please refer to [the developer guide](https://download.nvaccess.org/documentatio
 Add-ons will need to be re-tested and have their manifest updated.
 * Updated components:
   * wxPython to 4.3.2, which is based on wxWidgets 3.3.4. (#20882, #20983, @LeonarddeR, @cary-rowen)
-  * comtypes to 1.5.0. (#21239)
+  * comtypes to 1.5.1. (#20788, #21239, @LeonarddeR)
   * py2exe to 0.14.3.0. (#21239)
 * The `appx` SCons build alias and packaging targets have been removed. (#18799, #20681, @makhlwf)
 * Overlapped writes in `hwIo.base.IoBase` now wait for completion on a dedicated event rather than on the device handle.
