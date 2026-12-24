@@ -3,13 +3,34 @@
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from enum import (
 	auto,
 	unique,
 )
 
+import winKernel
+
 from utils.displayString import DisplayStringEnum
+
+
+def formatDate(date: datetime | None = None, longFormat: bool = False) -> str:
+	"""Format a date using the date format and calendar from the user's Windows regional settings.
+
+	Python's ``strftime`` follows the process locale, which NVDA sets from its interface language.
+	For some languages, such as Arabic, the default calendar of that locale is not Gregorian,
+	so ``strftime`` can show dates in a different calendar from the one the user chose in Windows.
+
+	:param date: The date to format, or ``None`` for the current date.
+	:param longFormat: ``True`` to use the long date format, ``False`` to use the short date format.
+	:return: The formatted date.
+	"""
+	return winKernel.GetDateFormatEx(
+		winKernel.LOCALE_NAME_USER_DEFAULT,
+		winKernel.DateFormat.LONGDATE if longFormat else winKernel.DateFormat.SHORTDATE,
+		date,
+		None,
+	)
 
 
 @unique

@@ -3,42 +3,40 @@
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
 
-from abc import abstractmethod  # noqa: I001
+from abc import abstractmethod
 from dataclasses import dataclass
+from datetime import datetime
+from difflib import SequenceMatcher
 from enum import Enum
-
 from functools import lru_cache
 from locale import strxfrm
-from datetime import datetime
 from typing import (
+	TYPE_CHECKING,
 	Any,
 	Generic,
-	TYPE_CHECKING,
 	Protocol,
 	TypeVar,
 	cast,
 )
 
-from difflib import SequenceMatcher
-from fuzzysearch import find_near_matches
-from requests.structures import CaseInsensitiveDict
-
-from addonStore.models.addon import (
-	_AddonGUIModel,
-	_AddonStoreModel,
-	_AddonManifestModel,
-)
-from addonStore.models.status import (
-	_installedAddonStatuses,
-	_updatableStatuses,
-	_StatusFilterKey,
-	AvailableAddonStatus,
-)
 import core
 import extensionPoints
+from addonStore.models.addon import (
+	_AddonGUIModel,
+	_AddonManifestModel,
+	_AddonStoreModel,
+)
+from addonStore.models.status import (
+	AvailableAddonStatus,
+	_installedAddonStatuses,
+	_StatusFilterKey,
+	_updatableStatuses,
+)
 from buildVersion import formatVersionForGUI
+from fuzzysearch import find_near_matches
 from logHandler import log
-
+from requests.structures import CaseInsensitiveDict
+from utils.localisation import formatDate
 
 if TYPE_CHECKING:
 	from .store import AddonStoreVM
@@ -383,7 +381,7 @@ class AddonListVM:
 			if listItemVM.model.installDate is None:
 				return ""
 			else:
-				return listItemVM.model.installDate.strftime("%x")
+				return formatDate(listItemVM.model.installDate)
 		if field is AddonListField.minimumNVDAVersion:
 			return formatVersionForGUI(*listItemVM.model.minimumNVDAVersion)
 		if field is AddonListField.lastTestedVersion:

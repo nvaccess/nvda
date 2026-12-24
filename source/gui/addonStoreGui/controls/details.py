@@ -3,24 +3,23 @@
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
 
-from typing import TYPE_CHECKING  # noqa: I001
+from typing import TYPE_CHECKING
 
 import wx
-
 from addonStore.models.addon import (
-	_AddonStoreModel,
 	_AddonManifestModel,
+	_AddonStoreModel,
 )
-from gui import guiHelper
-from gui.dpiScalingHelper import DpiScalingHelperMixinWithoutInit
+from buildVersion import formatVersionForGUI
 from logHandler import log
 from utils.debounce import debounceLimiter
+from utils.localisation import formatDate
+
+from gui import guiHelper
+from gui.dpiScalingHelper import DpiScalingHelperMixinWithoutInit
 
 from ..viewModels.addonList import AddonDetailsVM, AddonListField
-
 from .actions import _MonoActionsContextMenu
-
-from buildVersion import formatVersionForGUI
 
 _fontFaceName = "Segoe UI"
 _fontFaceName_semiBold = "Segoe UI Semibold"
@@ -397,7 +396,7 @@ class AddonDetails(
 						self._appendDetailsLabelValue(
 							# Translators: Label for an extra detail field for the selected add-on in the add-on store dialog.
 							pgettext("addonStore", "Install date:"),
-							details.installDate.strftime("%x"),
+							formatDate(details.installDate),
 						)
 
 				if isinstance(details, _AddonStoreModel):  # noqa: SIM102

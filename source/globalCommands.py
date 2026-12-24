@@ -76,6 +76,7 @@ from utils.security import objectBelowLockScreenAndWindowsIsLocked
 import audio
 import synthDriverHandler
 from utils.displayString import DisplayStringEnum
+from utils.localisation import formatDate
 import _remoteClient
 
 if TYPE_CHECKING:
@@ -536,12 +537,7 @@ class GlobalCommands(ScriptableObject):
 					None,
 				)
 		else:
-			text = winKernel.GetDateFormatEx(
-				winKernel.LOCALE_NAME_USER_DEFAULT,
-				winKernel.DATE_LONGDATE,
-				None,
-				None,
-			)
+			text = formatDate(longFormat=True)
 		ui.message(text)
 
 	@script(
