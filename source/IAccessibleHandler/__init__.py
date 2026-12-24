@@ -1,7 +1,7 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2006-2025 NV Access Limited, Łukasz Golonka, Leonard de Ruijter
-# This file is covered by the GNU General Public License.
-# See the file COPYING for more details.
+# Copyright (C) 2006-2026 NV Access Limited, Łukasz Golonka, Leonard de Ruijter
+# This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
+# For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 import typing  # noqa: I001
 
@@ -23,18 +23,13 @@ from typing import (  # noqa: UP035
 import weakref
 from ctypes import (
 	wintypes,
-	byref,
-	c_void_p,
 	c_char,
 	c_int,
 	cast,
 	POINTER,
-	create_unicode_buffer,
 )
-from ctypes.wintypes import HANDLE
 from comtypes import IUnknown, IServiceProvider, COMError  # pyright: ignore[reportPrivateImportUsage]
 import comtypes.client
-import winBindings.kernel32
 import winBindings.ole32
 import oleacc
 import JABHandler
@@ -1301,23 +1296,3 @@ def splitIA2Attribs(
 		# Add this key/value pair to the dict.
 		attribsDict[key] = tmp
 	return attribsDict
-
-
-def isMarshalledIAccessible(IAccessibleObject):
-	"""Looks at the location of the first function in the IAccessible object's vtable (IUnknown::AddRef) to
-	see if it was implemented in oleacc.dll (its local) or ole32.dll (its marshalled).
-	"""
-	if not isinstance(IAccessibleObject, IA.IAccessible):
-		raise TypeError("object should be of type IAccessible, not %s" % IAccessibleObject)  # noqa: UP031
-	buf = create_unicode_buffer(1024)
-	addr = (
-		POINTER(c_void_p)
-		.from_address(
-			super(comtypes._compointer_base, IAccessibleObject).value,
-		)
-		.contents.value
-	)
-	handle = HANDLE()
-	winBindings.kernel32.GetModuleHandleEx(6, addr, byref(handle))
-	winBindings.kernel32.GetModuleFileName(handle, buf, 1024)
-	return not buf.value.lower().endswith("oleacc.dll")
