@@ -130,6 +130,7 @@ Overrides of these methods must call the superclass method or preserve its profi
 `vision.visionHandler.VisionHandler` saves settings for active providers only.
 Code editing inactive providers' settings must call `saveSettings()` explicitly. (#21162, @cary-rowen)
 * The `installer` and `gui.installerGui` modules have been removed without planned public replacement. (#20730)
+* `IAccessibleHandler.isMarshalledIAccessible` has been removed with no replacement. (#20788, @LeonarddeR)
 
 #### Deprecations
 
