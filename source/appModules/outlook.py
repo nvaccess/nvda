@@ -4,50 +4,52 @@
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
 
-from comtypes import COMError
-from comtypes.hresult import S_OK
-import comtypes.client
-import comtypes.automation
 import ctypes
-from scriptHandler import script
+from collections.abc import Generator
+
+import api
+import appModuleHandler
+import braille
+import browseMode
+import comHelper
+import comtypes.automation
+import comtypes.client
+import config
+import controlTypes
+import documentBase
+import eventHandler
+import languageHandler
+import speech
+import textInfos
+import ui
+import UIAHandler
+import vision
 import winBindings.kernel32
 import winKernel
-from utils.localisation import formatDate
-import comHelper
-import NVDAHelper
 import winUser
-from logHandler import log
-import textInfos
-import braille
-import appModuleHandler
-import eventHandler
-import UIAHandler
-from UIAHandler.utils import createUIAMultiPropertyCondition
-import api
-import controlTypes
-import config
+from comtypes import COMError
+from comtypes.hresult import S_OK
 from config.configFlags import ReportTableHeaders
-import speech
-import ui
+from logHandler import log
+from NVDAObjects import NVDAObject
+from NVDAObjects.behaviors import Dialog, RowWithFakeNavigation
 from NVDAObjects.IAccessible import IAccessible
-from NVDAObjects.window import Window
-from NVDAObjects.window.winword import (
-	WordDocument as BaseWordDocument,
-	WordDocumentTreeInterceptor,
-	BrowseModeWordDocumentTextInfo,
-	WordDocumentTextInfo,
-)
-from NVDAObjects.IAccessible.winword import WordDocument
 from NVDAObjects.IAccessible.MSHTML import MSHTML
-from NVDAObjects.behaviors import RowWithFakeNavigation, Dialog
+from NVDAObjects.IAccessible.winword import WordDocument
 from NVDAObjects.UIA import UIA
 from NVDAObjects.UIA.wordDocument import WordDocument as UIAWordDocument
-from NVDAObjects import NVDAObject
-import languageHandler
-from collections.abc import Generator
-import documentBase
-import browseMode
-import vision
+from NVDAObjects.window import Window
+from NVDAObjects.window.winword import (
+	BrowseModeWordDocumentTextInfo,
+	WordDocumentTextInfo,
+	WordDocumentTreeInterceptor,
+)
+from NVDAObjects.window.winword import WordDocument as BaseWordDocument
+from scriptHandler import script
+from UIAHandler.utils import createUIAMultiPropertyCondition
+from utils.localisation import formatDate
+
+import NVDAHelper
 
 PR_LAST_VERB_EXECUTED = 0x10810003
 VERB_REPLYTOSENDER = 102

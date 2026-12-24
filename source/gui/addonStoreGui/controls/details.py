@@ -6,22 +6,20 @@
 from typing import TYPE_CHECKING
 
 import wx
-
 from addonStore.models.addon import (
-	_AddonStoreModel,
 	_AddonManifestModel,
+	_AddonStoreModel,
 )
-from gui import guiHelper
-from gui.dpiScalingHelper import DpiScalingHelperMixinWithoutInit
+from buildVersion import formatVersionForGUI
 from logHandler import log
 from utils.debounce import debounceLimiter
 from utils.localisation import formatDate
 
+from gui import guiHelper
+from gui.dpiScalingHelper import DpiScalingHelperMixinWithoutInit
+
 from ..viewModels.addonList import AddonDetailsVM, AddonListField
-
 from .actions import _MonoActionsContextMenu
-
-from buildVersion import formatVersionForGUI
 
 _fontFaceName = "Segoe UI"
 _fontFaceName_semiBold = "Segoe UI Semibold"

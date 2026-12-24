@@ -13,7 +13,7 @@ When working on this file, consider moving to winAPI.
 import contextlib
 import ctypes
 import ctypes.wintypes
-from ctypes import byref, sizeof, Structure, WinError
+from ctypes import Structure, WinError, byref, sizeof
 from ctypes.wintypes import BOOL, DWORD, HANDLE, LARGE_INTEGER, LCID, LPVOID
 from enum import IntEnum
 from typing import (

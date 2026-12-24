@@ -3,10 +3,10 @@
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
-from collections.abc import Generator
 import dataclasses
 import json
 import os
+from collections.abc import Generator
 from datetime import datetime
 from typing import (
 	TYPE_CHECKING,
@@ -14,10 +14,9 @@ from typing import (
 	Protocol,
 )
 
-from requests.structures import CaseInsensitiveDict
-
 import addonAPIVersion
 from NVDAState import WritePaths
+from requests.structures import CaseInsensitiveDict
 from utils.localisation import formatDate
 
 from .channel import Channel

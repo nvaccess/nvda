@@ -5,9 +5,9 @@
 
 """Unit tests for the localisation submodule."""
 
-from datetime import datetime, timedelta
 import locale
 import unittest
+from datetime import datetime, timedelta
 from unittest.mock import patch
 
 import winKernel
@@ -21,7 +21,8 @@ class Test_formatDate(unittest.TestCase):
 	def test_usesWindowsUserShortDateFormat(self):
 		date = datetime(2026, 7, 21)
 		with patch(
-			"utils.localisation.winKernel.GetDateFormatEx", return_value="21/07/2026"
+			"utils.localisation.winKernel.GetDateFormatEx",
+			return_value="21/07/2026",
 		) as getDateFormat:
 			self.assertEqual(formatDate(date), "21/07/2026")
 		getDateFormat.assert_called_once_with(
