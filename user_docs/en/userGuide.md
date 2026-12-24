@@ -2981,8 +2981,11 @@ The available logging levels are:
 If you are concerned about privacy, do not set the logging level to this option.
 * Debug: In addition to info, warning, and input/output messages, additional debug messages will be logged.
 Just like input/output, if you are concerned about privacy, you should not set the logging level to this option.
-* Debug (unredacted): In addition to debug logging, NVDA will not redact secrets such as passwords and API keys from logs.
+* Debug (unredacted): In addition to debug logging, NVDA will not try to redact secrets such as passwords and API keys from logs.
 Only enable this temporarily when important debugging information is being redacted.
+
+At other logging levels, redaction of secrets is done on a best effort basis and may miss some of them.
+Check your log for private information before sharing it.
 
 ##### Allow NV Access to gather NVDA usage statistics {#GeneralSettingsGatherUsageStats}
 
