@@ -1262,6 +1262,70 @@ class TestAddonSessionLaunch(unittest.TestCase):
 			mockDoCooperativeShutdown.assert_called_once()
 		self.assertTrue(waitForState(session, SessionState.STOPPED))
 
+	def disconnectBetweenHostFailureReportAndDetection(self, stopWhileStarting: bool) -> None:
+		FAILURE_REASON = "Something went wrong"
+		session = self.makeSession(
+			ThreadHostController(
+				"Name",
+				run=makeHostRun(lambda conn: entrypoint._signalReadiness(conn, FAILURE_REASON), serve=False),
+			),
+		)
+		releaseWait = threading.Event()
+		self.addCleanup(releaseWait.set)
+		releaseStop = threading.Event()
+		self.addCleanup(releaseStop.set)
+		stopExceptions: list[HostShutdownError] = []
+		realServe = session._serveControlConnection
+		realWaitForReady = session._waitForReady
+		realConnectionLost = session._onControlConnectionLost
+
+		def serve() -> None:
+			releaseStop.set()
+			self.assertTrue(waitForState(session, SessionState.STOPPING))
+			realServe()
+
+		def waitForReady(deadline: float) -> None:
+			self.assertTrue(releaseWait.wait(_TIMEOUT))
+			realWaitForReady(deadline)
+
+		def connectionLost() -> None:
+			realConnectionLost()
+			releaseWait.set()
+
+		def stop() -> None:
+			self.assertTrue(releaseStop.wait(_TIMEOUT))
+			with self.assertRaises(HostShutdownError) as caught:
+				session.stop()
+			stopExceptions.append(caught.exception)
+
+		stopper = threading.Thread(target=stop, daemon=True)
+
+		if stopWhileStarting:
+			stopper.start()
+			self.enterContext(patch.object(session, "_serveControlConnection", new=serve))
+
+		with (
+			patch.object(session, "_waitForReady", new=waitForReady),
+			patch.object(session, "_onControlConnectionLost", new=connectionLost),
+			self.assertRaises(HostLaunchError) as caught,
+		):
+			session.start()
+		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
+		failure = cast("HostReportedStartupFailure", session.failure)
+		self.assertIsInstance(failure, HostReportedStartupFailure)
+		self.assertEqual(failure.reason, FAILURE_REASON)
+		self.assertIs(caught.exception.failure, failure)
+		if stopWhileStarting:
+			assertThreadsStopped(self, stopper)
+			self.assertIs(stopExceptions[0].failure, failure)
+		self.assertTrue(waitForState(session, SessionState.FAILED))
+
+	def test_connectionLossAfterHostReportedStartupFailureIsIgnored(self) -> None:
+		"""Connection loss must not override host reported startup failure, regardless of processing order."""
+		for stopWhileStarting in (False, True):
+			with self.subTest(stopWhileStarting=stopWhileStarting):
+				self.disconnectBetweenHostFailureReportAndDetection(stopWhileStarting)
+
 
 class TestConcurrentShutdown(unittest.TestCase):
 	"""Exercise stop ownership and startup handoff without live transport threads."""

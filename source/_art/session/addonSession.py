@@ -937,7 +937,12 @@ class AddonSession[HostPipeEnd]:
 		"""
 		# STOPPING alone can mean a stop is pending during startup. Losing the connection then
 		# still needs to wake the starting thread, which may be waiting for the readiness signal.
-		shouldIgnore = lambda: self._stopClaimed or self._state is SessionState.FAILING or self._state.isFinal
+		shouldIgnore = lambda: (
+			self._stopClaimed
+			or self._state is SessionState.FAILING
+			or self._state.isFinal
+			or self._readinessFailure is not None
+		)
 		with self._stateChanged:
 			if shouldIgnore():
 				return
