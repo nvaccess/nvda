@@ -34,3 +34,130 @@ class TestGetInitialLanguage(unittest.TestCase):
 		"""Test fall back to first available language if no match."""
 		actual = uwpOcr._getInitialLanguage("it", self.LANGS)
 		self.assertEqual(actual, "de-DE")
+
+
+def _line(*wordsAndX: tuple[str, int]) -> list[dict[str, str | int]]:
+	"""Build a recognized line from (text, x) pairs, as Windows OCR returns it (left to right on the screen)."""
+	return [{"x": x, "y": 10, "width": 50, "height": 20, "text": text} for text, x in wordsAndX]
+
+
+def _readingOrder(line: list[dict[str, str | int]], language: str = "ar-SA") -> str:
+	(orderedLine,) = uwpOcr._orderWordsForReading([line], language)
+	return " ".join(str(word["text"]) for word in orderedLine)
+
+
+class TestOrderWordsForReading(unittest.TestCase):
+	"""Tests ordering the words of recognized lines in reading order (#20475).
+	The x coordinates come from Windows OCR results for these lines.
+	"""
+
+	def test_rtlLine(self):
+		line = _line(("البرمجة", 903), ("عالم", 1050), ("في", 1133), ("بكم", 1193), ("مرحبا", 1259))
+		self.assertEqual(_readingOrder(line), "مرحبا بكم في عالم البرمجة")
+
+	def test_ltrLineWithRtlLanguage(self):
+		"""English lines recognized with an Arabic recognizer must not be reversed."""
+		line = _line(("Hello", 43), ("world", 173), ("from", 312), ("NVDA", 437))
+		self.assertEqual(_readingOrder(line), "Hello world from NVDA")
+
+	def test_ltrRunsInRtlLine(self):
+		"""Left-to-right words in a right-to-left line keep their left-to-right order, with adjacent numbers."""
+		line = _line(
+			("الآن", 516),
+			("NVDA", 600),
+			("برنامج", 759),
+			("مع", 886),
+			("Windows", 946),
+			("11", 1179),
+			("استخدم", 1244),
+		)
+		self.assertEqual(_readingOrder(line), "استخدم Windows 11 مع برنامج NVDA الآن")
+
+	def test_numbersInRtlLine(self):
+		"""Numbers which are not next to left-to-right words keep the right-to-left order of the line."""
+		line = _line(("تفاحات", 100), ("5", 300), ("عندي", 400))
+		self.assertEqual(_readingOrder(line), "عندي 5 تفاحات")
+
+	def test_punctuationAfterLtrRun(self):
+		"""Punctuation to the left of a left-to-right run belongs to the right-to-left text."""
+		line = _line(("انتهى", 50), ("-", 150), ("NVDA", 200), ("برنامج", 400))
+		self.assertEqual(_readingOrder(line), "برنامج NVDA - انتهى")
+
+	def test_ltrLineWithFewRtlWords(self):
+		"""A line which is mostly left-to-right is left unchanged."""
+		line = _line(("The", 10), ("word", 100), ("مرحبا", 200), ("means", 300), ("hello", 400))
+		self.assertEqual(_readingOrder(line), "The word مرحبا means hello")
+
+	def test_tieUsesRecognitionLanguage(self):
+		line = _line(("hello", 100), ("مرحبا", 300))
+		self.assertEqual(_readingOrder(line, "ar-SA"), "مرحبا hello")
+		self.assertEqual(_readingOrder(line, "en-US"), "hello مرحبا")
+
+	def test_ltrLanguageRtlLine(self):
+		"""Right-to-left lines are ordered even if the recognition language is left-to-right."""
+		line = _line(("שלום", 100), ("עולם", 50))
+		self.assertEqual(_readingOrder(line, "en-US"), "שלום עולם")
+
+	def test_numbersOnlyLine(self):
+		line = _line(("2026", 10), ("12", 100), ("24", 200))
+		self.assertEqual(_readingOrder(line), "2026 12 24")
+
+	def test_rtlRowSplitIntoLines(self):
+		"""Windows OCR may split a row into several lines from left to right; they must be read right to left.
+		These coordinates come from recognizing a whole Paint window.
+		"""
+		lines = [
+			_line(("البرمجة", 501), ("عالم", 597)),
+			_line(("في", 653), ("بكم", 693), ("مرحبا", 738)),
+		]
+		lines[1] = [dict(word, y=12) for word in lines[1]]
+		ordered = uwpOcr._orderWordsForReading(lines, "ar-SA")
+		self.assertEqual(
+			[" ".join(str(word["text"]) for word in line) for line in ordered],
+			["مرحبا بكم في عالم البرمجة"],
+		)
+
+	def test_ltrRowSplitIntoLines(self):
+		"""Left-to-right lines on the same row are kept as returned."""
+		lines = [_line(("File", 10)), _line(("Edit", 100)), _line(("View", 200))]
+		ordered = uwpOcr._orderWordsForReading(lines, "ar-SA")
+		self.assertEqual(ordered, lines)
+
+	def test_rtlLinesOnDifferentRows(self):
+		"""Right-to-left lines on different rows are not joined."""
+		lines = [
+			_line(("مرحبا", 300), ("أهلا", 400)),
+			[dict(word, y=200) for word in _line(("عالم", 300), ("البرمجة", 400))],
+		]
+		ordered = uwpOcr._orderWordsForReading(lines, "ar-SA")
+		self.assertEqual(
+			[" ".join(str(word["text"]) for word in line) for line in ordered],
+			["أهلا مرحبا", "البرمجة عالم"],
+		)
+
+	def test_tallLineDoesNotJoinSeparateRows(self):
+		"""A tall line overlapping two rows must not join them into one line."""
+		lines = [
+			_line(("الأول", 100)),
+			[dict(word, height=60) for word in _line(("الصف", 200))],
+			[dict(word, y=50) for word in _line(("الثاني", 300), ("الصف", 400))],
+		]
+		ordered = uwpOcr._orderWordsForReading(lines, "ar-SA")
+		self.assertEqual([[word["x"] for word in line] for line in ordered], [[200, 100], [400, 300]])
+
+	def test_rtlRowSplitIntoThreeLines(self):
+		lines = [
+			_line(("البرمجة", 100)),
+			[dict(word, y=11) for word in _line(("عالم", 300))],
+			[dict(word, y=9) for word in _line(("مرحبا", 500))],
+		]
+		ordered = uwpOcr._orderWordsForReading(lines, "ar-SA")
+		self.assertEqual(
+			[" ".join(str(word["text"]) for word in line) for line in ordered],
+			["مرحبا عالم البرمجة"],
+		)
+
+	def test_keepsWordCoordinates(self):
+		line = _line(("عالم", 100), ("مرحبا", 300))
+		(orderedLine,) = uwpOcr._orderWordsForReading([line], "ar-SA")
+		self.assertEqual([word["x"] for word in orderedLine], [300, 100])
