@@ -9,7 +9,9 @@ from ctypes import (  # noqa: I001
 	cast,
 	POINTER,
 )
+import enum
 import json
+import unicodedata
 from winBindings.gdi32 import RGBQUAD
 import NVDAHelper
 from NVDAHelper.localWin10 import (
@@ -82,6 +84,168 @@ def getConfigLanguage():
 	return initial
 
 
+#: Primary language codes of OCR languages which are written right-to-left.
+_RTL_LANGUAGES = frozenset({"ar", "fa", "he", "ps", "sd", "ug", "ur", "yi"})
+
+
+_OcrWord = dict[str, str | int]
+"""A recognized word: its text and its bounding rectangle in the recognized image."""
+
+
+class _TextDirection(enum.Enum):
+	LTR = enum.auto()
+	RTL = enum.auto()
+
+
+def _getWordDirection(text: str) -> _TextDirection | None:
+	"""Get the direction of a word from its first strongly directional character.
+
+	:param text: The text of the word.
+	:return: The direction, or ``None`` if the word has no strongly directional characters,
+		such as a number or punctuation.
+	"""
+	for char in text:
+		bidiClass = unicodedata.bidirectional(char)
+		if bidiClass in ("R", "AL"):
+			return _TextDirection.RTL
+		if bidiClass == "L":
+			return _TextDirection.LTR
+	return None
+
+
+def _getWordText(word: _OcrWord) -> str:
+	return str(word["text"])
+
+
+def _isRtlLine(words: list[_OcrWord], isRtlLanguage: bool) -> bool:
+	"""Whether a recognized line is right-to-left, i.e. most of its words are.
+
+	:param words: The words of the line.
+	:param isRtlLanguage: Whether the recognition language is written right-to-left.
+		This is used when a line has as many left-to-right as right-to-left words.
+	"""
+	directions = [_getWordDirection(_getWordText(word)) for word in words]
+	numRtl = directions.count(_TextDirection.RTL)
+	numLtr = directions.count(_TextDirection.LTR)
+	return numRtl > numLtr or bool(numRtl and numRtl == numLtr and isRtlLanguage)
+
+
+def _orderLineWords(
+	words: list[_OcrWord],
+	isRtlLanguage: bool,
+) -> list[_OcrWord]:
+	"""Order the words of a recognized line in reading order.
+
+	Windows OCR returns the words of a line in left-to-right screen order,
+	so right-to-left text, such as Arabic or Hebrew, is read in reverse (#20475).
+	This applies a simplified version of the Unicode bidirectional algorithm:
+	the words of a right-to-left line are ordered from right to left on the screen,
+	keeping runs of left-to-right words (and adjacent numbers) in left-to-right order.
+	Left-to-right lines are returned unchanged.
+
+	:param words: The words of the line, as returned by the OCR engine.
+	:param isRtlLanguage: Whether the recognition language is written right-to-left.
+	:return: The words in reading order.
+	"""
+	if not _isRtlLine(words, isRtlLanguage):
+		return words
+	directions = [_getWordDirection(_getWordText(word)) for word in words]
+	# Order the words from right to left on the screen.
+	rightToLeft = sorted(
+		zip(words, directions),
+		key=lambda wordAndDirection: float(wordAndDirection[0]["x"]),
+		reverse=True,
+	)
+	ordered: list[_OcrWord] = []
+	run: list[_OcrWord] = []
+	runHasLtrWord = False
+	for word, direction in rightToLeft:
+		if direction is not _TextDirection.RTL:
+			# Collect left-to-right words and the numbers or punctuation before or between them.
+			run.append(word)
+			runHasLtrWord = runHasLtrWord or direction is _TextDirection.LTR
+			continue
+		ordered.extend(_orderRun(run, runHasLtrWord))
+		run = []
+		runHasLtrWord = False
+		ordered.append(word)
+	ordered.extend(_orderRun(run, runHasLtrWord))
+	return ordered
+
+
+def _orderRun(
+	run: list[_OcrWord],
+	hasLtrWord: bool,
+) -> list[_OcrWord]:
+	"""Order a run of words without right-to-left words, found in a right-to-left line.
+
+	:param run: The words of the run, in right-to-left screen order.
+	:param hasLtrWord: Whether the run contains a left-to-right word.
+	:return: The words in reading order.
+	"""
+	if not hasLtrWord:
+		# Only numbers or punctuation, which keep the right-to-left order of the line.
+		return run
+	# Numbers or punctuation after the last left-to-right word (to its left on the screen)
+	# belong to the right-to-left text, so keep them out of the left-to-right run.
+	lastLtrIndex = max(
+		index for index, word in enumerate(run) if _getWordDirection(_getWordText(word)) is _TextDirection.LTR
+	)
+	return run[lastLtrIndex::-1] + run[lastLtrIndex + 1 :]
+
+
+def _isOnSameRow(line: list[_OcrWord], otherLine: list[_OcrWord]) -> bool:
+	"""Whether two recognized lines are on the same row on the screen,
+	i.e. they overlap vertically by at least half of the height of the shorter line.
+	"""
+	top = min(float(word["y"]) for word in line)
+	bottom = max(float(word["y"]) + float(word["height"]) for word in line)
+	otherTop = min(float(word["y"]) for word in otherLine)
+	otherBottom = max(float(word["y"]) + float(word["height"]) for word in otherLine)
+	overlap = min(bottom, otherBottom) - max(top, otherTop)
+	return overlap >= min(bottom - top, otherBottom - otherTop) / 2
+
+
+def _groupLinesIntoRows(lines: list[list[_OcrWord]]) -> list[list[list[_OcrWord]]]:
+	"""Group consecutive recognized lines which are on the same row on the screen.
+
+	Windows OCR sometimes splits a row of text into several lines, returned from left to right.
+	Only consecutive lines are grouped, so that separate columns of text are kept apart.
+	"""
+	rows: list[list[list[_OcrWord]]] = []
+	for line in lines:
+		if line and rows and rows[-1][-1] and _isOnSameRow(rows[-1][-1], line):
+			rows[-1].append(line)
+		else:
+			rows.append([line])
+	return rows
+
+
+def _orderWordsForReading(
+	lines: list[list[_OcrWord]],
+	language: str,
+) -> list[list[_OcrWord]]:
+	"""Order recognized lines and their words in reading order.
+
+	Right-to-left lines which Windows OCR split into several lines on the same row are joined,
+	so that their parts are read from right to left.
+	Left-to-right lines are kept as returned by the OCR engine.
+
+	:param lines: The lines of words, as returned by the OCR engine.
+	:param language: The recognition language, e.g. ``ar-SA``.
+	:return: The lines, with the words of each line in reading order.
+	"""
+	isRtlLanguage = language.split("-", 1)[0].lower() in _RTL_LANGUAGES
+	ordered: list[list[_OcrWord]] = []
+	for row in _groupLinesIntoRows(lines):
+		rowWords = [word for line in row for word in line]
+		if len(row) > 1 and _isRtlLine(rowWords, isRtlLanguage):
+			ordered.append(_orderLineWords(rowWords, isRtlLanguage))
+		else:
+			ordered.extend(_orderLineWords(line, isRtlLanguage) for line in row)
+	return ordered
+
+
 class UwpOcr(ContentRecognizer):
 	@classmethod
 	def _get_allowAutoRefresh(cls) -> bool:
@@ -120,7 +284,7 @@ class UwpOcr(ContentRecognizer):
 			# If self._onResult is None, recognition was cancelled.
 			if self._onResult:
 				if result:
-					data = json.loads(result)
+					data = _orderWordsForReading(json.loads(result), self.language)
 					self._onResult(LinesWordsResult(data, imgInfo))
 				else:
 					self._onResult(RuntimeError("UWP OCR failed"))
