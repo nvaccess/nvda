@@ -135,6 +135,28 @@ class TestOrderWordsForReading(unittest.TestCase):
 			["أهلا مرحبا", "البرمجة عالم"],
 		)
 
+	def test_tallLineDoesNotJoinSeparateRows(self):
+		"""A tall line overlapping two rows must not join them into one line."""
+		lines = [
+			_line(("الأول", 100)),
+			[dict(word, height=60) for word in _line(("الصف", 200))],
+			[dict(word, y=50) for word in _line(("الثاني", 300), ("الصف", 400))],
+		]
+		ordered = uwpOcr._orderWordsForReading(lines, "ar-SA")
+		self.assertEqual([[word["x"] for word in line] for line in ordered], [[200, 100], [400, 300]])
+
+	def test_rtlRowSplitIntoThreeLines(self):
+		lines = [
+			_line(("البرمجة", 100)),
+			[dict(word, y=11) for word in _line(("عالم", 300))],
+			[dict(word, y=9) for word in _line(("مرحبا", 500))],
+		]
+		ordered = uwpOcr._orderWordsForReading(lines, "ar-SA")
+		self.assertEqual(
+			[" ".join(str(word["text"]) for word in line) for line in ordered],
+			["مرحبا عالم البرمجة"],
+		)
+
 	def test_keepsWordCoordinates(self):
 		line = _line(("عالم", 100), ("مرحبا", 300))
 		(orderedLine,) = uwpOcr._orderWordsForReading([line], "ar-SA")

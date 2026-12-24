@@ -194,14 +194,19 @@ def _orderRun(
 	return run[lastLtrIndex::-1] + run[lastLtrIndex + 1 :]
 
 
+def _getVerticalExtent(line: list[_OcrWord]) -> tuple[float, float]:
+	"""Get the top and bottom of a recognized line."""
+	top = min(float(word["y"]) for word in line)
+	bottom = max(float(word["y"]) + float(word["height"]) for word in line)
+	return top, bottom
+
+
 def _isOnSameRow(line: list[_OcrWord], otherLine: list[_OcrWord]) -> bool:
 	"""Whether two recognized lines are on the same row on the screen,
 	i.e. they overlap vertically by at least half of the height of the shorter line.
 	"""
-	top = min(float(word["y"]) for word in line)
-	bottom = max(float(word["y"]) + float(word["height"]) for word in line)
-	otherTop = min(float(word["y"]) for word in otherLine)
-	otherBottom = max(float(word["y"]) + float(word["height"]) for word in otherLine)
+	top, bottom = _getVerticalExtent(line)
+	otherTop, otherBottom = _getVerticalExtent(otherLine)
 	overlap = min(bottom, otherBottom) - max(top, otherTop)
 	return overlap >= min(bottom - top, otherBottom - otherTop) / 2
 
@@ -211,13 +216,22 @@ def _groupLinesIntoRows(lines: list[list[_OcrWord]]) -> list[list[list[_OcrWord]
 
 	Windows OCR sometimes splits a row of text into several lines, returned from left to right.
 	Only consecutive lines are grouped, so that separate columns of text are kept apart.
+	A line only joins a row if all the lines in the row share a common vertical band,
+	so that a tall line can't join two separate rows.
 	"""
 	rows: list[list[list[_OcrWord]]] = []
+	# The vertical band shared by all the lines of the last row.
+	rowTop = rowBottom = 0.0
 	for line in lines:
 		if line and rows and rows[-1][-1] and _isOnSameRow(rows[-1][-1], line):
-			rows[-1].append(line)
-		else:
-			rows.append([line])
+			top, bottom = _getVerticalExtent(line)
+			if max(rowTop, top) < min(rowBottom, bottom):
+				rows[-1].append(line)
+				rowTop, rowBottom = max(rowTop, top), min(rowBottom, bottom)
+				continue
+		rows.append([line])
+		if line:
+			rowTop, rowBottom = _getVerticalExtent(line)
 	return rows
 
 
