@@ -84,6 +84,7 @@ Add-ons will need to be re-tested and have their manifest updated.
   * wxPython to 4.3.2, which is based on wxWidgets 3.3.4. (#20882, #20983, @LeonarddeR, @cary-rowen)
   * comtypes to 1.5.0. (#21239)
   * py2exe to 0.14.3.0. (#21239)
+  * Updated wxPython to 4.3.2 to 4.4.0. (#21360, @dpy013)
 * The `appx` SCons build alias and packaging targets have been removed. (#18799, #20681, @makhlwf)
 * Overlapped writes in `hwIo.base.IoBase` now wait for completion on a dedicated event rather than on the device handle.
 A read completing on the same handle no longer ends the wait while the write is still pending. (#20569, @LeonarddeR)
