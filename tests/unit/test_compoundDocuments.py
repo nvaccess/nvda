@@ -119,3 +119,16 @@ class TestTreeCompoundTextInfo(unittest.TestCase):
 		last: compoundDocuments.TreeCompoundTextInfo = self.document.makeTextInfo(textInfos.POSITION_LAST)
 		# Allow moving past end
 		self.assertGreater(info.compareEndPoints(last, "endToEnd"), 0)
+
+	def test_findContentDescendantRaisesLookupErrorWhenMissing(self):
+		"""Test that TreeCompoundTextInfo raises LookupError instead of failing with AttributeError."""
+		nonFocusable = PlaceholderNVDAObject()
+		nonFocusable.states = set()
+		nonFocusable.firstChild = None
+		nonFocusable.lastChild = None
+		rootObj = PlaceholderNVDAObject()
+		rootObj.firstChild = nonFocusable
+		rootObj.lastChild = nonFocusable
+		doc = compoundDocuments.CompoundDocument(rootObj)
+		with self.assertRaises(LookupError):
+			doc.makeTextInfo(textInfos.POSITION_FIRST)
