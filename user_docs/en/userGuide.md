@@ -2114,6 +2114,25 @@ When unchecked, NVDA will exit immediately.
 
 This option is a checkbox that, when checked, tells NVDA to play sounds when it starts or exits.
 
+##### Power status notifications {#PowerStatusNotifications}
+
+On computers with a battery, this setting controls how NVDA reports connecting or disconnecting external power.
+Sounds provide immediate feedback even while NVDA is speaking.
+
+This setting does not affect the report battery status command (`NVDA+shift+b`).
+
+| . {.hideHeaderRow} |.|
+| --- | --- |
+| Options | Off, Message, Sound, Message and sound |
+| Default | Message |
+
+| Option | Behaviour |
+| --- | --- |
+| Off | Do not report power connection changes. |
+| Message | Report the power status and remaining battery charge in speech and braille. |
+| Sound | Play a different sound for connecting and disconnecting power, without speech or braille. |
+| Message and sound | Play a sound and report the power status and remaining battery charge in speech and braille. |
+
 ##### Start NVDA after I sign in {#GeneralSettingsStartAfterLogOn}
 
 If this option is enabled, NVDA will start automatically as soon as you sign in to Windows.

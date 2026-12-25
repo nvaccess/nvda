@@ -1,7 +1,7 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2022-2025 NV Access Limited, Rui Batista, Cyrille Bougot
-# This file is covered by the GNU General Public License.
-# See the file COPYING for more details.
+# Copyright (C) 2022-2026 NV Access Limited, Rui Batista, Cyrille Bougot, Cary-rowen
+# This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
+# For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
 """
 Tracking was introduced so that NVDA has a mechanism to announce changes to the power state.
@@ -11,7 +11,8 @@ we notify the user of the power status.
 The power status can also be reported using script_say_battery_status.
 """
 
-import ctypes  # noqa: I001
+import ctypes
+import os
 from enum import (
 	Enum,
 	IntEnum,
@@ -19,13 +20,17 @@ from enum import (
 	auto,
 	unique,
 )
+from typing import cast
 
-from logHandler import log
+import config
+import globalVars
+import nvwave
 import ui
 import winBindings.kernel32
-from winBindings.kernel32 import SYSTEM_POWER_STATUS as SystemPowerStatus
 import winKernel
-
+from config.configFlags import PowerStatusNotification
+from logHandler import log
+from winBindings.kernel32 import SYSTEM_POWER_STATUS as SystemPowerStatus
 
 BATTERY_LIFE_TIME_UNKNOWN = 0xFFFFFFFF
 
@@ -142,11 +147,25 @@ def _reportPowerStatus(context: _ReportContext) -> None:
 	"""
 	global _powerState
 	systemPowerStatus = _getPowerStatus()
-	speechSequence = _getSpeechForBatteryStatus(systemPowerStatus, context, _powerState)
-	if speechSequence:
-		ui.message(" ".join(speechSequence))
+	conf = cast(config.ConfigManager, config.conf)
+	notification = PowerStatusNotification(conf["general"]["powerStatusNotification"])
+	speechSequence, sound = _getSpeechAndSoundForBatteryStatus(
+		systemPowerStatus,
+		context,
+		_powerState,
+		notification,
+	)
 	if systemPowerStatus is not None:
 		_powerState = systemPowerStatus.ACLineStatus
+	if sound is not None:
+		try:
+			nvwave.playWaveFile(os.path.join(globalVars.appDir, "waves", sound))
+		except Exception:  # noqa: BLE001
+			# Logging an error could try to play another sound.
+			log.debugWarning("Unable to play power status sound", exc_info=True)
+
+	if speechSequence:
+		ui.message(" ".join(speechSequence))
 
 
 def _getPowerStatus() -> SystemPowerStatus | None:
@@ -158,31 +177,49 @@ def _getPowerStatus() -> SystemPowerStatus | None:
 	return sps
 
 
-def _getSpeechForBatteryStatus(
+def _getSpeechAndSoundForBatteryStatus(
 	systemPowerStatus: SystemPowerStatus | None,
 	context: _ReportContext,
 	oldPowerState: PowerState,
-) -> list[str]:
+	notification: PowerStatusNotification,
+) -> tuple[list[str], str | None]:
+	"""Return the message and sound filename, ignoring notification preferences for manual queries."""
+	if context == _ReportContext.FETCH_STATUS:
+		notification = PowerStatusNotification.MESSAGE
+	if notification == PowerStatusNotification.OFF:
+		return [], None
+
 	if not systemPowerStatus or systemPowerStatus.BatteryFlag == BatteryFlag.UNKNOWN:
 		# Translators: This is presented when there is an error retrieving the battery status.
-		return [_("Unknown power status")]
+		return [_("Unknown power status")] if PowerStatusNotification.MESSAGE in notification else [], None
 
 	if systemPowerStatus.BatteryFlag & BatteryFlag.NO_SYSTEM_BATTERY:
 		# Translators: This is presented when there is no battery such as desktop computers
 		# and laptops with battery pack removed.
-		return [_("No system battery")]
+		return [_("No system battery")] if PowerStatusNotification.MESSAGE in notification else [], None
 
 	if context == _ReportContext.AC_STATUS_CHANGE and systemPowerStatus.ACLineStatus == oldPowerState:
 		# Sometimes, the power change event double fires.
 		# The power change event also fires when the battery level decreases by 3%.
-		return []
+		return [], None
 
 	text: list[str] = []
+	sound: str | None = None
 
 	if context == _ReportContext.AC_STATUS_CHANGE:
-		# When the AC status changes, users want to be alerted to the new AC status first.
-		text.append(_getACStatusText(systemPowerStatus))
-		text.extend(_getBatteryInformation(systemPowerStatus))
+		if PowerStatusNotification.MESSAGE in notification:
+			# When the AC status changes, users want to be alerted to the new AC status first.
+			text.append(_getACStatusText(systemPowerStatus))
+			text.extend(_getBatteryInformation(systemPowerStatus))
+		if PowerStatusNotification.SOUND in notification and systemPowerStatus.ACLineStatus in (
+			PowerState.AC_ONLINE,
+			PowerState.AC_OFFLINE,
+		):
+			sound = (
+				"powerConnected.wav"
+				if systemPowerStatus.ACLineStatus == PowerState.AC_ONLINE
+				else "powerDisconnected.wav"
+			)
 	elif context == _ReportContext.FETCH_STATUS:
 		# When fetching the current battery status,
 		# users want to know the current battery status first,
@@ -192,7 +229,7 @@ def _getSpeechForBatteryStatus(
 	else:
 		raise NotImplementedError(f"Unexpected _ReportContext: {context}")
 
-	return text
+	return text, sound
 
 
 def _getACStatusText(systemPowerStatus: SystemPowerStatus) -> str:

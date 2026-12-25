@@ -70,6 +70,7 @@ from config.configFlags import (
 	OutputMode,
 	ParagraphStartMarker,
 	PlayErrorSound,
+	PowerStatusNotification,
 	RemoteConnectionMode,
 	RemoteServerType,
 	ReportCellBorders,
@@ -868,6 +869,16 @@ class GeneralSettingsPanel(SettingsPanel):
 		self.playStartAndExitSoundsCheckBox.SetValue(config.conf["general"]["playStartAndExitSounds"])
 		settingsSizerHelper.addItem(self.playStartAndExitSoundsCheckBox)
 
+		self.powerStatusNotificationChoice: wx.Choice = settingsSizerHelper.addLabeledControl(
+			# Translators: The label for how NVDA reports power being connected or disconnected.
+			_("Power status &notifications:"),
+			wx.Choice,
+			choices=[mode.displayString for mode in PowerStatusNotification.__members__.values()],
+		)
+		conf = cast(config.ConfigManager, config.conf)
+		self.powerStatusNotificationChoice.SetSelection(conf["general"]["powerStatusNotification"])
+		self.bindHelpEvent("PowerStatusNotifications", self.powerStatusNotificationChoice)
+
 		# Translators: The label for a setting in general settings to allow NVDA to start after logging onto
 		# Windows (if checked, NVDA will start automatically after logging into Windows; if not, user must
 		# start NVDA by pressing the shortcut key (CTRL+Alt+N by default).
@@ -1078,6 +1089,8 @@ class GeneralSettingsPanel(SettingsPanel):
 		config.conf["general"]["saveConfigurationOnExit"] = self.saveOnExitCheckBox.IsChecked()
 		config.conf["general"]["askToExit"] = self.askToExitCheckBox.IsChecked()
 		config.conf["general"]["playStartAndExitSounds"] = self.playStartAndExitSoundsCheckBox.IsChecked()
+		conf = cast(config.ConfigManager, config.conf)
+		conf["general"]["powerStatusNotification"] = self.powerStatusNotificationChoice.GetSelection()
 		if self.startAfterLogonCheckBox.IsEnabled() and self._hasStartAfterLogonChanged:
 			try:
 				config.setStartAfterLogon(self.startAfterLogonCheckBox.GetValue())
