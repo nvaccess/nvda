@@ -341,6 +341,24 @@ class TestPanBackContinuationMark(unittest.TestCase):
 		"""Panning back on a 2x20 display with MARK_WORD_CUTS accounts for both continuation marks."""
 		self._assertPanForwardThenBackMatches(BrailleTextWrapFlag.MARK_WORD_CUTS, 2, 20, 100)
 
+	def test_markWordCuts_multiRow2x20_onlyFirstRowMarked(self):
+		"""Panning back on a 2x20 display with MARK_WORD_CUTS preserves cells when only row 0 is marked."""
+		dimFilter = self._withDimensions(2, 20)
+		braille.extensions.filter_displayDimensions.register(dimFilter)
+		try:
+			_setTextWrap(BrailleTextWrapFlag.MARK_WORD_CUTS)
+			assert braille.handler is not None
+			buf = braille.handler.buffer
+			buf.brailleCells = [1] * 74 + [0, 2] + [1] * 24
+			buf.windowStartPos = 0
+			buf._nextWindow()  # [38, 76), includes the unique 2
+			buf._nextWindow()  # starts at 76
+			buf._previousWindow()
+			self.assertEqual(buf.windowEndPos, 76)
+			self.assertIn(2, buf.windowBrailleCells)
+		finally:
+			braille.extensions.filter_displayDimensions.unregister(dimFilter)
+
 	def test_none_singleRow40Cells(self):
 		"""Panning back with text wrap disabled continues to match forward windows."""
 		self._assertPanForwardThenBackMatches(BrailleTextWrapFlag.NONE, 1, 40, 83)

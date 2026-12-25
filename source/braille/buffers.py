@@ -320,7 +320,7 @@ class BrailleBuffer(baseObject.AutoPropertyObject):
 			self.windowStartPos = startPos
 			return
 		if textWrap == BrailleTextWrapFlag.MARK_WORD_CUTS:
-			self._setWindowStartPosForEnd(startPos, endPos)
+			self._setWindowStartPosForEnd(startPos, endPos, checkAllRows=True)
 			return
 		try:
 			# Try not to split words across windows.
@@ -346,14 +346,22 @@ class BrailleBuffer(baseObject.AutoPropertyObject):
 				startPos = self.regionPosToBufferPos(region, regionStart)
 		self._setWindowStartPosForEnd(startPos, endPos)
 
-	def _setWindowStartPosForEnd(self, startPos: int, endPos: int) -> None:
+	def _setWindowStartPosForEnd(
+		self,
+		startPos: int,
+		endPos: int,
+		checkAllRows: bool = False,
+	) -> None:
 		"""Set windowStartPos and advance past cells displaced by continuation marks so endPos stays reachable."""
 		self.windowStartPos = startPos
-		while (
-			self.windowEndPos < endPos
-			and startPos < endPos - 1
-			and self._windowRowBufferOffsets[-1].showContinuationMark
-		):
+		while self.windowEndPos < endPos and startPos < endPos - 1:
+			hasMark = (
+				any(row.showContinuationMark for row in self._windowRowBufferOffsets)
+				if checkAllRows
+				else self._windowRowBufferOffsets[-1].showContinuationMark
+			)
+			if not hasMark:
+				break
 			startPos += 1
 			self.windowStartPos = startPos
 
