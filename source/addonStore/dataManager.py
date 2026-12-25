@@ -365,16 +365,24 @@ class _DataManager:
 	) -> list[_AddonGUIModel]:
 		updatableAddonStatuses = {AvailableAddonStatus.UPDATE}
 		addonsPendingUpdate: dict[str, _AddonGUIModel] = {}
+		collections = [self.getLatestCompatibleAddons(onDisplayableError)]
 		if config.conf["addonStore"]["allowIncompatibleUpdates"]:
 			updatableAddonStatuses.add(AvailableAddonStatus.UPDATE_INCOMPATIBLE)
-			compatibleAddons = self.getLatestAddons(onDisplayableError)
-		else:
-			compatibleAddons = self.getLatestCompatibleAddons(onDisplayableError)
-		for channel in compatibleAddons:
+			# The latest version may be too new for this version of NVDA,
+			# so this is checked as well as, rather than instead of, the latest compatible version.
+			collections.append(self.getLatestAddons(onDisplayableError))
+		for collection in collections:
 			# Ensure add-on update channel is within the preferred update channels
-			for addon in compatibleAddons[channel].values():
-				# Ensure add-on is updatable
-				if getStatus(addon, _StatusFilterKey.UPDATE) in updatableAddonStatuses:
+			for addon in (addon for channelAddons in collection.values() for addon in channelAddons.values()):
+				status = getStatus(addon, _StatusFilterKey.UPDATE)
+				# Ensure add-on is updatable.
+				# Legacy add-ons contain invalid metadata, so should not be offered.
+				# Compatibility can't be overridden if the add-on requires a newer version of NVDA.
+				if (
+					status in updatableAddonStatuses
+					and not addon.legacy
+					and (status != AvailableAddonStatus.UPDATE_INCOMPATIBLE or addon.canOverrideCompatibility)
+				):
 					if (installedStoreData := addon._addonHandlerModel._addonStoreData) is not None:
 						installedChannel = installedStoreData.channel
 					else:

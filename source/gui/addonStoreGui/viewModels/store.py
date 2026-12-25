@@ -799,3 +799,42 @@ class AddonStoreVM:
 			and not model.legacy
 			and self._filterByEnabledKey(model)
 		]
+
+
+class _PendingUpdatesVM(AddonStoreVM):
+	"""A store view model limited to a known list of add-on updates.
+
+	Unlike the updatable add-ons tab of the Add-on Store, which lists updates from every channel,
+	this only lists the updates it is given, e.g. those which respect each add-on's update channel.
+	"""
+
+	def __init__(self, addonsPendingUpdate: Iterable[_AddonGUIModel]):
+		# Must be set first, as the base class creates the list when initializing.
+		self._pendingUpdates = [
+			AddonListItemVM(model=addon, status=getStatus(addon, _StatusFilterKey.UPDATE))
+			for addon in addonsPendingUpdate
+		]
+		super().__init__()
+		self._filteredStatusKey = _StatusFilterKey.UPDATE
+
+	def _createListItemVMs(self) -> list[AddonListItemVM]:
+		# Add-ons may no longer be updatable, e.g. if they have been removed since the list was created.
+		return [
+			listItemVM
+			for listItemVM in self._pendingUpdates
+			if getStatus(listItemVM.model, _StatusFilterKey.UPDATE) in _statusFilters[_StatusFilterKey.UPDATE]
+		]
+
+	def refresh(self):
+		# Don't fetch add-ons again, as that would list updates from every channel.
+		self.listVM.resetListItems(self._createListItemVMs())
+		self.detailsVM.listItem = self.listVM.getSelection()
+
+	def updateAll(self):
+		"""Download all updates in the list, including retrying any which failed."""
+		listItemVMs = self._createListItemVMs()
+		for listItemVM in listItemVMs:
+			if listItemVM.canUseRetryAction():
+				# getAddons skips failed add-ons, so make them updatable again.
+				listItemVM.status = getStatus(listItemVM.model, _StatusFilterKey.UPDATE)
+		self.getAddons(listItemVMs)

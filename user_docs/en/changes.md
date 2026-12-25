@@ -70,6 +70,8 @@ Previously, NVDA could stay silent and keep reporting the old window until focus
 
 #### Add-on Store
 
+* The "Add-on updates available" dialog now only lists updates which match each add-on's update channel. (#20491, @BelGuan)
+
 #### Magnifier
 
 * The Magnifier now adapts when the screen resolution or orientation changes, or another display is used, including after it has been turned off and on. (#21146, @JulienCochuyt)
