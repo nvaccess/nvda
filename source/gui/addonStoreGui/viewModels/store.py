@@ -831,5 +831,10 @@ class _PendingUpdatesVM(AddonStoreVM):
 		self.detailsVM.listItem = self.listVM.getSelection()
 
 	def updateAll(self):
-		"""Download all updates in the list."""
-		self.getAddons(self._createListItemVMs())
+		"""Download all updates in the list, including retrying any which failed."""
+		listItemVMs = self._createListItemVMs()
+		for listItemVM in listItemVMs:
+			if listItemVM.canUseRetryAction():
+				# getAddons skips failed add-ons, so make them updatable again.
+				listItemVM.status = getStatus(listItemVM.model, _StatusFilterKey.UPDATE)
+		self.getAddons(listItemVMs)
