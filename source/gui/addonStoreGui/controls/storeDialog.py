@@ -193,7 +193,6 @@ class AddonStoreDialog(SettingsDialog):
 
 		# Translators: The label of a text field to filter the list of add-ons in the add-on store dialog.
 		searchFilterLabel = wx.StaticText(self, label=pgettext("addonStore", "&Search:"))
-		# noinspection PyAttributeOutsideInit
 		self.searchFilterCtrl = wx.TextCtrl(self)
 		self.searchFilterCtrl.Bind(wx.EVT_TEXT, self.onFilterTextChange, self.searchFilterCtrl)
 		self.bindHelpEvent("AddonStoreFilterSearch", self.searchFilterCtrl)

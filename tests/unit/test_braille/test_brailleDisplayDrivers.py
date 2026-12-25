@@ -346,7 +346,7 @@ class TestBRLTTY(unittest.TestCase):
 
 	def test_brlapi(self):
 		try:
-			# SUpress Flake8 F401 imported but unused, as we're testing the import
+			# Suppress F401 imported but unused, as we're testing the import
 			import brlapi  # noqa: F401
 		except Exception:  # noqa: BLE001
 			self.fail("Couldn't import the brlapi module")

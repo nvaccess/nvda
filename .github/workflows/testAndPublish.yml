@@ -35,8 +35,8 @@ env:
   supportedRunners: '["windows-2022", "windows-2025-vs2026"]'
   defaultArch: x64
   supportedArchitectures: '["x64"]'
-  defaultPythonVersion: '3.15.2'
-  supportedPythonVersions: '["3.15.2"]'
+  defaultPythonVersion: '3.15.3'
+  supportedPythonVersions: '["3.15.3"]'
 
 jobs:
   matrix:
@@ -481,6 +481,7 @@ jobs:
           - startupShutdown
           - symbols
           - browseableMessage
+          - droppedFocus
           # - vscode
           - chrome_annotations
           - chrome_list
@@ -490,6 +491,7 @@ jobs:
           - chrome_misc_aria
           - chrome_misc
           - chrome_link
+          # - chrome_dpub_roles
           - l10n
         runner: ${{ fromJson(needs.matrix.outputs.supportedRunners) }}
         arch: ${{ fromJson(needs.matrix.outputs.supportedArchitectures) }}

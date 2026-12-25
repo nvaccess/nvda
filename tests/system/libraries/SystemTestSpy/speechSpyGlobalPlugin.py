@@ -1,5 +1,5 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2018-2026 NV Access Limited, Leonard de Ruijter
+# Copyright (C) 2018-2026 NV Access Limited, Leonard de Ruijter, nibarAhmed
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
@@ -9,29 +9,34 @@ It is copied into the (system test specific) NVDA profile directory. It becomes 
 of a package.
 """
 
-import gettext  # noqa: I001
+import ctypes
+import gettext
+import os
+import sys
+import threading
+import time
 import typing
+from collections.abc import Callable
+from time import perf_counter as _timer
 from typing import (
 	Optional,
 )
-from braille.display import DisplayDimensions
+
 import core
+import eventHandler
 import globalPluginHandler
-import threading
-from .blockUntilConditionMet import (
-	_blockUntilConditionMet,
-	DEFAULT_INTERVAL_BETWEEN_EVAL_SECONDS,
-)
-from logHandler import log
-from time import perf_counter as _timer
-from keyboardHandler import KeyboardInputGesture
 import inputCore
 import queueHandler
 import watchdog
+import winUser
+from braille.display import DisplayDimensions
+from keyboardHandler import KeyboardInputGesture
+from logHandler import log
 
-import ctypes
-import sys
-import os
+from .blockUntilConditionMet import (
+	DEFAULT_INTERVAL_BETWEEN_EVAL_SECONDS,
+	_blockUntilConditionMet,
+)
 
 SpeechIndexT = int
 
@@ -65,6 +70,8 @@ class NVDASpyLib:
 			],  # initialise with an empty string, this allows for access via [-1]. This is equiv to no speech.
 		]
 		self._lastSpeechTime_requiresLock = _timer()
+		self._originalShouldAcceptEvent: Callable[..., bool] = eventHandler.shouldAcceptEvent
+		"""NVDA's own function, for :meth:`dropFocusEvents` to replace for a while."""
 		#: Lock to protect members that are written to in _onNvdaSpeech.
 		self._speechLock = threading.RLock()
 		self._lastRawText = ""
@@ -90,7 +97,7 @@ class NVDASpyLib:
 		# This file (`speechSpyGlobalPlugin.py`) is moved to
 		# "scratchpad/globalPlugins/speechSpyGlobalPlugin/__init__.py"
 		# Import path must be valid after `speechSpySynthDriver.py` is moved to "scratchpad/synthDrivers/"
-		from synthDrivers.speechSpySynthDriver import post_speech  # type: ignore[reportMissingImports]
+		from synthDrivers.speechSpySynthDriver import post_speech
 
 		if typing.TYPE_CHECKING:
 			from .speechSpySynthDriver import post_speech  # noqa: TC004
@@ -514,6 +521,32 @@ class NVDASpyLib:
 	def get_next_braille_index(self) -> int:
 		"""@return: the next index that will be used."""
 		return self.get_last_braille_index() + 1
+
+	def dropFocusEvents(self, seconds: float) -> None:
+		"""Make NVDA drop every focus event it gets for the given time, then behave normally again.
+
+		This is what happens when Windows reports a focus or foreground change late (#20822),
+		so tests can check that NVDA still ends up on the real focus afterwards.
+
+		:param seconds: How long to drop focus events for.
+		"""
+		dropUntil: float = time.monotonic() + seconds
+
+		def shouldAcceptEvent(eventName: str, windowHandle: int | None = None) -> bool:
+			"""Refuse focus events until the time is up, and leave the rest to NVDA's own function."""
+			if eventName == "gainFocus" and time.monotonic() < dropUntil:
+				log.debug(f"Dropping gainFocus for window {windowHandle}, as asked by a system test")
+				return False
+			return self._originalShouldAcceptEvent(eventName, windowHandle=windowHandle)
+
+		eventHandler.shouldAcceptEvent = shouldAcceptEvent  # ty: ignore[invalid-assignment]
+
+	def setForegroundWindow(self, hwnd: int) -> None:
+		"""Bring a window to the front from NVDA, which Windows allows unlike from the test runner.
+
+		:param hwnd: The handle of the window.
+		"""
+		winUser.setForegroundWindow(hwnd)
 
 	def emulateKeyPress(self, kbIdentifier: str, blockUntilProcessed=True):
 		"""
