@@ -25,6 +25,7 @@ schemaVersion = integer(min=0, default={latestSchemaVersion})
 	saveConfigurationOnExit = boolean(default=True)
 	askToExit = boolean(default=true)
 	playStartAndExitSounds = boolean(default=true)
+	# 0: Off, 1: Message, 2: Sound, 3: Message and sound
 	powerStatusNotification = integer(min=0, max=3, default=1)
 	# possible log levels are DEBUG_UNREDACTED, DEBUG, IO, DEBUGWARNING, INFO and OFF
 	loggingLevel = string(default="INFO")

@@ -52,13 +52,13 @@ class NVDAKey(DisplayStringIntFlag):
 
 
 @unique
-class PowerStatusNotification(DisplayStringIntEnum):
+class PowerStatusNotification(DisplayStringIntFlag):
 	"""How to notify the user when external power is connected or disconnected."""
 
-	OFF = 0
-	MESSAGE = 1
-	SOUND = 2
-	MESSAGE_AND_SOUND = 3
+	OFF = 0b0
+	MESSAGE = 0b01
+	SOUND = 0b10
+	MESSAGE_AND_SOUND = MESSAGE | SOUND
 
 	@property
 	def _displayStringLabels(self) -> dict[PowerStatusNotification, str]:

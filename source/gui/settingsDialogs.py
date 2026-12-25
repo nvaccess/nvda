@@ -873,9 +873,10 @@ class GeneralSettingsPanel(SettingsPanel):
 			# Translators: The label for how NVDA reports power being connected or disconnected.
 			_("Power status &notifications:"),
 			wx.Choice,
-			choices=[mode.displayString for mode in PowerStatusNotification],
+			choices=[mode.displayString for mode in PowerStatusNotification.__members__.values()],
 		)
-		self.powerStatusNotificationChoice.SetSelection(config.conf["general"]["powerStatusNotification"])
+		conf = cast(config.ConfigManager, config.conf)
+		self.powerStatusNotificationChoice.SetSelection(conf["general"]["powerStatusNotification"])
 		self.bindHelpEvent("PowerStatusNotifications", self.powerStatusNotificationChoice)
 
 		# Translators: The label for a setting in general settings to allow NVDA to start after logging onto
@@ -1088,7 +1089,8 @@ class GeneralSettingsPanel(SettingsPanel):
 		config.conf["general"]["saveConfigurationOnExit"] = self.saveOnExitCheckBox.IsChecked()
 		config.conf["general"]["askToExit"] = self.askToExitCheckBox.IsChecked()
 		config.conf["general"]["playStartAndExitSounds"] = self.playStartAndExitSoundsCheckBox.IsChecked()
-		config.conf["general"]["powerStatusNotification"] = self.powerStatusNotificationChoice.GetSelection()
+		conf = cast(config.ConfigManager, config.conf)
+		conf["general"]["powerStatusNotification"] = self.powerStatusNotificationChoice.GetSelection()
 		if self.startAfterLogonCheckBox.IsEnabled() and self._hasStartAfterLogonChanged:
 			try:
 				config.setStartAfterLogon(self.startAfterLogonCheckBox.GetValue())

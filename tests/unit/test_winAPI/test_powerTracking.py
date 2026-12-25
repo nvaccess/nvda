@@ -17,7 +17,7 @@ from winAPI._powerTracking import (
 	BatteryFlag,
 	PowerState,
 	SystemPowerStatus,
-	_getSpeechForBatteryStatus,
+	_getSpeechAndSoundForBatteryStatus,
 	_ReportContext,
 )
 
@@ -62,7 +62,10 @@ class TestPowerStatusNotifications(unittest.TestCase):
 			(PowerState.AC_OFFLINE, "powerDisconnected.wav", "Unplugged 75 percent"),
 		):
 			self.status.ACLineStatus = state
+			self.status.BatteryLifePercent = 75
 			_powerTracking.reportACStateChange()
+			_powerTracking.reportACStateChange()
+			self.status.BatteryLifePercent = 72
 			_powerTracking.reportACStateChange()
 			if hasSound:
 				expected.append(call.sound(os.path.join(globalVars.appDir, "waves", sound)))
@@ -87,7 +90,7 @@ class TestPowerStatusNotifications(unittest.TestCase):
 	)
 	def test_unavailableStatus(self, status: SystemPowerStatus | None) -> None:
 		self.getStatus.return_value = status
-		for mode in PowerStatusNotification:
+		for mode in PowerStatusNotification.__members__.values():
 			with self.subTest(mode=mode):
 				self.generalConfig["powerStatusNotification"] = mode.value
 				_powerTracking._powerState = PowerState.AC_OFFLINE
@@ -121,7 +124,7 @@ class TestPowerStatusNotifications(unittest.TestCase):
 		self.assertEqual(self.output.mock_calls, expected)
 
 
-class Test_GetSpeechForBatteryStatus(unittest.TestCase):
+class Test_GetSpeechAndSoundForBatteryStatus(unittest.TestCase):
 	def setUp(self) -> None:
 		self.testPowerStatus = cast(
 			SystemPowerStatus,
@@ -129,10 +132,11 @@ class Test_GetSpeechForBatteryStatus(unittest.TestCase):
 		)
 
 	def test_fetch_status_fetchFailed(self):
-		actualSpeech = _getSpeechForBatteryStatus(
+		actualSpeech, _ = _getSpeechAndSoundForBatteryStatus(
 			systemPowerStatus=None,
 			context=_ReportContext.FETCH_STATUS,
 			oldPowerState=PowerState.UNKNOWN,
+			notification=PowerStatusNotification.OFF,
 		)
 		self.assertEqual(
 			["Unknown power status"],
@@ -141,10 +145,11 @@ class Test_GetSpeechForBatteryStatus(unittest.TestCase):
 
 	def test_fetch_status_fetchSuccessful_unknownPowerStatus(self):
 		self.testPowerStatus.BatteryFlag = BatteryFlag.UNKNOWN
-		actualSpeech = _getSpeechForBatteryStatus(
+		actualSpeech, _ = _getSpeechAndSoundForBatteryStatus(
 			systemPowerStatus=self.testPowerStatus,
 			context=_ReportContext.FETCH_STATUS,
 			oldPowerState=PowerState.UNKNOWN,
+			notification=PowerStatusNotification.OFF,
 		)
 		self.assertEqual(
 			["Unknown power status"],
@@ -153,10 +158,11 @@ class Test_GetSpeechForBatteryStatus(unittest.TestCase):
 
 	def test_fetch_status_fetchSuccessful_noSystemBattery(self):
 		self.testPowerStatus.BatteryFlag = 0 ^ BatteryFlag.NO_SYSTEM_BATTERY
-		actualSpeech = _getSpeechForBatteryStatus(
+		actualSpeech, _ = _getSpeechAndSoundForBatteryStatus(
 			systemPowerStatus=self.testPowerStatus,
 			context=_ReportContext.FETCH_STATUS,
 			oldPowerState=PowerState.UNKNOWN,
+			notification=PowerStatusNotification.OFF,
 		)
 		self.assertEqual(
 			["No system battery"],
@@ -167,10 +173,11 @@ class Test_GetSpeechForBatteryStatus(unittest.TestCase):
 		self.testPowerStatus.ACLineStatus = PowerState.AC_OFFLINE
 		self.testPowerStatus.BatteryFlag = BatteryFlag.HIGH
 		self.testPowerStatus.BatteryLifeTime = 3660
-		actualSpeech = _getSpeechForBatteryStatus(
+		actualSpeech, _ = _getSpeechAndSoundForBatteryStatus(
 			systemPowerStatus=self.testPowerStatus,
 			context=_ReportContext.FETCH_STATUS,
 			oldPowerState=PowerState.AC_OFFLINE,
+			notification=PowerStatusNotification.OFF,
 		)
 		self.assertEqual(
 			["1 percent", "1 hour and 1 minute remaining", "Unplugged"],
@@ -180,10 +187,11 @@ class Test_GetSpeechForBatteryStatus(unittest.TestCase):
 	def test_ac_status_change_statusUnchanged_ignore(self):
 		self.testPowerStatus.ACLineStatus = PowerState.AC_OFFLINE
 		self.testPowerStatus.BatteryFlag = BatteryFlag.HIGH
-		actualSpeech = _getSpeechForBatteryStatus(
+		actualSpeech, _ = _getSpeechAndSoundForBatteryStatus(
 			systemPowerStatus=self.testPowerStatus,
 			context=_ReportContext.AC_STATUS_CHANGE,
 			oldPowerState=PowerState.AC_OFFLINE,
+			notification=PowerStatusNotification.MESSAGE,
 		)
 		self.assertEqual(
 			[],
@@ -194,10 +202,11 @@ class Test_GetSpeechForBatteryStatus(unittest.TestCase):
 		self.testPowerStatus.ACLineStatus = PowerState.AC_ONLINE
 		self.testPowerStatus.BatteryFlag = BatteryFlag.HIGH
 		self.testPowerStatus.BatteryLifeTime = 3660
-		actualSpeech = _getSpeechForBatteryStatus(
+		actualSpeech, _ = _getSpeechAndSoundForBatteryStatus(
 			systemPowerStatus=self.testPowerStatus,
 			context=_ReportContext.AC_STATUS_CHANGE,
 			oldPowerState=PowerState.AC_OFFLINE,
+			notification=PowerStatusNotification.MESSAGE,
 		)
 		self.assertEqual(
 			["Plugged in", "1 percent", "1 hour and 1 minute remaining"],
@@ -208,10 +217,11 @@ class Test_GetSpeechForBatteryStatus(unittest.TestCase):
 		self.testPowerStatus.ACLineStatus = PowerState.AC_OFFLINE
 		self.testPowerStatus.BatteryFlag = BatteryFlag.HIGH
 		self.testPowerStatus.BatteryLifeTime = 3660
-		actualSpeech = _getSpeechForBatteryStatus(
+		actualSpeech, _ = _getSpeechAndSoundForBatteryStatus(
 			systemPowerStatus=self.testPowerStatus,
 			context=_ReportContext.AC_STATUS_CHANGE,
 			oldPowerState=PowerState.AC_ONLINE,
+			notification=PowerStatusNotification.MESSAGE,
 		)
 		self.assertEqual(
 			["Unplugged", "1 percent", "1 hour and 1 minute remaining"],
@@ -222,10 +232,11 @@ class Test_GetSpeechForBatteryStatus(unittest.TestCase):
 		self.testPowerStatus.ACLineStatus = PowerState.AC_OFFLINE
 		self.testPowerStatus.BatteryFlag = BatteryFlag.HIGH
 		self.testPowerStatus.BatteryLifeTime = BATTERY_LIFE_TIME_UNKNOWN
-		actualSpeech = _getSpeechForBatteryStatus(
+		actualSpeech, _ = _getSpeechAndSoundForBatteryStatus(
 			systemPowerStatus=self.testPowerStatus,
 			context=_ReportContext.AC_STATUS_CHANGE,
 			oldPowerState=PowerState.AC_ONLINE,
+			notification=PowerStatusNotification.MESSAGE,
 		)
 		self.assertEqual(
 			["Unplugged", "1 percent"],
@@ -237,10 +248,11 @@ class Test_GetSpeechForBatteryStatus(unittest.TestCase):
 		self.testPowerStatus.BatteryFlag = BatteryFlag.HIGH
 		self.testPowerStatus.BatteryLifePercent = 7
 		self.testPowerStatus.BatteryLifeTime = BATTERY_LIFE_TIME_UNKNOWN
-		actualSpeech = _getSpeechForBatteryStatus(
+		actualSpeech, _ = _getSpeechAndSoundForBatteryStatus(
 			systemPowerStatus=self.testPowerStatus,
 			context=_ReportContext.AC_STATUS_CHANGE,
 			oldPowerState=PowerState.AC_ONLINE,
+			notification=PowerStatusNotification.MESSAGE,
 		)
 		self.assertEqual(
 			["Unplugged", "7 percent"],
