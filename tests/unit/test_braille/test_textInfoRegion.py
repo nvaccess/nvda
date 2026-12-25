@@ -30,7 +30,7 @@ class TestTextInfoRegionUpdate(unittest.TestCase):
 		provider.makeTextInfo = failingMakeTextInfo
 		region = TextInfoRegion(provider)
 		with (
-			patch("braille.regions.textInfo.log.error") as mockLogError,
+			patch("braille.regions.textInfo.log.exception") as mockLogException,
 			patch("braille.regions.textInfo.braille") as mockBraille,
 		):
 			mockBraille.handler.displayDimensions.numCols = 40
@@ -38,4 +38,4 @@ class TestTextInfoRegionUpdate(unittest.TestCase):
 			region.update()
 		self.assertFalse(region.hidePreviousRegions)
 		self.assertIn("hello world", region.rawText)
-		mockLogError.assert_called_once()
+		mockLogException.assert_called_once()

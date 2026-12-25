@@ -334,9 +334,8 @@ class TextInfoRegion(Region):
 		try:
 			start = readingInfo.obj.makeTextInfo(textInfos.POSITION_FIRST)
 		except Exception:
-			log.error(
+			log.exception(
 				f"Failed to get start TextInfo for {readingInfo.obj!r} while updating braille region",
-				exc_info=True,
 			)
 			self.hidePreviousRegions = False
 		else:
