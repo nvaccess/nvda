@@ -331,8 +331,14 @@ class TextInfoRegion(Region):
 		# The selection end doesn't have to be checked, Region.update() makes sure brailleSelectionEnd is valid.
 
 		# If this is not the start of the object, hide all previous regions.
-		start = readingInfo.obj.makeTextInfo(textInfos.POSITION_FIRST)
-		self.hidePreviousRegions = start.compareEndPoints(readingInfo, "startToStart") < 0
+		try:
+			start = readingInfo.obj.makeTextInfo(textInfos.POSITION_FIRST)
+			self.hidePreviousRegions = start.compareEndPoints(readingInfo, "startToStart") < 0
+		except Exception:
+			log.exception(
+				f"Failed to determine whether braille region starts at beginning of {readingInfo.obj!r}",
+			)
+			self.hidePreviousRegions = False
 		# Don't touch focusToHardLeft if it is already true
 		# For example, it can be set to True in getFocusContextRegions when this region represents the first new focus ancestor
 		# Alternatively, BrailleHandler._doNewObject can set this to True when this region represents the focus object and the focus ancestry didn't change

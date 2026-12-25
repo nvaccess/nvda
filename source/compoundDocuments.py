@@ -305,6 +305,8 @@ class TreeCompoundTextInfo(CompoundTextInfo):
 	def _findContentDescendant(self, obj):
 		while obj and controlTypes.State.FOCUSABLE not in obj.states:
 			obj = obj.firstChild
+		if obj is None:
+			raise LookupError("Could not find a focusable content descendant")
 		return obj
 
 	def _getTextInfos(self):
