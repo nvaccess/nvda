@@ -57,6 +57,7 @@ Previously, NVDA could stay silent and keep reporting the old window until focus
 
 #### Braille
 
+* Panning back on a braille display no longer skips the character immediately before a word-cut continuation mark when text wrap is enabled. (#21310, @daarshnicsanjeev)
 * HID braille displays connected via USB are now detected more reliably when they are plugged in. (#21294, @bramd)
 
 #### Web browsers

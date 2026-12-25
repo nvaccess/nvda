@@ -314,11 +314,12 @@ class BrailleBuffer(baseObject.AutoPropertyObject):
 		if startPos <= restrictPos:
 			self.windowStartPos = restrictPos
 			return
-		if config.conf["braille"]["textWrap"].calculated() in (
-			BrailleTextWrapFlag.NONE,
-			BrailleTextWrapFlag.MARK_WORD_CUTS,
-		):
+		textWrap = config.conf["braille"]["textWrap"].calculated()
+		if textWrap == BrailleTextWrapFlag.NONE:
 			self.windowStartPos = startPos
+			return
+		if textWrap == BrailleTextWrapFlag.MARK_WORD_CUTS:
+			self._setWindowStartPosForEnd(startPos, endPos)
 			return
 		try:
 			# Try not to split words across windows.
@@ -342,7 +343,18 @@ class BrailleBuffer(baseObject.AutoPropertyObject):
 			# Show paragraph start indicator if it is now at the left of the current braille window
 			if startPos <= len(paragraphStartMarker) + 1:
 				startPos = self.regionPosToBufferPos(region, regionStart)
+		self._setWindowStartPosForEnd(startPos, endPos)
+
+	def _setWindowStartPosForEnd(self, startPos: int, endPos: int) -> None:
+		"""Set windowStartPos and advance past cells displaced by continuation marks so endPos stays reachable."""
 		self.windowStartPos = startPos
+		while (
+			self.windowEndPos < endPos
+			and startPos < endPos - 1
+			and self._windowRowBufferOffsets[-1].showContinuationMark
+		):
+			startPos += 1
+			self.windowStartPos = startPos
 
 	def _nextWindow(self):
 		oldStart = self.windowStartPos

@@ -281,3 +281,64 @@ class TestCalculate(unittest.TestCase):
 			braille.buffers._WindowRowPositions(0, 16, False),
 		)
 		self.assertFalse(braille.handler.buffer._windowRowBufferOffsets[0].showContinuationMark)
+
+
+class TestPanBackContinuationMark(unittest.TestCase):
+	"""Verify panning backward does not skip characters displaced by continuation marks (#21310)."""
+
+	def tearDown(self):
+		_setTextWrap(BrailleTextWrapFlag.NONE)
+		braille.handler.buffer.brailleCells = []
+
+	def _withDimensions(self, numRows: int, numCols: int):
+		def _filter(
+			dimensions: braille.display.DisplayDimensions,
+		) -> braille.display.DisplayDimensions:
+			return braille.display.DisplayDimensions(numRows=numRows, numCols=numCols)
+
+		return _filter
+
+	def _assertPanForwardThenBackMatches(
+		self,
+		mode: BrailleTextWrapFlag,
+		numRows: int,
+		numCols: int,
+		cellCount: int,
+	) -> None:
+		dimFilter = self._withDimensions(numRows, numCols)
+		braille.extensions.filter_displayDimensions.register(dimFilter)
+		try:
+			_setTextWrap(mode)
+			buf = braille.handler.buffer
+			buf.brailleCells = [1] * cellCount
+			buf.windowStartPos = 0
+			buf._nextWindow()
+			forwardStart = buf.windowStartPos
+			forwardEnd = buf.windowEndPos
+			buf._nextWindow()
+			self.assertEqual(buf.windowStartPos, forwardEnd)
+			buf._previousWindow()
+			self.assertEqual(buf.windowStartPos, forwardStart)
+			self.assertEqual(buf.windowEndPos, forwardEnd)
+		finally:
+			braille.extensions.filter_displayDimensions.unregister(dimFilter)
+
+	def test_atWordBoundaries_singleRow40Cells(self):
+		"""Panning back on a 40-cell display with AT_WORD_BOUNDARIES preserves the char before the mark."""
+		self._assertPanForwardThenBackMatches(BrailleTextWrapFlag.AT_WORD_BOUNDARIES, 1, 40, 83)
+
+	def test_markWordCuts_singleRow40Cells(self):
+		"""Panning back on a 40-cell display with MARK_WORD_CUTS preserves the char before the mark."""
+		self._assertPanForwardThenBackMatches(BrailleTextWrapFlag.MARK_WORD_CUTS, 1, 40, 83)
+
+	def test_atWordBoundaries_singleRow20Cells(self):
+		"""Panning back on a 20-cell display with AT_WORD_BOUNDARIES preserves the char before the mark."""
+		self._assertPanForwardThenBackMatches(BrailleTextWrapFlag.AT_WORD_BOUNDARIES, 1, 20, 83)
+
+	def test_markWordCuts_multiRow2x20(self):
+		"""Panning back on a 2x20 display with MARK_WORD_CUTS accounts for both continuation marks."""
+		self._assertPanForwardThenBackMatches(BrailleTextWrapFlag.MARK_WORD_CUTS, 2, 20, 100)
+
+	def test_none_singleRow40Cells(self):
+		"""Panning back with text wrap disabled continues to match forward windows."""
+		self._assertPanForwardThenBackMatches(BrailleTextWrapFlag.NONE, 1, 40, 83)
