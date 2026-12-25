@@ -10,6 +10,7 @@ from unittest.mock import MagicMock, patch
 
 import textInfos
 from braille.regions.textInfo import TextInfoRegion
+
 from ..textProvider import BasicTextProvider
 
 
