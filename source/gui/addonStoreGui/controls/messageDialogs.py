@@ -606,12 +606,25 @@ class UpdatableAddonsDialog(
 			log.debug("no updatable add-ons found")
 			return
 
+		if config.conf is None:
+			log.debug("config is not initialized, discarding add-on update check result")
+			return
+		if config.conf["addonStore"]["automaticUpdates"] != automaticUpdates:
+			log.debug("automatic add-on update setting changed during check, discarding result")
+			return
+
 		log.debug("updatable add-ons found")
 
 		match automaticUpdates:
 			case AddonsAutomaticUpdate.NOTIFY:
 
 				def delayCreateDialog():
+					if (
+						config.conf is None
+						or AddonsAutomaticUpdate.NOTIFY != config.conf["addonStore"]["automaticUpdates"]
+					):
+						log.debug("automatic add-on update notifications are disabled, skipping dialog")
+						return
 					if cls._getActiveInstance() is not None:
 						log.debug("updatable add-ons dialog is already open, skipping dialog creation")
 						return

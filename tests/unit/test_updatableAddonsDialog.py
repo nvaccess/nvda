@@ -195,3 +195,115 @@ class TestUpdatableAddonsDialogSingleton(unittest.TestCase):
 		mockCallAfter.assert_called_once()
 		mockThread.assert_called_once()
 		mockThread.return_value.start.assert_called_once()
+
+	def test_updateModeChangedToDisabledDuringCheckDiscardsResult(self) -> None:
+		fakeAddon = Mock()
+		mockDataManager = Mock()
+		assert messageDialogs.config.conf is not None
+		addonStoreConf = messageDialogs.config.conf["addonStore"]
+
+		def changeSettingDuringLookup(_onDisplayableError: Any) -> list[Any]:
+			addonStoreConf["automaticUpdates"] = AddonsAutomaticUpdate.DISABLED
+			return [fakeAddon]
+
+		mockDataManager._addonsPendingUpdate.side_effect = changeSettingDuringLookup
+
+		with (
+			patch.object(messageDialogs.NVDAState, "shouldWriteToDisk", return_value=True),
+			patch.dict(
+				addonStoreConf,
+				{"automaticUpdates": AddonsAutomaticUpdate.UPDATE},
+			),
+			patch.object(messageDialogs, "addonDataManager", mockDataManager),
+			patch.object(messageDialogs.wx, "CallAfter") as mockCallAfter,
+			patch.object(messageDialogs.threading, "Thread") as mockThread,
+		):
+			UpdatableAddonsDialog._checkForUpdatableAddons()
+
+		mockCallAfter.assert_not_called()
+		mockThread.assert_not_called()
+
+	def test_updateModeChangedToNotifyDuringCheckDiscardsResult(self) -> None:
+		fakeAddon = Mock()
+		mockDataManager = Mock()
+		assert messageDialogs.config.conf is not None
+		addonStoreConf = messageDialogs.config.conf["addonStore"]
+
+		def changeSettingDuringLookup(_onDisplayableError: Any) -> list[Any]:
+			addonStoreConf["automaticUpdates"] = AddonsAutomaticUpdate.NOTIFY
+			return [fakeAddon]
+
+		mockDataManager._addonsPendingUpdate.side_effect = changeSettingDuringLookup
+
+		with (
+			patch.object(messageDialogs.NVDAState, "shouldWriteToDisk", return_value=True),
+			patch.dict(
+				addonStoreConf,
+				{"automaticUpdates": AddonsAutomaticUpdate.UPDATE},
+			),
+			patch.object(messageDialogs, "addonDataManager", mockDataManager),
+			patch.object(messageDialogs.wx, "CallAfter") as mockCallAfter,
+			patch.object(messageDialogs.threading, "Thread") as mockThread,
+		):
+			UpdatableAddonsDialog._checkForUpdatableAddons()
+
+		mockCallAfter.assert_not_called()
+		mockThread.assert_not_called()
+
+	def test_configClearedDuringCheckDiscardsResult(self) -> None:
+		fakeAddon = Mock()
+		mockDataManager = Mock()
+		assert messageDialogs.config.conf is not None
+		originalConf = messageDialogs.config.conf
+
+		def clearConfigDuringLookup(_onDisplayableError: Any) -> list[Any]:
+			messageDialogs.config.conf = None
+			return [fakeAddon]
+
+		mockDataManager._addonsPendingUpdate.side_effect = clearConfigDuringLookup
+
+		with (
+			patch.object(messageDialogs.NVDAState, "shouldWriteToDisk", return_value=True),
+			patch.dict(
+				originalConf["addonStore"],
+				{"automaticUpdates": AddonsAutomaticUpdate.UPDATE},
+			),
+			patch.object(messageDialogs.config, "conf", originalConf),
+			patch.object(messageDialogs, "addonDataManager", mockDataManager),
+			patch.object(messageDialogs.wx, "CallAfter") as mockCallAfter,
+			patch.object(messageDialogs.threading, "Thread") as mockThread,
+		):
+			UpdatableAddonsDialog._checkForUpdatableAddons()
+
+		mockCallAfter.assert_not_called()
+		mockThread.assert_not_called()
+
+	def test_queuedNotificationSkippedWhenDisabledBeforeDialogRuns(self) -> None:
+		queuedCallbacks: list[Callable[[], None]] = []
+		fakeAddon = Mock()
+		mockDataManager = Mock()
+		mockDataManager._addonsPendingUpdate.return_value = [fakeAddon]
+		assert messageDialogs.config.conf is not None
+		addonStoreConf = messageDialogs.config.conf["addonStore"]
+
+		with (
+			patch.object(messageDialogs.NVDAState, "shouldWriteToDisk", return_value=True),
+			patch.dict(
+				addonStoreConf,
+				{"automaticUpdates": AddonsAutomaticUpdate.NOTIFY},
+			),
+			patch.object(messageDialogs, "addonDataManager", mockDataManager),
+			patch.object(messageDialogs.wx, "CallAfter", side_effect=queuedCallbacks.append),
+			patch.object(messageDialogs.winsound, "MessageBeep") as mockBeep,
+			patch.object(messageDialogs, "displayDialogAsModal") as mockModal,
+			patch.object(messageDialogs.gui, "mainFrame", self.parentFrame),
+		):
+			UpdatableAddonsDialog._checkForUpdatableAddons()
+			self.assertEqual(len(queuedCallbacks), 1)
+
+			addonStoreConf["automaticUpdates"] = AddonsAutomaticUpdate.DISABLED
+			queuedCallbacks[0]()
+
+		mockBeep.assert_not_called()
+		mockModal.assert_not_called()
+		self.assertIsNone(UpdatableAddonsDialog._getActiveInstance())
