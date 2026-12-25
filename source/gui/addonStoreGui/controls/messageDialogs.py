@@ -1,5 +1,5 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2023-2026 NV Access Limited, Cyrille Bougot
+# Copyright (C) 2023-2026 NV Access Limited, Cyrille Bougot, Mohamad Mehdi Hashembeigi
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
 
@@ -10,6 +10,7 @@ import threading
 from time import sleep
 from typing import (
 	TYPE_CHECKING,
+	ClassVar,
 	Self,
 )
 import weakref
@@ -395,12 +396,31 @@ class UpdatableAddonsDialog(
 
 	helpId = "AutomaticAddonUpdates"
 	onDisplayableError = DisplayableError.OnDisplayableErrorT()
+	_instance: ClassVar[weakref.ref[UpdatableAddonsDialog] | None] = None
+
+	@classmethod
+	def _getActiveInstance(cls) -> UpdatableAddonsDialog | None:
+		"""Return the currently open dialog instance, if one exists."""
+		if cls._instance is None:
+			return None
+		instance = cls._instance()
+		if instance is None or not bool(instance):
+			cls._instance = None
+			return None
+		return instance
+
+	@classmethod
+	def _clearInstance(cls, dialog: UpdatableAddonsDialog | None = None) -> None:
+		"""Clear the tracked active dialog instance."""
+		if dialog is None or (cls._instance is not None and cls._instance() is dialog):
+			cls._instance = None
 
 	def __init__(self, parent: wx.Window, addonsPendingUpdate: list[_AddonGUIModel]):
 		# Translators: The warning of a dialog
 		super().__init__(parent, title=pgettext("addonStore", "Add-on updates available"))
 		self.addonsPendingUpdate = addonsPendingUpdate
 		self._setupUI()
+		type(self)._instance = weakref.ref(self)
 		self.Raise()
 		self.SetFocus()
 
@@ -484,7 +504,9 @@ class UpdatableAddonsDialog(
 		"""Open the Add-on Store to update add-ons"""
 		# call later so current dialog is dismissed and doesn't block the store from opening
 		wx.CallLater(100, gui.mainFrame.onAddonStoreUpdatableCommand, None)
+		UpdatableAddonsDialog._clearInstance(self)
 		self.EndModal(wx.ID_CLOSE)
+		self.DestroyLater()
 
 	def onUpdateAllButton(self, evt: wx.CommandEvent):
 		from gui.addonStoreGui.viewModels.store import AddonStoreVM
@@ -545,6 +567,7 @@ class UpdatableAddonsDialog(
 			def postInstall():
 				installingDialog.done()
 				# let the dialog exit.
+				UpdatableAddonsDialog._clearInstance(self)
 				self.DestroyLater()
 				self.SetReturnCode(wx.ID_CLOSE)
 				wx.CallLater(500, promptUserForRestart)
@@ -552,6 +575,7 @@ class UpdatableAddonsDialog(
 			return wx.CallAfter(postInstall)
 
 		# let the dialog exit.
+		UpdatableAddonsDialog._clearInstance(self)
 		self.DestroyLater()
 		self.SetReturnCode(wx.ID_CLOSE)
 
@@ -562,10 +586,15 @@ class UpdatableAddonsDialog(
 
 	@classmethod
 	def _checkForUpdatableAddons(cls):
-		if not NVDAState.shouldWriteToDisk() or (
-			AddonsAutomaticUpdate.DISABLED == config.conf["addonStore"]["automaticUpdates"]
-		):
+		if config.conf is None:
+			log.debug("config is not initialized, skipping add-on update check")
+			return
+		automaticUpdates = config.conf["addonStore"]["automaticUpdates"]
+		if not NVDAState.shouldWriteToDisk() or AddonsAutomaticUpdate.DISABLED == automaticUpdates:
 			log.debug("automatic add-on updates are disabled")
+			return
+		if AddonsAutomaticUpdate.NOTIFY == automaticUpdates and cls._getActiveInstance() is not None:
+			log.debug("updatable add-ons dialog is already open, skipping update check")
 			return
 		log.debug("checking for updatable add-ons")
 
@@ -577,14 +606,37 @@ class UpdatableAddonsDialog(
 			log.debug("no updatable add-ons found")
 			return
 
+		if config.conf is None:
+			log.debug("config is not initialized, discarding add-on update check result")
+			return
+		if config.conf["addonStore"]["automaticUpdates"] != automaticUpdates:
+			log.debug("automatic add-on update setting changed during check, discarding result")
+			return
+
 		log.debug("updatable add-ons found")
 
-		match config.conf["addonStore"]["automaticUpdates"]:
+		match automaticUpdates:
 			case AddonsAutomaticUpdate.NOTIFY:
 
 				def delayCreateDialog():
+					if (
+						config.conf is None
+						or AddonsAutomaticUpdate.NOTIFY != config.conf["addonStore"]["automaticUpdates"]
+					):
+						log.debug("automatic add-on update notifications are disabled, skipping dialog")
+						return
+					if cls._getActiveInstance() is not None:
+						log.debug("updatable add-ons dialog is already open, skipping dialog creation")
+						return
+					if gui.mainFrame is None:
+						log.debug("mainFrame is unavailable, skipping dialog creation")
+						return
 					winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
-					displayDialogAsModal(cls(gui.mainFrame, addonsPendingUpdate))
+					dialog = cls(gui.mainFrame, addonsPendingUpdate)
+					try:
+						displayDialogAsModal(dialog)
+					finally:
+						cls._clearInstance(dialog)
 
 				wx.CallAfter(delayCreateDialog)
 

@@ -70,6 +70,8 @@ Previously, NVDA could stay silent and keep reporting the old window until focus
 
 #### Add-on Store
 
+* Scheduled automatic add-on update checks no longer open multiple "Add-on updates available" dialogs while one is already open. (#21309, @mohamadmehdihashembeigi)
+
 #### Magnifier
 
 * The Magnifier now adapts when the screen resolution or orientation changes, or another display is used, including after it has been turned off and on. (#21146, @JulienCochuyt)
