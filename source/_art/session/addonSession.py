@@ -398,10 +398,20 @@ class HostExitObservationFailure:
 		return f"Control connection was lost and waiting for host exit failed: {self.error}"
 
 
+@_failureRecord
+class InvalidHostRootServiceFailure:
+	"""The host responded to a request for its root service, but the returned object was invalid."""
+
+	@override
+	def __str__(self) -> str:
+		return "host did not provide a valid root service"
+
+
 #: The possible causes of a session entering ``FAILING``.
 type AddonSessionFailure = (
 	StartupOperationFailure
 	| HostReportedStartupFailure
+	| InvalidHostRootServiceFailure
 	| StartTimeoutFailure
 	| HostUnresponsiveFailure
 	| ControlConnectionLostFailure
@@ -803,7 +813,7 @@ class AddonSession[HostPipeEnd]:
 		:raises _DeadlineExpiredError: If the lookup or diagnosis of a lost connection times out.
 		:raises HostLaunchError: If the worker cannot start, the lookup fails or the session fails.
 		"""
-		outcome: list[HostRootService | Exception] = []
+		outcome: list[HostRootService | Exception | None] = []
 		conn = self._conn
 		assert conn is not None
 
@@ -851,6 +861,10 @@ class AddonSession[HostPipeEnd]:
 				self._fail(StartupOperationFailure(StartupOperation.FETCH_HOST_ROOT, result))
 			assert self._failure is not None
 			raise HostLaunchError(self._failure) from result
+		elif result is None:
+			self._fail(InvalidHostRootServiceFailure())
+			assert self._failure is not None
+			raise HostLaunchError(self._failure)
 		return result
 
 	def _waitForReady(self, deadline: float) -> None:

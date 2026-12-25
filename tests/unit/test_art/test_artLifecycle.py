@@ -38,6 +38,7 @@ from _art.session.addonSession import (
 	HostShutdownError,
 	HostShutdownExitFailure,
 	HostUnresponsiveFailure,
+	InvalidHostRootServiceFailure,
 	SessionState,
 	ShutdownOperation,
 	ShutdownOperationFailure,
@@ -1325,6 +1326,23 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		for stopWhileStarting in (False, True):
 			with self.subTest(stopWhileStarting=stopWhileStarting):
 				self.disconnectBetweenHostFailureReportAndDetection(stopWhileStarting)
+
+	def test_noneRootServiceIsRejected(self) -> None:
+		"""A host that returns None as its root service fails startup."""
+
+		def body(conn: Connection) -> None:
+			assert conn._conn is not None
+			conn._conn._HANDLERS[rpyc.core.consts.HANDLE_GETROOT] = lambda conn: None
+			entrypoint._signalReadiness(conn)
+
+		session = self.makeSession(ThreadHostController("name", makeHostRun(body)))
+		with self.assertRaises(HostLaunchError) as caught:
+			session.start()
+		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
+		failure = session.failure
+		self.assertIsInstance(failure, InvalidHostRootServiceFailure)
+		self.assertIs(caught.exception.failure, failure)
+		self.assertTrue(waitForState(session, SessionState.FAILED))
 
 
 class TestConcurrentShutdown(unittest.TestCase):
