@@ -314,6 +314,7 @@ class BrailleBuffer(baseObject.AutoPropertyObject):
 		if startPos <= restrictPos:
 			self.windowStartPos = restrictPos
 			return
+		assert config.conf is not None
 		textWrap = config.conf["braille"]["textWrap"].calculated()
 		if textWrap == BrailleTextWrapFlag.NONE:
 			self.windowStartPos = startPos

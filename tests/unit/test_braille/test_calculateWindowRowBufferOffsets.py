@@ -288,6 +288,7 @@ class TestPanBackContinuationMark(unittest.TestCase):
 
 	def tearDown(self):
 		_setTextWrap(BrailleTextWrapFlag.NONE)
+		assert braille.handler is not None
 		braille.handler.buffer.brailleCells = []
 
 	def _withDimensions(self, numRows: int, numCols: int):
@@ -309,6 +310,7 @@ class TestPanBackContinuationMark(unittest.TestCase):
 		braille.extensions.filter_displayDimensions.register(dimFilter)
 		try:
 			_setTextWrap(mode)
+			assert braille.handler is not None
 			buf = braille.handler.buffer
 			buf.brailleCells = [1] * cellCount
 			buf.windowStartPos = 0
