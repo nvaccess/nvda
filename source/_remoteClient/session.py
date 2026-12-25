@@ -528,10 +528,6 @@ class LeaderSession(RemoteSession):
 			RemoteMessageType.CHANNEL_JOINED,
 			self.handleChannelJoined,
 		)
-		self.transport.registerInbound(
-			RemoteMessageType.SET_BRAILLE_INFO,
-			self.sendBrailleInfo,
-		)
 
 	def registerCallbacks(self) -> None:
 		if self.callbacksAdded:
