@@ -34,6 +34,7 @@ class HostRootService(Service):
 		"""
 		super().__init__()
 		self._conn: rpyc.Connection | None = None
+		self._shutdownError: Exception | None = None
 
 	@override
 	def on_connect(self, conn: rpyc.Connection) -> None:
@@ -105,6 +106,9 @@ class HostRootService(Service):
 		"""
 		try:
 			self.terminate()
+		except Exception as e:
+			self._shutdownError = e
+			raise
 		finally:
 			# Closing the connection can call on_disconnect() before close() returns.
 			# Clear our reference first so coreRoot cannot reuse the connection during teardown.

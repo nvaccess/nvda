@@ -1344,6 +1344,31 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		self.assertIs(caught.exception.failure, failure)
 		self.assertTrue(waitForState(session, SessionState.FAILED))
 
+	def test_HostRaisingDuringShutdownFailsSession(self) -> None:
+		"""A failure during host termination should still fail the session, even if the host exits."""
+		realTerminate = HostRootService.terminate
+
+		def terminate(self: HostRootService) -> None:
+			if self.terminated:
+				return
+			realTerminate(self)
+			raise RuntimeError("Something went wrong!")
+
+		session = self.makeSession()
+		session.start()
+		self.assertIs(session.state, SessionState.READY)
+		with (
+			patch("_art.host.rootService.HostRootService.terminate", new=terminate),
+			self.assertRaises(HostShutdownError) as caught,
+		):
+			session.stop()
+		self.assertIn(session.state, (SessionState.FAILING, SessionState.FAILED))
+		failure = cast("HostShutdownExitFailure", session.failure)
+		self.assertIsInstance(failure, HostShutdownExitFailure)
+		self.assertEqual(failure.exitStatus, 1)
+		self.assertIs(caught.exception.failure, failure)
+		self.assertTrue(waitForState(session, SessionState.FAILED))
+
 
 class TestConcurrentShutdown(unittest.TestCase):
 	"""Exercise stop ownership and startup handoff without live transport threads."""

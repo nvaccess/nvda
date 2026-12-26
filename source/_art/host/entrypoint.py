@@ -73,6 +73,9 @@ def run(stream: Stream) -> None:
 	finally:
 		log.debug("ART host control connection closed")
 		conn.close()
+	shutdownError, service._shutdownError = service._shutdownError, None
+	if shutdownError is not None:
+		raise shutdownError
 
 
 def _signalReadiness(conn: Connection[HostRootService, CoreRootService], failure: str | None = None) -> None:
