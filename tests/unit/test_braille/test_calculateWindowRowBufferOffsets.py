@@ -355,7 +355,7 @@ class TestPanBackContinuationMark(unittest.TestCase):
 			buf._nextWindow()  # starts at 76
 			buf._previousWindow()
 			self.assertEqual(buf.windowEndPos, 76)
-			self.assertIn(2, buf.windowBrailleCells)
+			self.assertIn(2, buf._get_windowBrailleCells())
 		finally:
 			braille.extensions.filter_displayDimensions.unregister(dimFilter)
 
