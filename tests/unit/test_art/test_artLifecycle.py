@@ -2783,7 +2783,12 @@ class TestChildExitDetection(unittest.TestCase):
 
 	def test_stoppingDuringLaunchEndsLaunch(self) -> None:
 		"""Closing a session that is still waiting for readiness makes ``start`` give up, without a failure."""
-		session = self.makeSession(makeHostRun(entrypoint._signalReadiness))
+
+		def body(conn: Connection[HostRootService, CoreRootService]) -> None:
+			self.assertTrue(waitForState(session, SessionState.STOPPING))
+			entrypoint._signalReadiness(conn)
+
+		session = self.makeSession(makeHostRun(body))
 		startError: list[BaseException] = []
 
 		def start() -> None:
@@ -2795,15 +2800,13 @@ class TestChildExitDetection(unittest.TestCase):
 		starter = threading.Thread(target=start, daemon=True)
 		starter.start()
 		# Anything other than ``NEW`` means launch has begun.
-		self.assertTrue(
-			waitForState(session, *(set(SessionState) - {SessionState.NEW})),
-		)
+		self.assertTrue(waitForState(session, SessionState.STARTING))
 		session.stop()
 		starter.join(_TIMEOUT)
 		self.assertFalse(starter.is_alive(), "start did not return after the session was closed")
 		self.assertIsInstance(startError[0], HostLaunchError)
-		self.assertIs(session.state, SessionState.STOPPED)
 		self.assertIsNone(session.failure)
+		self.assertIs(session.state, SessionState.STOPPED)
 
 	def test_exitStatusIsNoneBeforeStart(self) -> None:
 		"""There is no exit status for a host that was never started."""
