@@ -359,6 +359,26 @@ class TestPanBackContinuationMark(unittest.TestCase):
 		finally:
 			braille.extensions.filter_displayDimensions.unregister(dimFilter)
 
+	def test_markWordCuts_singleRow40Cells_afterBufferRefresh(self):
+		"""Panning back after a buffer refresh turns a space nonblank at displaySize still preserves cell 39."""
+		dimFilter = self._withDimensions(1, 40)
+		braille.extensions.filter_displayDimensions.register(dimFilter)
+		try:
+			_setTextWrap(BrailleTextWrapFlag.MARK_WORD_CUTS)
+			assert braille.handler is not None
+			buf = braille.handler.buffer
+			buf.brailleCells = [1] * 39 + [2, 0] + [1] * 59
+			buf.windowStartPos = 0
+			buf._nextWindow()
+			saved = buf.windowStartPos  # 40
+			buf.brailleCells[40] = 1
+			buf.windowStartPos = saved
+			buf._previousWindow()
+			self.assertEqual(buf.windowEndPos, 40)
+			self.assertIn(2, buf._get_windowBrailleCells())
+		finally:
+			braille.extensions.filter_displayDimensions.unregister(dimFilter)
+
 	def test_none_singleRow40Cells(self):
 		"""Panning back with text wrap disabled continues to match forward windows."""
 		self._assertPanForwardThenBackMatches(BrailleTextWrapFlag.NONE, 1, 40, 83)

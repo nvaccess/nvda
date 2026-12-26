@@ -311,16 +311,16 @@ class BrailleBuffer(baseObject.AutoPropertyObject):
 					break
 		else:
 			restrictPos = 0
+		assert config.conf is not None
+		textWrap = config.conf["braille"]["textWrap"].calculated()
+		if textWrap == BrailleTextWrapFlag.MARK_WORD_CUTS:
+			self._setWindowStartPosForEnd(max(startPos, restrictPos), endPos, checkAllRows=True)
+			return
 		if startPos <= restrictPos:
 			self.windowStartPos = restrictPos
 			return
-		assert config.conf is not None
-		textWrap = config.conf["braille"]["textWrap"].calculated()
 		if textWrap == BrailleTextWrapFlag.NONE:
 			self.windowStartPos = startPos
-			return
-		if textWrap == BrailleTextWrapFlag.MARK_WORD_CUTS:
-			self._setWindowStartPosForEnd(startPos, endPos, checkAllRows=True)
 			return
 		try:
 			# Try not to split words across windows.
