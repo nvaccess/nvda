@@ -50,6 +50,8 @@ The dialog is still shown when using the Find dialog (`NVDA+control+f`). (#7422,
 NVDA uses factory defaults instead, and warns that installing that version will reset the configuration. (#18905, @akj)
 * NVDA now announces the newly focused window after switching windows with `alt+tab` or `windows+tab`, such as from Windows Terminal to Firefox, or after hiding or closing a window.
 Previously, NVDA could stay silent and keep reporting the old window until focus moved again. (#20822, @nibarAhmed)
+* The uninstaller now shows an error if NVDA is running, instead of uninstalling it and leaving the user without speech or braille.
+Silent uninstallation is not affected. (#2890)
 
 #### Performance
 

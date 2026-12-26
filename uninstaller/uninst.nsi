@@ -85,6 +85,15 @@ StrCpy $0 "1028"
 StrCpy $LANGUAGE $0
 SetRegView 64
 ReadRegStr $INSTDIR ${INSTDIR_REG_ROOT} "${INSTDIR_REG_KEY}" "InstallDir"
+; Refuse to uninstall a running copy of NVDA, as its user would be left without speech or braille #2890
+; nvda_slave shows the error, as it can be translated there.
+; Any other exit code means that the check itself failed, which should not prevent uninstallation.
+IfSilent done
+StrCpy $0 0
+ExecWait '"$INSTDIR\nvda_slave.exe" checkCanUninstall' $0
+IntCmp $0 3 0 done done
+Abort
+done:
 FunctionEnd
 
 Section "Uninstall"
