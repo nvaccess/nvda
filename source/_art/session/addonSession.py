@@ -530,22 +530,22 @@ class AddonSession[HostPipeEnd]:
 			Defaults to :const:`_STARTUP_TIMEOUT`.
 		:param stopTimeout: Seconds allowed for cooperative shutdown before core tries to terminate the host.
 			Defaults to :const:`_SHUTDOWN_TIMEOUT`.
-		:raises ValueError: If any duration is non-positive or non-finite,
+		:raises ValueError: If any duration is non-positive or greater than threading.TIMEOUT_MAX,
 			or ``consecutiveHeartbeatMissLimit`` is non-positive.
 		:raises TypeError: If ``consecutiveHeartbeatMissLimit`` is not an integer.
 		"""
-		if not 0 < exitConfirmGrace < float("inf"):
-			raise ValueError("exitConfirmGrace must be finite and positive")
-		if not 0 < heartbeatInterval < float("inf"):
-			raise ValueError("heartbeatInterval must be finite and positive")
+		if not 0 < exitConfirmGrace <= threading.TIMEOUT_MAX:
+			raise ValueError("exitConfirmGrace must be positive and no more than threading.TIMEOUT_MAX")
+		if not 0 < heartbeatInterval <= threading.TIMEOUT_MAX:
+			raise ValueError("heartbeatInterval must be positive and no more than threading.TIMEOUT_MAX")
 		if not isinstance(consecutiveHeartbeatMissLimit, int):
 			raise TypeError("consecutiveHeartbeatMissLimit must be integral.")
 		if not 0 < consecutiveHeartbeatMissLimit:
 			raise ValueError("consecutiveHeartbeatMissLimit must be positive.")
-		if not 0 < startTimeout < float("inf"):
-			raise ValueError("startTimeout must be finite and positive")
-		if not 0 < stopTimeout < float("inf"):
-			raise ValueError("stopTimeout must be finite and positive")
+		if not 0 < startTimeout <= threading.TIMEOUT_MAX:
+			raise ValueError("startTimeout must be positive and no more than threading.TIMEOUT_MAX")
+		if not 0 < stopTimeout <= threading.TIMEOUT_MAX:
+			raise ValueError("stopTimeout must be positive and no more than threading.TIMEOUT_MAX")
 
 		self._controller = controller
 		self._log = getLogger(controller.name)
@@ -685,15 +685,15 @@ class AddonSession[HostPipeEnd]:
 
 		:param timeout: Seconds allowed for launch, readiness and fetching the host's root service,
 			or ``None`` to use the configured default.
-		:raises ValueError: If the supplied timeout is non-positive or non-finite.
+		:raises ValueError: If the supplied timeout is non-positive or greater than threading.TIMEOUT_MAX.
 		:raises RuntimeError: If the session has already been started or stopped.
 		:raises HostLaunchError: If startup fails, times out or is interrupted by a stop request.
 			A startup timeout has a :class:`TimeoutError` as its cause.
 			A successful stop leaves the session ``STOPPED`` with no recorded failure.
 		"""
 		timeout = timeout if timeout is not None else self._startTimeout
-		if not 0 < timeout < float("inf"):
-			raise ValueError("startupTimeout must be finite and positive")
+		if not 0 < timeout <= threading.TIMEOUT_MAX:
+			raise ValueError("timeout must be positive and no more than threading.TIMEOUT_MAX")
 		with self._stateChanged:
 			if self._state is not SessionState.NEW:
 				raise RuntimeError(f"Add-on session has already been started (state: {self._state.name})")
@@ -1124,11 +1124,11 @@ class AddonSession[HostPipeEnd]:
 
 		:param timeout: Seconds allowed for cooperative shutdown, or ``None`` for the configured default.
 			The timeout starts after any outstanding launch completes.
-		:raises ValueError: If the supplied timeout is non-positive or non-finite.
+		:raises ValueError: If the supplied timeout is non-positive or greater than threading.TIMEOUT_MAX.
 		:raises HostShutdownError: If the session fails while this call is waiting for it to stop.
 		"""
-		if timeout is not None and not 0 < timeout < float("inf"):
-			raise ValueError("timeout must be finite and positive")
+		if timeout is not None and not 0 < timeout <= threading.TIMEOUT_MAX:
+			raise ValueError("timeout must be positive and no more than threading.TIMEOUT_MAX")
 		with self._stateChanged:
 			oldState = self._state
 			match oldState:

@@ -21,7 +21,7 @@ import weakref
 from contextlib import suppress
 from functools import partial
 from types import SimpleNamespace, TracebackType
-from typing import TYPE_CHECKING, Any, Never, cast
+from typing import TYPE_CHECKING, Any, Final, Never, cast
 from unittest.mock import MagicMock, PropertyMock, patch
 
 import rpyc
@@ -66,6 +66,15 @@ if TYPE_CHECKING:
 _TIMEOUT: float = 3.0
 #: Grace given to a host to exit once its control connection closes, in tests that expect it not to.
 _SHORT_GRACE: float = 0.2
+
+INVALID_TIMEOUTS: Final[tuple[float, ...]] = (
+	float("-inf"),
+	-1.23,
+	0,
+	threading.TIMEOUT_MAX + 1,
+	float("inf"),
+	float("nan"),
+)
 
 
 def fakeHostCommand(fakeHost: str, behaviour: str, *arguments: str) -> list[str]:
@@ -804,21 +813,21 @@ class TestAddonSessionLaunch(unittest.TestCase):
 	def test_invalidExitConfirmGraceIsRejected(self) -> None:
 		"""Passing a non-positive or infinite value to ``AddonSession()`` fails."""
 		controller = MagicMock()
-		for exitConfirmGrace in (0, -1.23, float("inf"), float("-inf"), float("nan")):
+		for exitConfirmGrace in INVALID_TIMEOUTS:
 			with self.subTest(exitConfirmGrace=exitConfirmGrace), self.assertRaises(ValueError):
 				AddonSession(controller, exitConfirmGrace=exitConfirmGrace)
 
 	def test_invalidStartTimeoutIsRejected(self) -> None:
 		"""Passing a non-positive or infinite value to ``AddonSession()`` fails."""
 		controller = MagicMock()
-		for startTimeout in (0, -1.23, float("inf"), float("-inf"), float("nan")):
+		for startTimeout in INVALID_TIMEOUTS:
 			with self.subTest(startTimeout=startTimeout), self.assertRaises(ValueError):
 				AddonSession(controller, startTimeout=startTimeout)
 
 	def test_invalidStopTimeoutIsRejected(self) -> None:
 		"""Passing a non-positive or infinite value to ``AddonSession()`` fails."""
 		controller = MagicMock()
-		for stopTimeout in (0, -1.23, float("inf"), float("-inf"), float("nan")):
+		for stopTimeout in INVALID_TIMEOUTS:
 			with self.subTest(stopTimeout=stopTimeout), self.assertRaises(ValueError):
 				AddonSession(controller, stopTimeout=stopTimeout)
 
@@ -826,7 +835,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 		"""Passing a non-positive or infinite value to ``AddonSession.start`` fails."""
 		controller = MagicMock()
 		session = AddonSession(controller)
-		for timeout in (0, -1.23, float("inf"), float("-inf"), float("nan")):
+		for timeout in INVALID_TIMEOUTS:
 			with self.subTest(timeout=timeout):
 				with self.assertRaises(ValueError):
 					session.start(timeout=timeout)
@@ -837,10 +846,7 @@ class TestAddonSessionLaunch(unittest.TestCase):
 	def test_stopRejectsInvalidTimeout(self) -> None:
 		"""Passing a non-positive or infinite value to ``AddonSession.start`` fails."""
 		session = AddonSession(MagicMock())
-		for timeout, state in itertools.product(
-			(0, -1.23, float("inf"), float("-inf"), float("nan")),
-			SessionState,
-		):
+		for timeout, state in itertools.product(INVALID_TIMEOUTS, SessionState):
 			with (
 				patch.object(session, "_state", new=state),
 				patch.object(session, "_stopHost") as stopHost,
@@ -2443,7 +2449,7 @@ class TestStartupTimeout(unittest.TestCase):
 		"""Nonpositive and infinite timeouts are rejected."""
 		controller = MagicMock()
 		session = AddonSession(controller)
-		for timeout in (0, -1, float("inf"), float("-inf"), float("nan")):
+		for timeout in INVALID_TIMEOUTS:
 			with self.subTest(timeout=timeout):
 				with self.assertRaises(ValueError):
 					session.start(timeout=timeout)
@@ -2914,7 +2920,7 @@ class TestHeartbeat(unittest.TestCase):
 	def test_invalidHeartbeatIntervalIsRejected(self) -> None:
 		"""Passing a non-positive or infinite value of ``heartbeatInterval`` to ``AddonSession()`` fails."""
 		controller = MagicMock()
-		for heartbeatInterval in (0, -42, float("inf"), float("-inf"), float("nan")):
+		for heartbeatInterval in INVALID_TIMEOUTS:
 			with self.subTest(heartbeatInterval=heartbeatInterval), self.assertRaises(ValueError):
 				AddonSession(controller, heartbeatInterval=heartbeatInterval)
 
