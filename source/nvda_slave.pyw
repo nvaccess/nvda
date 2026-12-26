@@ -70,6 +70,28 @@ def main():
 			)
 		elif action == "unregisterInstall":
 			installer.unregisterInstallation()
+		elif action == "checkCanUninstall":
+			# Only look for the copy being uninstalled, which is the one this process belongs to.
+			# A portable copy may be running to provide speech or braille during uninstallation.
+			# Wait, as a copy on the secure desktop may still be exiting after the UAC prompt.
+			if installer._waitForRunningNVDAProcesses([globalVars.appDir]):
+				import winUser
+
+				winUser.MessageBox(
+					0,
+					_(
+						# Translators: the message that is shown when the user tries to uninstall NVDA
+						# while it is running.
+						"NVDA cannot be uninstalled while it is running.\n"
+						"Please exit NVDA, then run the uninstaller again.\n"
+						"NVDA may also be running on another logged-on user account.",
+					),
+					# Translators: the title of the error dialog that is shown when NVDA cannot be uninstalled.
+					_("Cannot Uninstall NVDA"),
+					winUser.MB_ICONERROR,
+				)
+				# The uninstaller only stops for this exit code (see uninstaller/uninst.nsi).
+				sys.exit(3)
 		elif action == "fixCOMRegistrations":
 			import COMRegistrationFixes
 
