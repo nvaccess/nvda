@@ -6,7 +6,7 @@
 # Łukasz Golonka, Aaron Cannon, Adriani90, André-Abush Clause, Dawid Pieper,
 # Takuya Nishimoto, jakubl7545, Tony Malykh, Rob Meredith,
 # Burman's Computer and Education Ltd, hwf1324, Cary-rowen, Christopher Proß, Tianze
-# Neil Soiffer, Ryan McCleary, Wang Chong, Kefas Lungu, Andrew Johnson, Carter Temm.
+# Neil Soiffer, Ryan McCleary, Wang Chong, Kefas Lungu, Andrew Johnson, Carter Temm, DAISY Consortium, George Kerscher, Noelia Ruiz Martínez.
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
@@ -82,6 +82,7 @@ from config.configFlags import (
 	TypingEcho,
 	LoggingLevel,
 	BrailleMode,
+	DpubRolesLevel,
 )
 from logHandler import log
 from synthDriverHandler import SynthDriver, changeVoice, getSynth, getSynthList, setSynth
@@ -3294,6 +3295,8 @@ class DocumentFormattingPanel(SettingsPanel):
 
 		sHelper.addItem(wx.StaticText(self, label=self.panelDescription))
 
+		assert config.conf is not None
+
 		# Translators: This is the label for a group of document formatting options in the
 		# document formatting settings panel
 		fontGroupText = _("Font")
@@ -3620,6 +3623,21 @@ class DocumentFormattingPanel(SettingsPanel):
 		self.clickableCheckBox = elementsGroup.addItem(wx.CheckBox(elementsGroupBox, label=_("&Clickable")))
 		self.clickableCheckBox.Value = config.conf["documentFormatting"]["reportClickable"]
 
+		dpubRolesChoices = [i.displayString for i in DpubRolesLevel]
+		self.dpubRolesLevelCombo = sHelper.addLabeledControl(
+			# Translators: This is the label for a combobox controlling the reporting of DPUB roles in the document formatting settings panel.
+			# Possible choices are None, Some, Most, or All.
+			_("DPUB roles reporting:"),
+			wx.Choice,
+			choices=dpubRolesChoices,
+		)
+		self.bindHelpEvent(
+			"DocumentFormattingDpubRolesLevel",
+			self.dpubRolesLevelCombo,
+		)
+		reportDpubRoles = config.conf["documentFormatting"]["reportDpubRoles"]
+		self.dpubRolesLevelCombo.SetSelection(reportDpubRoles)
+
 		# Translators: This is the label for a checkbox in the
 		# document formatting settings panel.
 		detectFormatAfterCursorText = _("Report formatting chan&ges after the cursor (can cause a lag)")
@@ -3643,6 +3661,7 @@ class DocumentFormattingPanel(SettingsPanel):
 		self.linkTypeCheckBox.Enable(evt.IsChecked())
 
 	def onSave(self):
+		assert config.conf is not None
 		config.conf["documentFormatting"]["detectFormatAfterCursor"] = (
 			self.detectFormatAfterCursorCheckBox.IsChecked()
 		)
@@ -3693,6 +3712,7 @@ class DocumentFormattingPanel(SettingsPanel):
 		config.conf["documentFormatting"]["reportFrames"] = self.framesCheckBox.Value
 		config.conf["documentFormatting"]["reportFigures"] = self.figuresCheckBox.Value
 		config.conf["documentFormatting"]["reportClickable"] = self.clickableCheckBox.Value
+		config.conf["documentFormatting"]["reportDpubRoles"] = self.dpubRolesLevelCombo.GetSelection()
 
 
 class DocumentNavigationPanel(SettingsPanel):

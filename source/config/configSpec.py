@@ -2,7 +2,8 @@
 # Copyright (C) 2006-2026 NV Access Limited, Babbage B.V., Davy Kager, Bill Dengler, Julien Cochuyt,
 # Joseph Lee, Dawid Pieper, mltony, Bram Duvigneau, Cyrille Bougot, Rob Meredith,
 # Burman's Computer and Education Ltd., Leonard de Ruijter, Łukasz Golonka, Cary-rowen,
-# Wang Chong, Kefas Lungu, Carter Temm
+# Wang Chong, Kefas Lungu, Carter Temm,
+# DAISY Consortium, George Kerscher, Noelia Ruiz Martínez
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
@@ -288,6 +289,8 @@ schemaVersion = integer(min=0, default={latestSchemaVersion})
 	reportFrames = boolean(default=true)
 	reportFigures = boolean(default=true)
 	reportClickable = boolean(default=true)
+		# 0: None, 1: Some, 2: Most, 3: All
+	reportDpubRoles = integer(default=1,min=0,max=3)
 
 [documentNavigation]
 	# Hidden option to eagerly initialize Chinese word segmentation even when the current languages do not use it.
