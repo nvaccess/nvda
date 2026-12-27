@@ -310,13 +310,34 @@ def getWindowsLanguage():
 	return localeName
 
 
+class _NVDATranslations(gettext.GNUTranslations):
+	"""Translations which fall back to the untranslated English message when a plural form is empty.
+
+	A plural message can be partially translated, i.e. only some of its plural forms are filled in.
+	Such a message is still included in the compiled catalog,
+	so by default gettext returns an empty string for the missing forms.
+	This causes errors when formatting the string, or results in nothing being reported to the user.
+	"""
+
+	def ngettext(self, msgid1: str, msgid2: str, n: int) -> str:
+		return super().ngettext(msgid1, msgid2, n) or (msgid1 if n == 1 else msgid2)
+
+	def npgettext(self, context: str, msgid1: str, msgid2: str, n: int) -> str:
+		return super().npgettext(context, msgid1, msgid2, n) or (msgid1 if n == 1 else msgid2)
+
+
 def _createGettextTranslation(
 	localeName: str,
 ) -> tuple[(None | gettext.GNUTranslations | gettext.NullTranslations), (str | None)]:
 	if localeName in LANGS_WITHOUT_TRANSLATIONS:
 		return gettext.translation("nvda", fallback=True), localeName
 	try:
-		trans = gettext.translation("nvda", localedir="locale", languages=[localeName])
+		trans = gettext.translation(
+			"nvda",
+			localedir="locale",
+			languages=[localeName],
+			class_=_NVDATranslations,
+		)
 		return trans, localeName
 	except OSError:
 		log.debugWarning(f"couldn't set the translation service locale to {localeName}")

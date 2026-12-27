@@ -5,7 +5,11 @@
 
 """Unit tests for the languageHandler module."""
 
-import unittest  # noqa: I001
+import contextlib  # noqa: I001
+import os
+import struct
+import tempfile
+import unittest
 import winBindings.kernel32
 import languageHandler
 from languageHandler import LCID_NONE
@@ -429,3 +433,88 @@ class test_getAvailableLanguages(unittest.TestCase):
 		userDefaultLangCode, userDefaultLangDesc = languageHandler.getAvailableLanguages()[0]
 		self.assertEqual(userDefaultLangCode, "Windows")
 		self.assertNotIn(userDefaultLangCode, userDefaultLangDesc)
+
+
+def _compileCatalog(messages: dict[str, str]) -> bytes:
+	"""Compiles messages to the binary format of gettext .mo files.
+	:param messages: Maps message identifiers to translations, both in the form in which .mo files store them:
+		plural forms are separated by a null character, and a context is separated from its message by \\x04.
+	:return: The content of the .mo file.
+	"""
+	entries = sorted((key.encode("utf-8"), value.encode("utf-8")) for key, value in messages.items())
+	HEADER_SIZE = 7 * 4
+	TABLE_SIZE = len(entries) * 2 * 4
+	tables = b""
+	strings = b""
+	stringsOffset = HEADER_SIZE + 2 * TABLE_SIZE
+	for column in range(2):
+		for entry in entries:
+			tables += struct.pack("<2I", len(entry[column]), stringsOffset + len(strings))
+			strings += entry[column] + b"\0"
+	header = struct.pack(
+		"<7I",
+		0x950412DE,  # Magic number
+		0,  # Version
+		len(entries),
+		HEADER_SIZE,
+		HEADER_SIZE + TABLE_SIZE,
+		0,  # Size of the optional hash table
+		stringsOffset,
+	)
+	return header + tables + strings
+
+
+class Test_partiallyTranslatedPlurals(unittest.TestCase):
+	"""Tests that plural forms missing from a translation fall back to English."""
+
+	LANG = "it"
+	CATALOG = {  # noqa: RUF012
+		"": "Content-Type: text/plain; charset=UTF-8\nPlural-Forms: nplurals=2; plural=(n != 1);\n",
+		"%d percent\0%d percent": "%d percento\0",
+		"%d row\0%d rows": "\0%d righe",
+		"%d item\0%d items": "%d elemento\0%d elementi",
+		"addonStore\x04%d add-on\0%d add-ons": "%d componente\0",
+		"addonStore\x04%d update\0%d updates": "\0%d aggiornamenti",
+	}
+
+	def setUp(self):
+		tempDir = tempfile.TemporaryDirectory()
+		self.addCleanup(tempDir.cleanup)
+		messagesDir = os.path.join(tempDir.name, "locale", self.LANG, "LC_MESSAGES")
+		os.makedirs(messagesDir)
+		with open(os.path.join(messagesDir, "nvda.mo"), "wb") as f:
+			f.write(_compileCatalog(self.CATALOG))
+		# Translations are looked up relative to the current directory.
+		with contextlib.chdir(tempDir.name):
+			self.translation, localeName = languageHandler._createGettextTranslation(self.LANG)
+		self.assertEqual(localeName, self.LANG)
+
+	def test_missingPluralFallsBackToEnglish(self):
+		self.assertEqual(self.translation.ngettext("%d percent", "%d percent", 50) % 50, "50 percent")
+		self.assertEqual(self.translation.ngettext("%d percent", "%d percent", 1) % 1, "1 percento")
+
+	def test_missingSingularFallsBackToEnglish(self):
+		self.assertEqual(self.translation.ngettext("%d row", "%d rows", 1), "%d row")
+		self.assertEqual(self.translation.ngettext("%d row", "%d rows", 2), "%d righe")
+
+	def test_missingFormWithContextFallsBackToEnglish(self):
+		self.assertEqual(
+			self.translation.npgettext("addonStore", "%d add-on", "%d add-ons", 2),
+			"%d add-ons",
+		)
+		self.assertEqual(
+			self.translation.npgettext("addonStore", "%d add-on", "%d add-ons", 1),
+			"%d componente",
+		)
+		self.assertEqual(
+			self.translation.npgettext("addonStore", "%d update", "%d updates", 1),
+			"%d update",
+		)
+
+	def test_completeTranslationIsUsed(self):
+		self.assertEqual(self.translation.ngettext("%d item", "%d items", 1), "%d elemento")
+		self.assertEqual(self.translation.ngettext("%d item", "%d items", 2), "%d elementi")
+
+	def test_untranslatedMessageIsInEnglish(self):
+		self.assertEqual(self.translation.ngettext("%d link", "%d links", 1), "%d link")
+		self.assertEqual(self.translation.ngettext("%d link", "%d links", 2), "%d links")
