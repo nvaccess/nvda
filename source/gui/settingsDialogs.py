@@ -3627,7 +3627,7 @@ class DocumentFormattingPanel(SettingsPanel):
 		self.dpubRolesLevelCombo = sHelper.addLabeledControl(
 			# Translators: This is the label for a combobox controlling the reporting of DPUB roles in the document formatting settings panel.
 			# Possible choices are None, Some, Most, or All.
-			_("DPUB roles:"),
+			_("DPUB roles reporting:"),
 			wx.Choice,
 			choices=dpubRolesChoices,
 		)
