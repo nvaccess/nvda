@@ -1367,6 +1367,7 @@ class GlobalCommands(ScriptableObject):
 	def script_toggleReportDpubRoles(self, gesture: inputCore.InputGesture):
 		dpubRolesLevel = DpubRolesLevel
 		numVals = len(dpubRolesLevel)
+		assert config.conf is not None
 		state = dpubRolesLevel(
 			(config.conf.getConfigValue("documentFormatting", "reportDpubRoles") + 1) % numVals,
 		)
