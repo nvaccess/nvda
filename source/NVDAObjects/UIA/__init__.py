@@ -1382,6 +1382,19 @@ class UIA(Window):
 
 			clsList.append(chromium.ChromiumUIA)
 		elif (
+			self.UIAElement.cachedFrameworkID == "Rune"
+			and not self.UIAIsWindowElement
+			and UIAControlType != UIAHandler.UIA_WindowControlTypeId
+		):
+			from . import rune, web
+
+			if self.UIATextPattern and self.role == controlTypes.Role.DOCUMENT:
+				clsList.append(rune.RuneUIADocument)
+			else:
+				if self.role == controlTypes.Role.LIST:
+					clsList.append(web.List)
+				clsList.append(rune.RuneUIA)
+		elif (
 			self.role == controlTypes.Role.DOCUMENT
 			and UIAAutomationId == "Microsoft.Windows.PDF.DocumentView"
 		):

@@ -11,8 +11,10 @@ from unittest.mock import Mock, patch
 import api
 import controlTypes
 import eventHandler
-from NVDAObjects.UIA import ListItem, MenuItem, UIA, _NetFrameworkWinFormsComboBox
+from NVDAObjects.behaviors import EditableTextWithAutoSelectDetection
+from NVDAObjects.UIA import ListItem, MenuItem, UIA, _NetFrameworkWinFormsComboBox, rune, web
 import oleacc
+import textInfos
 import UIAHandler
 from winBindings import user32
 
@@ -222,3 +224,127 @@ class TestNetFrameworkWinFormsComboBox(unittest.TestCase):
 		):
 			listItem.event_UIA_elementSelected()
 		focus.event_valueChange.assert_not_called()
+
+
+class TestRuneOverlayClasses(unittest.TestCase):
+	def _makeRuneObject(
+		self,
+		*,
+		controlType: int,
+		role: controlTypes.Role,
+		states: set[controlTypes.State] | None = None,
+		textPattern: object | None = None,
+		isWindowElement: bool = False,
+	) -> UIA:
+		obj = UIA.__new__(UIA)
+		obj.UIAElement = Mock(
+			cachedControlType=controlType,
+			cachedClassName="",
+			cachedFrameworkID="Rune",
+		)
+		obj.UIAAutomationId = ""
+		obj.UIAFrameworkId = "Rune"
+		obj.windowClassName = "RuneWindow"
+		obj.UIAIsWindowElement = isWindowElement
+		obj.UIATextPattern = textPattern
+		obj.role = role
+		obj.states = set() if states is None else states
+		return obj
+
+	def _makeRuneDocument(
+		self,
+		*,
+		role: controlTypes.Role = controlTypes.Role.DOCUMENT,
+		states: set[controlTypes.State],
+	) -> rune.RuneUIADocument:
+		doc = rune.RuneUIADocument.__new__(rune.RuneUIADocument)
+		doc.role = role
+		doc.states = states
+		return doc
+
+	def _findOverlays(self, obj: UIA) -> list[type]:
+		clsList: list[type] = []
+		parentEl = Mock(cachedAutomationId="")
+		with (
+			patch.object(UIA, "_getUIACacheablePropertyValue", return_value=False),
+			patch.object(UIAHandler, "handler") as mockHandler,
+			patch("NVDAObjects.window.Window.findOverlayClasses"),
+		):
+			mockHandler.baseTreeWalker.GetParentElementBuildCache.return_value = parentEl
+			obj.findOverlayClasses(clsList)
+		return clsList
+
+	def test_documentWithTextPatternUsesRuneUIADocument(self) -> None:
+		for states in ({controlTypes.State.READONLY}, set()):
+			with self.subTest(states=states):
+				textPattern = Mock(SupportedTextSelection=UIAHandler.UIA.SupportedTextSelection_None)
+				obj = self._makeRuneObject(
+					controlType=UIAHandler.UIA_DocumentControlTypeId,
+					role=controlTypes.Role.DOCUMENT,
+					states=states,
+					textPattern=textPattern,
+				)
+				self.assertEqual(
+					self._findOverlays(obj),
+					[rune.RuneUIADocument, EditableTextWithAutoSelectDetection, UIA],
+				)
+
+	def test_documentWithoutTextPatternUsesRuneUIA(self) -> None:
+		obj = self._makeRuneObject(
+			controlType=UIAHandler.UIA_DocumentControlTypeId,
+			role=controlTypes.Role.DOCUMENT,
+			textPattern=None,
+		)
+		self.assertEqual(self._findOverlays(obj), [rune.RuneUIA, UIA])
+
+	def test_listAndGenericChildUseRuneWebOverlays(self) -> None:
+		listObj = self._makeRuneObject(
+			controlType=UIAHandler.UIA_ListControlTypeId,
+			role=controlTypes.Role.LIST,
+		)
+		self.assertEqual(self._findOverlays(listObj), [web.List, rune.RuneUIA, UIA])
+		textObj = self._makeRuneObject(
+			controlType=UIAHandler.UIA_TextControlTypeId,
+			role=controlTypes.Role.STATICTEXT,
+		)
+		self.assertEqual(self._findOverlays(textObj), [rune.RuneUIA, UIA])
+
+	def test_windowElementSkipsRuneWebOverlay(self) -> None:
+		winObj = self._makeRuneObject(
+			controlType=UIAHandler.UIA_WindowControlTypeId,
+			role=controlTypes.Role.WINDOW,
+			isWindowElement=True,
+		)
+		self.assertEqual(self._findOverlays(winObj), [UIA])
+
+	def test_readOnlyDocumentUsesUIAWebTreeInterceptor(self) -> None:
+		doc = self._makeRuneDocument(states={controlTypes.State.READONLY})
+		self.assertTrue(doc.shouldCreateTreeInterceptor)
+		self.assertIs(doc.treeInterceptorClass, web.UIAWebTreeInterceptor)
+
+	def test_editableOrNonDocumentRejectsTreeInterceptor(self) -> None:
+		cases = (
+			(controlTypes.Role.DOCUMENT, set()),
+			(controlTypes.Role.DOCUMENT, {controlTypes.State.EDITABLE}),
+			(controlTypes.Role.PANE, {controlTypes.State.READONLY}),
+		)
+		for role, states in cases:
+			with self.subTest(role=role, states=states):
+				doc = self._makeRuneDocument(role=role, states=states)
+				self.assertFalse(doc.shouldCreateTreeInterceptor)
+				with self.assertRaises(NotImplementedError):
+					_ = doc.treeInterceptorClass
+
+	def test_runeTextInfoStripsHeadingLevel(self) -> None:
+		cases = (
+			({"heading-level": 2, "bold": True}, {"bold": True}),
+			({"bold": True}, {"bold": True}),
+		)
+		for rawField, expectedField in cases:
+			with self.subTest(rawField=rawField):
+				info = object.__new__(rune.RuneUIATextInfo)
+				fmt = textInfos.FieldCommand("formatChange", textInfos.FormatField(rawField))
+				with patch.object(web.UIAWebTextInfo, "_getFormatFieldAtRange", return_value=fmt):
+					result = info._getFormatFieldAtRange(Mock(), {})
+				self.assertIs(result, fmt)
+				self.assertEqual(fmt.field, expectedField)
