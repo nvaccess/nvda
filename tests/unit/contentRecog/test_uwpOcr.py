@@ -113,6 +113,32 @@ class TestOrderWordsForReading(unittest.TestCase):
 		)
 		self.assertEqual(_readingOrder(line, "en-US"), "Page 1 عندي 5 تفاحات 2 of the book")
 
+	def test_rtlPhraseSplitAcrossLtrRow(self):
+		"""Splitting a left-to-right row inside a right-to-left phrase doesn't change the reading order."""
+		line = _line(("Welcome", 10), ("بكم", 150), ("مرحبا", 250), ("to", 350), ("NVDA", 450))
+		for splitAt in range(1, len(line)):
+			with self.subTest(splitAt=splitAt):
+				parts = uwpOcr._orderWordsForReading([line[:splitAt], line[splitAt:]], "en-US")
+				self.assertEqual(
+					[word["x"] for part in parts for word in part],
+					[10, 250, 150, 350, 450],
+				)
+
+	def test_ltrRowSplitAfterRtlPhrase(self):
+		"""A part of a left-to-right row which is mostly right-to-left is still read as left-to-right."""
+		line = _line(("Welcome", 8), ("بكم", 165), ("مرحبا", 223), ("to", 307), ("NVDA", 349))
+		for word, width in zip(line, (146, 48, 74, 32, 92), strict=True):
+			word.update(width=width, height=38)
+		parts = uwpOcr._orderWordsForReading([line[:3], line[3:]], "en-US")
+		self.assertEqual([[word["x"] for word in part] for part in parts], [[8, 223, 165], [307, 349]])
+
+	def test_ltrRowColumnsWithRtlEdgesKeptApart(self):
+		"""Widely separated columns of a left-to-right row are not joined, even when Arabic is on both sides."""
+		left = _line(("Name", 10), ("محمد", 70))
+		right = _line(("علي", 600), ("Name", 660))
+		ordered = uwpOcr._orderWordsForReading([left, right], "en-US")
+		self.assertEqual([[word["x"] for word in line] for line in ordered], [[10, 70], [600, 660]])
+
 	def test_tieUsesRecognitionLanguage(self):
 		line = _line(("hello", 100), ("مرحبا", 300))
 		self.assertEqual(_readingOrder(line, "ar-SA"), "مرحبا hello")

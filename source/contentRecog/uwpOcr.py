@@ -10,6 +10,7 @@ from ctypes import (  # noqa: I001
 	POINTER,
 )
 import enum
+import itertools
 import json
 import unicodedata
 from winBindings.gdi32 import RGBQUAD
@@ -267,15 +268,62 @@ def _groupLinesIntoRows(lines: list[list[_OcrWord]]) -> list[list[list[_OcrWord]
 	return rows
 
 
+def _getWordGaps(line: list[_OcrWord]) -> list[float]:
+	"""Get the horizontal gaps between consecutive words of a recognized line."""
+	words = sorted(line, key=lambda word: float(word["x"]))
+	return [
+		float(nextWord["x"]) - (float(word["x"]) + float(word["width"]))
+		for word, nextWord in itertools.pairwise(words)
+	]
+
+
+def _isBreakInsideRtlRun(line: list[_OcrWord], nextLine: list[_OcrWord]) -> bool:
+	"""Whether the break between two lines on the same left-to-right row splits a run of right-to-left words.
+
+	This is the case when the strongly directional words on both sides of the break are right-to-left,
+	and the gap between the lines is no wider than a word or the spaces between the words of either line,
+	so that separate columns of text are kept apart.
+	"""
+	lineDirections = [_getWordDirection(_getWordText(word)) for word in line]
+	nextLineDirections = [_getWordDirection(_getWordText(word)) for word in nextLine]
+	lastDirection = next((d for d in reversed(lineDirections) if d is not None), None)
+	firstDirection = next((d for d in nextLineDirections if d is not None), None)
+	if lastDirection is not _TextDirection.RTL or firstDirection is not _TextDirection.RTL:
+		return False
+	gap = min(float(word["x"]) for word in nextLine) - max(
+		float(word["x"]) + float(word["width"]) for word in line
+	)
+	maxGap = max(
+		[float(word["height"]) for word in line + nextLine] + _getWordGaps(line) + _getWordGaps(nextLine),
+	)
+	return gap <= maxGap
+
+
+def _joinSplitRtlRuns(row: list[list[_OcrWord]]) -> list[list[_OcrWord]]:
+	"""Join the lines of a left-to-right row which split a run of right-to-left words.
+
+	:param row: The lines on the row, from left to right.
+	:return: The lines, with lines that split a right-to-left run joined.
+	"""
+	joined = [list(row[0])]
+	for line in row[1:]:
+		if _isBreakInsideRtlRun(joined[-1], line):
+			joined[-1].extend(line)
+		else:
+			joined.append(list(line))
+	return joined
+
+
 def _orderWordsForReading(
 	lines: list[list[_OcrWord]],
 	language: str,
 ) -> list[list[_OcrWord]]:
 	"""Order recognized lines and their words in reading order.
 
-	Right-to-left lines which Windows OCR split into several lines on the same row are joined,
-	so that their parts are read from right to left.
-	Left-to-right lines are kept as returned by the OCR engine.
+	Windows OCR sometimes splits a row of text into several lines.
+	The direction of such a row is decided from all its words, not from each line.
+	The lines of a right-to-left row are joined, so that their parts are read from right to left.
+	The lines of a left-to-right row are kept apart, unless a break splits a run of right-to-left words.
 
 	:param lines: The lines of words, as returned by the OCR engine.
 	:param language: The recognition language, e.g. ``ar-SA``.
@@ -285,10 +333,12 @@ def _orderWordsForReading(
 	ordered: list[list[_OcrWord]] = []
 	for row in _groupLinesIntoRows(lines):
 		rowWords = [word for line in row for word in line]
-		if len(row) > 1 and _isRtlLine(rowWords, isRtlLanguage):
+		if len(row) == 1:
+			ordered.append(_orderLineWords(row[0], isRtlLanguage))
+		elif _isRtlLine(rowWords, isRtlLanguage):
 			ordered.append(_orderLineWords(rowWords, isRtlLanguage))
 		else:
-			ordered.extend(_orderLineWords(line, isRtlLanguage) for line in row)
+			ordered.extend(_orderRtlRunsInLtrLine(line) for line in _joinSplitRtlRuns(row))
 	return ordered
 
 
