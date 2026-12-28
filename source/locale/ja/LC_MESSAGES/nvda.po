@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: nvda\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 07:26+0000\n"
-"PO-Revision-Date: 2026-12-14 00:17\n"
+"POT-Creation-Date: 2026-12-23 03:42+0000\n"
+"PO-Revision-Date: 2026-12-28 00:14\n"
 "Last-Translator: \n"
 "Language-Team: Japanese\n"
 "Language: ja_JP\n"
@@ -16,6 +16,55 @@ msgstr ""
 "X-Crowdin-Language: ja\n"
 "X-Crowdin-File: nvda.pot\n"
 "X-Crowdin-File-ID: 2\n"
+
+#. Translators: The shortcut key used to start NVDA.
+#. This should normally be left as is, but might be changed for some locales
+#. if the default key causes problems for the normal locale keyboard layout.
+#. The key must be formatted as described in this article:
+#. http://msdn.microsoft.com/en-us/library/3zb1shc6%28v=vs.84%29.aspx
+#: _installer.py:500
+msgid "CTRL+ALT+N"
+msgstr "CTRL+ALT+N"
+
+#. Translators: A label for a shortcut in start menu and a menu entry in NVDA menu (to go to NVDA website).
+#: _installer.py:523
+msgid "NVDA web site"
+msgstr "NVDA ウェブサイト"
+
+#. Translators: A label for a shortcut item in start menu to uninstall NVDA from the computer.
+#: _installer.py:532
+msgid "Uninstall NVDA"
+msgstr "NVDAのアンインストール"
+
+#. Translators: A label for a shortcut item in start menu to open current user's NVDA configuration directory.
+#: _installer.py:542
+msgid "Explore NVDA user configuration directory"
+msgstr "NVDAユーザー設定フォルダーを開く"
+
+#. Translators: The label of the NVDA Documentation menu in the Start Menu.
+#: _installer.py:553
+msgid "Documentation"
+msgstr "説明"
+
+#. Translators: The label of the Start Menu item to open the Commands Quick Reference document.
+#: _installer.py:556
+msgid "Commands Quick Reference"
+msgstr "NVDA コマンド一覧表"
+
+#. Translators: A label for a shortcut in start menu to open NVDA user guide.
+#: _installer.py:565
+msgid "User Guide"
+msgstr "NVDA ユーザーガイド"
+
+#. Translators: A label for a shortcut in start menu to open NVDA what's new.
+#: _installer.py:574
+msgid "What's new"
+msgstr "最新情報"
+
+#. Translators: A file extension label for NVDA add-on package.
+#: _installer.py:716
+msgid "NVDA add-on package"
+msgstr "NVDA アドオン パッケージ"
 
 #. Translators: shown when an addon API version string is unknown
 #. Translators: The word for an unknown control type.
@@ -1605,6 +1654,9 @@ msgstr "アドオンに対する操作が失敗しました。ログファイル
 #. Translators: The title of an error message dialog.
 #. Translators: The title of the message when a downloaded update file could not be preserved.
 #. Translators: the title of an error message dialog
+#. Translators: Title of the error dialog shown when Windows restart fails.
+#. Translators: The title of a dialog presented when an error occurs.
+#. Translators: Title of an error dialog shown when an error occurs while creating a portable copy of NVDA.
 #. Translators: The title of a dialog presented when an error occurs.
 #. Translators: the title of an error message dialog
 #. Translators: The title of an error message dialog.
@@ -1612,9 +1664,6 @@ msgstr "アドオンに対する操作が失敗しました。ログファイル
 #. Translators: The title of an error message dialog.
 #. Translators: Title of an error message.
 #. Translators: An title for an error displayed when saving user defined input gestures fails.
-#. Translators: Title of the error dialog shown when Windows restart fails.
-#. Translators: The title of a dialog presented when an error occurs.
-#. Translators: Title of an error dialog shown when an error occurs while creating a portable copy of NVDA.
 #. Translators: the title of an error message dialog
 #. Translators: The title of an error message dialog.
 #. Translators: A message indicating that an error occurred.
@@ -1629,13 +1678,13 @@ msgstr "アドオンに対する操作が失敗しました。ログファイル
 #. Translators: Title of a dialog
 #: core.py:119 documentationUtils.py:74 updateCheck.py:433 updateCheck.py:748
 #: updateCheck.py:919 gui\__init__.py:252 gui\__init__.py:260
-#: gui\__init__.py:277 gui\addonGui.py:137 gui\addonGui.py:257
+#: gui\__init__.py:277 gui\_installerGui.py:182 gui\_installerGui.py:242
+#: gui\_installerGui.py:935 gui\addonGui.py:137 gui\addonGui.py:257
 #: gui\configProfiles.py:221 gui\configProfiles.py:258
 #: gui\configProfiles.py:311 gui\configProfiles.py:323
 #: gui\configProfiles.py:332 gui\configProfiles.py:376
 #: gui\configProfiles.py:554 gui\configProfiles.py:569
 #: gui\configProfiles.py:580 gui\inputGestures.py:946 gui\inputGestures.py:960
-#: gui\installerGui.py:182 gui\installerGui.py:242 gui\installerGui.py:935
 #: gui\logViewer.py:112 gui\logViewer.py:143 gui\message.py:171
 #: gui\settingsDialogs.py:1047 gui\settingsDialogs.py:1089
 #: gui\settingsDialogs.py:1107 gui\settingsDialogs.py:6149
@@ -4557,55 +4606,6 @@ msgstr "キーボード入力のエミュレート"
 msgid "Miscellaneous"
 msgstr "全般"
 
-#. Translators: The shortcut key used to start NVDA.
-#. This should normally be left as is, but might be changed for some locales
-#. if the default key causes problems for the normal locale keyboard layout.
-#. The key must be formatted as described in this article:
-#. http://msdn.microsoft.com/en-us/library/3zb1shc6%28v=vs.84%29.aspx
-#: installer.py:500
-msgid "CTRL+ALT+N"
-msgstr "CTRL+ALT+N"
-
-#. Translators: A label for a shortcut in start menu and a menu entry in NVDA menu (to go to NVDA website).
-#: installer.py:523
-msgid "NVDA web site"
-msgstr "NVDA ウェブサイト"
-
-#. Translators: A label for a shortcut item in start menu to uninstall NVDA from the computer.
-#: installer.py:532
-msgid "Uninstall NVDA"
-msgstr "NVDAのアンインストール"
-
-#. Translators: A label for a shortcut item in start menu to open current user's NVDA configuration directory.
-#: installer.py:542
-msgid "Explore NVDA user configuration directory"
-msgstr "NVDAユーザー設定フォルダーを開く"
-
-#. Translators: The label of the NVDA Documentation menu in the Start Menu.
-#: installer.py:553
-msgid "Documentation"
-msgstr "説明"
-
-#. Translators: The label of the Start Menu item to open the Commands Quick Reference document.
-#: installer.py:556
-msgid "Commands Quick Reference"
-msgstr "NVDA コマンド一覧表"
-
-#. Translators: A label for a shortcut in start menu to open NVDA user guide.
-#: installer.py:565
-msgid "User Guide"
-msgstr "NVDA ユーザーガイド"
-
-#. Translators: A label for a shortcut in start menu to open NVDA what's new.
-#: installer.py:574
-msgid "What's new"
-msgstr "最新情報"
-
-#. Translators: A file extension label for NVDA add-on package.
-#: installer.py:716
-msgid "NVDA add-on package"
-msgstr "NVDA アドオン パッケージ"
-
 #. Translators: This is the name of the back key found on multimedia keyboards for controlling the web-browser.
 #: keyLabels.py:15
 msgid "back"
@@ -6832,7 +6832,7 @@ msgstr "NVDA バージョン {version} への更新がダウンロードされ�
 
 #. Translators: The label of a button to review add-ons prior to NVDA update.
 #. Translators: The label of a button to launch the add-on compatibility review dialog.
-#: updateCheck.py:542 updateCheck.py:664 gui\installerGui.py:490
+#: updateCheck.py:542 updateCheck.py:664 gui\_installerGui.py:490
 msgid "&Review add-ons..."
 msgstr "アドオンの互換性の確認(&R)..."
 
@@ -6952,7 +6952,7 @@ msgstr "寄付を終了(&D)"
 
 #. Translators: Message shown to users when attempting to update NVDA
 #. on a computer which is being remotely controlled via NVDA Remote Access
-#: updateCheck.py:1008 gui\installerGui.py:709
+#: updateCheck.py:1008 gui\_installerGui.py:709
 msgid "Updating NVDA when connected to NVDA Remote Access as the controlled computer is not recommended. "
 msgstr "NVDA Remote Accessで制御されるPCとして接続されているときにNVDAを更新することは推奨されません。"
 
@@ -6971,10 +6971,10 @@ msgstr "現在アクティブな接続は、更新中または更新後に継続
 #. Translators: Title of the warning dialog shown when enabling a risky logging level.
 #. Translators: The title of a dialog.
 #. Translators: Title of warning dialog
-#: updateCheck.py:1019 gui\_SetURLDialog.py:113 gui\configProfiles.py:539
-#: gui\installerGui.py:568 gui\installerGui.py:726 gui\settingsDialogs.py:2013
-#: gui\settingsDialogs.py:6456 screenCurtain\_screenCurtain.py:70
-#: _remoteClient\dialogs.py:291
+#: updateCheck.py:1019 gui\_SetURLDialog.py:113 gui\_installerGui.py:568
+#: gui\_installerGui.py:726 gui\configProfiles.py:539
+#: gui\settingsDialogs.py:2013 gui\settingsDialogs.py:6456
+#: screenCurtain\_screenCurtain.py:70 _remoteClient\dialogs.py:291
 msgid "Warning"
 msgstr "警告"
 
@@ -7022,7 +7022,7 @@ msgstr "{longName} ({name})\n"
 
 #. Translators: the message that is shown when the user tries to install an add-on
 #. from windows explorer and NVDA is not running.
-#: nvda_slave.pyw:117
+#: nvda_slave.pyw:115
 #, python-brace-format
 msgid "Cannot install NVDA add-on from {path}.\n"
 "You must be running NVDA to be able to install add-ons."
@@ -12427,7 +12427,7 @@ msgstr "指定されたURLへの接続に成功しました。"
 #. Translators: Title of a dialog shown when a portable copy of NVDA is created.
 #. Translators: The message title displayed when copying configuration to system settings was successful.
 #. Translators: Title of success dialog
-#: gui\_SetURLDialog.py:177 gui\installerGui.py:147 gui\installerGui.py:946
+#: gui\_SetURLDialog.py:177 gui\_installerGui.py:147 gui\_installerGui.py:946
 #: gui\settingsDialogs.py:1053 _remoteClient\dialogs.py:280
 msgid "Success"
 msgstr "完了"
@@ -12778,6 +12778,314 @@ msgstr "ダウンロードした NVDA への更新"
 #: gui\__init__.py:991
 msgid "Please wait"
 msgstr "お待ちください"
+
+#. Translators: The message displayed when NVDA has been successfully updated,
+#. shown in the post-install dialog.
+#: gui\_installerGui.py:131
+msgid "Successfully updated your installation of NVDA. It is recommended to restart Windows after updating. NVDA may malfunction without a restart."
+msgstr "インストールされたNVDAが正常に更新されました。アップデートの後でWindowsを再起動することをお勧めします。再起動をしないとNVDAが正常に動作しない可能性があります。"
+
+#. Translators: The message displayed when NVDA has been successfully installed,
+#. shown in the post-install dialog.
+#: gui\_installerGui.py:139
+msgid "Successfully installed NVDA. It is recommended to restart Windows after installing. NVDA may malfunction without a restart."
+msgstr "NVDAが正常にインストールされました。インストールの後でWindowsを再起動することをお勧めします。再起動をしないとNVDAが正常に動作しない可能性があります。"
+
+#. Translators: Button in the post-install dialog to start the newly installed NVDA.
+#: gui\_installerGui.py:153
+msgid "&Start NVDA"
+msgstr "NVDAを開始(&S)"
+
+#. Translators: Button in the post-install dialog to restart Windows immediately.
+#: gui\_installerGui.py:158
+msgid "Restart &Windows"
+msgstr "Windowsを再起動(&W)"
+
+#. Translators: Button in the post-install dialog to exit NVDA.
+#: gui\_installerGui.py:163
+msgid "E&xit NVDA"
+msgstr "NVDAの終了(&X)"
+
+#. Translators: Message shown when Windows restart fails after NVDA installation.
+#: gui\_installerGui.py:180
+msgid "Failed to restart Windows. Please restart Windows manually."
+msgstr "Windowsの再起動に失敗しました。手動でWindowsを再起動してください。"
+
+#. Translators: a message dialog asking whether to end running copies of NVDA before installing
+#: gui\_installerGui.py:218
+msgid "Other copies of NVDA are running on this system. This can be a copy on the Windows sign-in screen or on another logged-on user account. They must be ended to continue the installation. They will not be restarted automatically. Users of those copies will lose any NVDA settings they have not saved. Do you want to end them now?"
+msgstr "このシステムでNVDAの他のコピーが実行されています（Windowsのサインイン画面や、別のユーザーアカウントで起動している場合があります）。インストールを続行するには、これらを終了する必要があります。これらは自動的に再起動されません。終了すると、保存されていないNVDAの設定は失われます。今すぐ終了しますか？"
+
+#. Translators: the title of a yes no dialog asking whether to end running copies of NVDA before installing
+#: gui\_installerGui.py:226
+msgid "NVDA Still Running"
+msgstr "NVDAはまだ実行中です"
+
+#. Translators: The message displayed when an error occurs during installation of NVDA.
+#: gui\_installerGui.py:240
+msgid "The installation of NVDA failed. Please check the Log Viewer for more information."
+msgstr "NVDAのインストールが失敗しました。詳細はログビューアーで確認してください。"
+
+#. Translators: The title of the dialog presented while NVDA is being updated.
+#: gui\_installerGui.py:262
+msgid "Updating NVDA"
+msgstr "NVDAを更新中"
+
+#. Translators: The title of the dialog presented while NVDA is being installed.
+#: gui\_installerGui.py:265
+msgid "Installing NVDA"
+msgstr "NVDAをインストール中です"
+
+#. Translators: The message displayed while NVDA is being updated.
+#: gui\_installerGui.py:267
+msgid "Please wait while your previous installation of NVDA is being updated."
+msgstr "NVDAが更新されるまでお待ちください。"
+
+#. Translators: The message displayed while NVDA is being installed.
+#: gui\_installerGui.py:270
+msgid "Please wait while NVDA is being installed"
+msgstr "NVDAがインストールされるまでお待ちください。"
+
+#. Translators: a message dialog asking to retry or cancel when NVDA install fails
+#: gui\_installerGui.py:305
+msgid "The installation is unable to remove or overwrite a file. Another copy of NVDA may be running on another logged-on user account. Please make sure all installed copies of NVDA are shut down and try the installation again."
+msgstr "インストール中にファイルの削除または上書きに失敗しました。ログオン中の別のユーザーがNVDAを実行しているかも知れません。インストール済みの全てのNVDAを終了してからインストールをやり直してください。"
+
+#. Translators: the title of a retry cancel dialog when NVDA installation fails
+#. Translators: the title of a retry cancel dialog when NVDA portable copy creation  fails
+#: gui\_installerGui.py:310 gui\_installerGui.py:927
+msgid "File in Use"
+msgstr "ファイルは使用中です"
+
+#. Translators: The title of the Install NVDA dialog.
+#: gui\_installerGui.py:402
+msgid "Install NVDA"
+msgstr "NVDAのインストール"
+
+#. Translators: An informational message in the Install NVDA dialog.
+#: gui\_installerGui.py:420
+msgid "To install NVDA to your hard drive, please press the Continue button."
+msgstr "NVDAをインストールするには継続を押してください。"
+
+#. Translators: An informational message in the Install NVDA dialog.
+#: gui\_installerGui.py:424
+msgid "A previous copy of NVDA has been found on your system. This copy will be updated."
+msgstr "インストール済みのNVDAが見つかりました。このNVDAは更新されます。"
+
+#. Translators: a message in the installer telling the user NVDA is now located in a different place.
+#: gui\_installerGui.py:429
+#, python-brace-format
+msgid "The installation path for NVDA has changed. it will now  be installed in {path}"
+msgstr "NVDAのインストール場所を変更しました。インストール場所は {path} になりました。"
+
+#. Translators: The label for a group box containing the NVDA installation dialog options.
+#. Translators: The label for a group box containing the NVDA welcome dialog options.
+#: gui\_installerGui.py:447 gui\startupDialogs.py:62
+msgid "Options"
+msgstr "オプション"
+
+#. Translators: The label of a checkbox option in the Install NVDA dialog.
+#: gui\_installerGui.py:453
+msgid "Use NVDA during sign-in"
+msgstr "サインイン画面で NVDA を起動"
+
+#. Translators: The label of a checkbox option in the Install NVDA dialog.
+#: gui\_installerGui.py:464
+msgid "&Keep existing desktop shortcut"
+msgstr "デスクトップのショートカットを残す(&K)"
+
+#. Translators: The label of the option to create a desktop shortcut in the Install NVDA dialog.
+#. If the shortcut key has been changed for this locale,
+#. this change must also be reflected here.
+#: gui\_installerGui.py:471
+msgid "Create &desktop icon and shortcut key (control+alt+n)"
+msgstr "デスクトップにアイコンとショートカットキー(Ctrl+Alt+N)を作成(&D)"
+
+#. Translators: The label of a checkbox option in the Install NVDA dialog.
+#: gui\_installerGui.py:478
+msgid "Copy &portable configuration to current user account"
+msgstr "ポータブル版の設定を現在のユーザーアカウントにコピー(&P)"
+
+#. Translators: The label of a button to continue with the operation.
+#. Translators: The label for the Continue button in an NVDA dialog.
+#: gui\_installerGui.py:495 gui\_installerGui.py:852 gui\nvdaControls.py:370
+msgid "&Continue"
+msgstr "継続(&C)"
+
+#. Translators: A warning presented when the user attempts to downgrade NVDA
+#. to an older version.
+#: gui\_installerGui.py:549
+msgid "You are attempting to install an earlier version of NVDA than the version currently installed. If you really wish to revert to an earlier version, you should first cancel this installation and completely uninstall NVDA before installing the earlier version."
+msgstr "現在インストールされているNVDAよりも前のバージョンのNVDAをインストールしようとしています。\n"
+"前のバージョンに戻したい場合は、このインストールをキャンセルしてください。\n"
+"まず現在のNVDAをアンインストールして、それから前のバージョンのNVDAをインストールし直してください。"
+
+#. Translators: A warning presented when the installer is unable to determine
+#. the state of the current NVDA installation.
+#: gui\_installerGui.py:559
+msgid "An existing NVDA installation has been detected, but its version cannot be determined. If you are attempting to install an earlier version of NVDA, you should first cancel this installation and completely uninstall NVDA before installing the earlier version."
+msgstr "既存の NVDA のインストールが検出されましたが、そのバージョンを確認できません。既存の NVDA を上書きしてダウングレードすることは推奨されません。このインストールをキャンセルし、NVDA を完全にアンインストールしてから、あらためて以前のバージョンをインストールしてください。"
+
+#. Translators: The label of a button to proceed with installation,
+#. even though this is not recommended.
+#: gui\_installerGui.py:586
+msgid "&Proceed with installation (not recommended)"
+msgstr "インストールを継続(非推奨)(&P)"
+
+#. Translators: A warning presented when the user attempts to downgrade NVDA
+#. to an older version.
+#: gui\_installerGui.py:618
+msgid "You are attempting to replace an existing portable copy of NVDA with an earlier version. Downgrading NVDA is not recommended. You should cancel this operation and create a new portable copy instead. "
+msgstr "既存の NVDA のポータブル版を以前のバージョンに置き換えようとしています。NVDA を上書きしてダウングレードすることは推奨されません。この操作をキャンセルし、新しいポータブル版を作成してください。"
+
+#. Translators: A warning presented when the installer is unable to determine
+#. the state of the current NVDA installation.
+#: gui\_installerGui.py:626
+msgid "An existing copy of NVDA has been detected in the chosen directory, but its version cannot be determined. If you are attempting to downgrade to an earlier version of NVDA, you should cancel this operation and create a new portable copy. "
+msgstr "選択したディレクトリに既存の NVDA のコピーが検出されましたが、そのバージョンを確認できません。以前のバージョンの NVDA へダウングレードしようとしている場合は、この操作をキャンセルし、新しいポータブル版を作成してください。"
+
+#. Translators: The message displayed when the user has specified a destination directory
+#. that already has a portable copy in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:667
+#, python-brace-format
+msgid "A portable copy already exists in the directory '{portableDirectory}'. Do you want to update it?"
+msgstr "ポータブル版はすでにフォルダー '{portableDirectory}' に存在します。更新しますか？"
+
+#. Translators: The title of a dialog presented when the user has specified a destination directory
+#. that already has a portable copy in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:672
+msgid "Portable Copy Exists"
+msgstr "ポータブル版があります"
+
+#. Translators: The message displayed when the user has specified a destination directory
+#. that already exists in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:689
+#, python-brace-format
+msgid "The specified directory '{portableDirectory}' is not empty. Proceeding will delete and replace existing files in the directory. Do you want to overwrite the contents of this folder? "
+msgstr "指定されたフォルダー '{portableDirectory}' は空ではありません。続行するとフォルダー内の既存のファイルが削除され、置き換えられます。 このフォルダーの内容を上書きしますか？ "
+
+#. Translators: The title of a dialog presented when the user has specified a destination directory
+#. that already exists in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:695
+msgid "Directory Exists"
+msgstr "フォルダーがあります"
+
+#. Translators: Message shown to users when attempting to install NVDA
+#. on a computer which is being remotely controlled via NVDA Remote Access
+#: gui\_installerGui.py:715
+msgid "Installing NVDA when connected to NVDA Remote Access as the controlled computer is not recommended. "
+msgstr "NVDA Remote Accessで制御されるPCとして接続されているときにNVDAをインストールすることは推奨されません。"
+
+#. Translators: Message shown to users when attempting to install or update NVDA from the launcher
+#. on a computer which is being remotely controlled via NVDA Remote Access
+#: gui\_installerGui.py:721
+msgid "You will be unable to respond to User Account Control (UAC) prompts from the controlling computer. You should only proceed if you have physical access to the controlled computer.\n\n"
+"Are you sure you want to continue?"
+msgstr "制御する側のPCからユーザーアカウント制御（UAC）のプロンプトに応答することができなくなります。制御されるPCに物理的にアクセスできる場合のみ続行してください。\n\n"
+"本当に続行しますか？"
+
+#. Translators: The message displayed when the user has not specified a destination directory
+#. in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:763
+msgid "Please specify a directory in which to create the portable copy."
+msgstr "ポータブル版を作成する場所を指定してください。"
+
+#. Translators: The message displayed when the user has specified a destination directory
+#. in the Create Portable NVDA dialog that has a drive letter with no backslash after it,
+#. such as "D:" or "D:folder".
+#. {drive} is the drive letter and colon the user typed, such as "D:".
+#. {path} is the destination directory the user specified.
+#: gui\_installerGui.py:777
+#, python-brace-format
+msgid "Please specify the absolute path where the portable copy should be created. The drive letter must be followed by a backslash: use {drive}\\ for the root of the drive, or {drive}\\folder for a folder on it.\n"
+"Current path: {path}. "
+msgstr "ポータブル版を作成する絶対パスを指定してください。ドライブ名の後ろにはバックスラッシュ \\ が必要です。ドライブのルートを指定する場合は {drive}\\、ドライブ内のフォルダーを指定する場合は {drive}\\フォルダー のように入力してください。\n"
+"現在のパス: {path} "
+
+#. Translators: The message displayed when the user has not specified an absolute destination directory
+#. in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:786
+#, python-brace-format
+msgid "Please specify the absolute path where the portable copy should be created. It must start with a drive letter (e.g. C:\\). It may include system variables (e.g. %temp%, %homepath%) as placeholders for parts of the path.\n"
+"Current path: {path}. "
+msgstr "ポータブル版を作成する絶対パスを指定してください。パスはドライブ文字（例: C:\\）で始まる必要があります。パスの一部にはシステム変数（例: %temp%, %homepath%）をプレースホルダーとして使用できます。\n"
+"現在のパス: {path} "
+
+#. Translators: The title of the Create Portable NVDA dialog.
+#: gui\_installerGui.py:806
+msgid "Create Portable NVDA"
+msgstr "ポータブル版NVDAの作成"
+
+#. Translators: An informational message displayed in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:812
+msgid "To create a portable copy of NVDA, please select the path and other options and then press Continue"
+msgstr "NVDAポータブル版の場所とオプションの選択"
+
+#. Translators: The label of a grouping containing controls to select the destination directory
+#. in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:818
+msgid "Portable directory:"
+msgstr "ポータブル版を作成する新規のフォルダーまたはドライブ"
+
+#. Translators: The label of a button to browse for a directory.
+#: gui\_installerGui.py:823
+msgid "Browse..."
+msgstr "参照..."
+
+#. Translators: The title of the dialog presented when browsing for the
+#. destination directory when creating a portable copy of NVDA.
+#: gui\_installerGui.py:826
+msgid "Select portable directory"
+msgstr "ポータブル版を作成する場所"
+
+#. Translators: The label of a checkbox option in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:834
+msgid "Create a &new folder for the portable copy"
+msgstr "新しいフォルダーでポータブル版を作成(&N)"
+
+#. Translators: The label of a checkbox option in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:839
+msgid "Copy current &user configuration"
+msgstr "現在のユーザー設定をコピー(&U)"
+
+#. Translators: The label of a checkbox option in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:845
+msgid "&Start the new portable copy after creation"
+msgstr "作成したポータブル版を実行(&S)"
+
+#. Translators: The message displayed when the user cancels the creation of a portable copy of NVDA.
+#: gui\_installerGui.py:909
+msgid "Portable copy creation cancelled."
+msgstr "ポータブル版の作成をキャンセルしました。"
+
+#. Translators: The title of the dialog presented while a portable copy of NVDA is being created.
+#: gui\_installerGui.py:914
+msgid "Creating Portable Copy"
+msgstr "ポータブル版を作成中"
+
+#. Translators: The message displayed while a portable copy of NVDA is being created.
+#: gui\_installerGui.py:916
+msgid "Please wait while a portable copy of NVDA is created."
+msgstr "NVDAポータブル版が作成されるまでお待ちください。"
+
+#. Translators: a message dialog asking to retry or cancel when NVDA portable copy creation fails
+#: gui\_installerGui.py:925
+msgid "NVDA is unable to remove or overwrite a file."
+msgstr "NVDAはファイルを削除または上書きできません。"
+
+#. Translators: The message displayed when an error occurs while creating a portable copy of NVDA.
+#. {error} will be replaced with the specific error message.
+#: gui\_installerGui.py:933
+#, python-brace-format
+msgid "Failed to create portable copy: {error}."
+msgstr "ポータブル版の作成に失敗しました: {error}"
+
+#. Translators: The message displayed when a portable copy of NVDA has been successfully created.
+#. {dir} will be replaced with the destination directory.
+#: gui\_installerGui.py:944
+#, python-brace-format
+msgid "Successfully created a portable copy of NVDA at {dir}"
+msgstr "作成に成功しました。NVDAポータブル版の場所は {dir} です"
 
 #. Translators: A message asking the user if they wish to restart NVDA
 #. as addons have been added, enabled/disabled or removed.
@@ -13325,314 +13633,6 @@ msgstr "ジェスチャーのリセット"
 #: gui\inputGestures.py:945 gui\inputGestures.py:958
 msgid "Error saving user defined gestures - probably read only file system."
 msgstr "ユーザー定義ジェスチャーを保存できませんでした - 読み取り専用ファイルシステムが使用されている可能性があります"
-
-#. Translators: The message displayed when NVDA has been successfully updated,
-#. shown in the post-install dialog.
-#: gui\installerGui.py:131
-msgid "Successfully updated your installation of NVDA. It is recommended to restart Windows after updating. NVDA may malfunction without a restart."
-msgstr "インストールされたNVDAが正常に更新されました。アップデートの後でWindowsを再起動することをお勧めします。再起動をしないとNVDAが正常に動作しない可能性があります。"
-
-#. Translators: The message displayed when NVDA has been successfully installed,
-#. shown in the post-install dialog.
-#: gui\installerGui.py:139
-msgid "Successfully installed NVDA. It is recommended to restart Windows after installing. NVDA may malfunction without a restart."
-msgstr "NVDAが正常にインストールされました。インストールの後でWindowsを再起動することをお勧めします。再起動をしないとNVDAが正常に動作しない可能性があります。"
-
-#. Translators: Button in the post-install dialog to start the newly installed NVDA.
-#: gui\installerGui.py:153
-msgid "&Start NVDA"
-msgstr "NVDAを開始(&S)"
-
-#. Translators: Button in the post-install dialog to restart Windows immediately.
-#: gui\installerGui.py:158
-msgid "Restart &Windows"
-msgstr "Windowsを再起動(&W)"
-
-#. Translators: Button in the post-install dialog to exit NVDA.
-#: gui\installerGui.py:163
-msgid "E&xit NVDA"
-msgstr "NVDAの終了(&X)"
-
-#. Translators: Message shown when Windows restart fails after NVDA installation.
-#: gui\installerGui.py:180
-msgid "Failed to restart Windows. Please restart Windows manually."
-msgstr "Windowsの再起動に失敗しました。手動でWindowsを再起動してください。"
-
-#. Translators: a message dialog asking whether to end running copies of NVDA before installing
-#: gui\installerGui.py:218
-msgid "Other copies of NVDA are running on this system. This can be a copy on the Windows sign-in screen or on another logged-on user account. They must be ended to continue the installation. They will not be restarted automatically. Users of those copies will lose any NVDA settings they have not saved. Do you want to end them now?"
-msgstr "このシステムでNVDAの他のコピーが実行されています（Windowsのサインイン画面や、別のユーザーアカウントで起動している場合があります）。インストールを続行するには、これらを終了する必要があります。これらは自動的に再起動されません。終了すると、保存されていないNVDAの設定は失われます。今すぐ終了しますか？"
-
-#. Translators: the title of a yes no dialog asking whether to end running copies of NVDA before installing
-#: gui\installerGui.py:226
-msgid "NVDA Still Running"
-msgstr "NVDAはまだ実行中です"
-
-#. Translators: The message displayed when an error occurs during installation of NVDA.
-#: gui\installerGui.py:240
-msgid "The installation of NVDA failed. Please check the Log Viewer for more information."
-msgstr "NVDAのインストールが失敗しました。詳細はログビューアーで確認してください。"
-
-#. Translators: The title of the dialog presented while NVDA is being updated.
-#: gui\installerGui.py:262
-msgid "Updating NVDA"
-msgstr "NVDAを更新中"
-
-#. Translators: The title of the dialog presented while NVDA is being installed.
-#: gui\installerGui.py:265
-msgid "Installing NVDA"
-msgstr "NVDAをインストール中です"
-
-#. Translators: The message displayed while NVDA is being updated.
-#: gui\installerGui.py:267
-msgid "Please wait while your previous installation of NVDA is being updated."
-msgstr "NVDAが更新されるまでお待ちください。"
-
-#. Translators: The message displayed while NVDA is being installed.
-#: gui\installerGui.py:270
-msgid "Please wait while NVDA is being installed"
-msgstr "NVDAがインストールされるまでお待ちください。"
-
-#. Translators: a message dialog asking to retry or cancel when NVDA install fails
-#: gui\installerGui.py:305
-msgid "The installation is unable to remove or overwrite a file. Another copy of NVDA may be running on another logged-on user account. Please make sure all installed copies of NVDA are shut down and try the installation again."
-msgstr "インストール中にファイルの削除または上書きに失敗しました。ログオン中の別のユーザーがNVDAを実行しているかも知れません。インストール済みの全てのNVDAを終了してからインストールをやり直してください。"
-
-#. Translators: the title of a retry cancel dialog when NVDA installation fails
-#. Translators: the title of a retry cancel dialog when NVDA portable copy creation  fails
-#: gui\installerGui.py:310 gui\installerGui.py:927
-msgid "File in Use"
-msgstr "ファイルは使用中です"
-
-#. Translators: The title of the Install NVDA dialog.
-#: gui\installerGui.py:402
-msgid "Install NVDA"
-msgstr "NVDAのインストール"
-
-#. Translators: An informational message in the Install NVDA dialog.
-#: gui\installerGui.py:420
-msgid "To install NVDA to your hard drive, please press the Continue button."
-msgstr "NVDAをインストールするには継続を押してください。"
-
-#. Translators: An informational message in the Install NVDA dialog.
-#: gui\installerGui.py:424
-msgid "A previous copy of NVDA has been found on your system. This copy will be updated."
-msgstr "インストール済みのNVDAが見つかりました。このNVDAは更新されます。"
-
-#. Translators: a message in the installer telling the user NVDA is now located in a different place.
-#: gui\installerGui.py:429
-#, python-brace-format
-msgid "The installation path for NVDA has changed. it will now  be installed in {path}"
-msgstr "NVDAのインストール場所を変更しました。インストール場所は {path} になりました。"
-
-#. Translators: The label for a group box containing the NVDA installation dialog options.
-#. Translators: The label for a group box containing the NVDA welcome dialog options.
-#: gui\installerGui.py:447 gui\startupDialogs.py:62
-msgid "Options"
-msgstr "オプション"
-
-#. Translators: The label of a checkbox option in the Install NVDA dialog.
-#: gui\installerGui.py:453
-msgid "Use NVDA during sign-in"
-msgstr "サインイン画面で NVDA を起動"
-
-#. Translators: The label of a checkbox option in the Install NVDA dialog.
-#: gui\installerGui.py:464
-msgid "&Keep existing desktop shortcut"
-msgstr "デスクトップのショートカットを残す(&K)"
-
-#. Translators: The label of the option to create a desktop shortcut in the Install NVDA dialog.
-#. If the shortcut key has been changed for this locale,
-#. this change must also be reflected here.
-#: gui\installerGui.py:471
-msgid "Create &desktop icon and shortcut key (control+alt+n)"
-msgstr "デスクトップにアイコンとショートカットキー(Ctrl+Alt+N)を作成(&D)"
-
-#. Translators: The label of a checkbox option in the Install NVDA dialog.
-#: gui\installerGui.py:478
-msgid "Copy &portable configuration to current user account"
-msgstr "ポータブル版の設定を現在のユーザーアカウントにコピー(&P)"
-
-#. Translators: The label of a button to continue with the operation.
-#. Translators: The label for the Continue button in an NVDA dialog.
-#: gui\installerGui.py:495 gui\installerGui.py:852 gui\nvdaControls.py:370
-msgid "&Continue"
-msgstr "継続(&C)"
-
-#. Translators: A warning presented when the user attempts to downgrade NVDA
-#. to an older version.
-#: gui\installerGui.py:549
-msgid "You are attempting to install an earlier version of NVDA than the version currently installed. If you really wish to revert to an earlier version, you should first cancel this installation and completely uninstall NVDA before installing the earlier version."
-msgstr "現在インストールされているNVDAよりも前のバージョンのNVDAをインストールしようとしています。\n"
-"前のバージョンに戻したい場合は、このインストールをキャンセルしてください。\n"
-"まず現在のNVDAをアンインストールして、それから前のバージョンのNVDAをインストールし直してください。"
-
-#. Translators: A warning presented when the installer is unable to determine
-#. the state of the current NVDA installation.
-#: gui\installerGui.py:559
-msgid "An existing NVDA installation has been detected, but its version cannot be determined. If you are attempting to install an earlier version of NVDA, you should first cancel this installation and completely uninstall NVDA before installing the earlier version."
-msgstr "既存の NVDA のインストールが検出されましたが、そのバージョンを確認できません。既存の NVDA を上書きしてダウングレードすることは推奨されません。このインストールをキャンセルし、NVDA を完全にアンインストールしてから、あらためて以前のバージョンをインストールしてください。"
-
-#. Translators: The label of a button to proceed with installation,
-#. even though this is not recommended.
-#: gui\installerGui.py:586
-msgid "&Proceed with installation (not recommended)"
-msgstr "インストールを継続(非推奨)(&P)"
-
-#. Translators: A warning presented when the user attempts to downgrade NVDA
-#. to an older version.
-#: gui\installerGui.py:618
-msgid "You are attempting to replace an existing portable copy of NVDA with an earlier version. Downgrading NVDA is not recommended. You should cancel this operation and create a new portable copy instead. "
-msgstr "既存の NVDA のポータブル版を以前のバージョンに置き換えようとしています。NVDA を上書きしてダウングレードすることは推奨されません。この操作をキャンセルし、新しいポータブル版を作成してください。"
-
-#. Translators: A warning presented when the installer is unable to determine
-#. the state of the current NVDA installation.
-#: gui\installerGui.py:626
-msgid "An existing copy of NVDA has been detected in the chosen directory, but its version cannot be determined. If you are attempting to downgrade to an earlier version of NVDA, you should cancel this operation and create a new portable copy. "
-msgstr "選択したディレクトリに既存の NVDA のコピーが検出されましたが、そのバージョンを確認できません。以前のバージョンの NVDA へダウングレードしようとしている場合は、この操作をキャンセルし、新しいポータブル版を作成してください。"
-
-#. Translators: The message displayed when the user has specified a destination directory
-#. that already has a portable copy in the Create Portable NVDA dialog.
-#: gui\installerGui.py:667
-#, python-brace-format
-msgid "A portable copy already exists in the directory '{portableDirectory}'. Do you want to update it?"
-msgstr "ポータブル版はすでにフォルダー '{portableDirectory}' に存在します。更新しますか？"
-
-#. Translators: The title of a dialog presented when the user has specified a destination directory
-#. that already has a portable copy in the Create Portable NVDA dialog.
-#: gui\installerGui.py:672
-msgid "Portable Copy Exists"
-msgstr "ポータブル版があります"
-
-#. Translators: The message displayed when the user has specified a destination directory
-#. that already exists in the Create Portable NVDA dialog.
-#: gui\installerGui.py:689
-#, python-brace-format
-msgid "The specified directory '{portableDirectory}' is not empty. Proceeding will delete and replace existing files in the directory. Do you want to overwrite the contents of this folder? "
-msgstr "指定されたフォルダー '{portableDirectory}' は空ではありません。続行するとフォルダー内の既存のファイルが削除され、置き換えられます。 このフォルダーの内容を上書きしますか？ "
-
-#. Translators: The title of a dialog presented when the user has specified a destination directory
-#. that already exists in the Create Portable NVDA dialog.
-#: gui\installerGui.py:695
-msgid "Directory Exists"
-msgstr "フォルダーがあります"
-
-#. Translators: Message shown to users when attempting to install NVDA
-#. on a computer which is being remotely controlled via NVDA Remote Access
-#: gui\installerGui.py:715
-msgid "Installing NVDA when connected to NVDA Remote Access as the controlled computer is not recommended. "
-msgstr "NVDA Remote Accessで制御されるPCとして接続されているときにNVDAをインストールすることは推奨されません。"
-
-#. Translators: Message shown to users when attempting to install or update NVDA from the launcher
-#. on a computer which is being remotely controlled via NVDA Remote Access
-#: gui\installerGui.py:721
-msgid "You will be unable to respond to User Account Control (UAC) prompts from the controlling computer. You should only proceed if you have physical access to the controlled computer.\n\n"
-"Are you sure you want to continue?"
-msgstr "制御する側のPCからユーザーアカウント制御（UAC）のプロンプトに応答することができなくなります。制御されるPCに物理的にアクセスできる場合のみ続行してください。\n\n"
-"本当に続行しますか？"
-
-#. Translators: The message displayed when the user has not specified a destination directory
-#. in the Create Portable NVDA dialog.
-#: gui\installerGui.py:763
-msgid "Please specify a directory in which to create the portable copy."
-msgstr "ポータブル版を作成する場所を指定してください。"
-
-#. Translators: The message displayed when the user has specified a destination directory
-#. in the Create Portable NVDA dialog that has a drive letter with no backslash after it,
-#. such as "D:" or "D:folder".
-#. {drive} is the drive letter and colon the user typed, such as "D:".
-#. {path} is the destination directory the user specified.
-#: gui\installerGui.py:777
-#, python-brace-format
-msgid "Please specify the absolute path where the portable copy should be created. The drive letter must be followed by a backslash: use {drive}\\ for the root of the drive, or {drive}\\folder for a folder on it.\n"
-"Current path: {path}. "
-msgstr "ポータブル版を作成する絶対パスを指定してください。ドライブ名の後ろにはバックスラッシュ \\ が必要です。ドライブのルートを指定する場合は {drive}\\、ドライブ内のフォルダーを指定する場合は {drive}\\フォルダー のように入力してください。\n"
-"現在のパス: {path} "
-
-#. Translators: The message displayed when the user has not specified an absolute destination directory
-#. in the Create Portable NVDA dialog.
-#: gui\installerGui.py:786
-#, python-brace-format
-msgid "Please specify the absolute path where the portable copy should be created. It must start with a drive letter (e.g. C:\\). It may include system variables (e.g. %temp%, %homepath%) as placeholders for parts of the path.\n"
-"Current path: {path}. "
-msgstr "ポータブル版を作成する絶対パスを指定してください。パスはドライブ文字（例: C:\\）で始まる必要があります。パスの一部にはシステム変数（例: %temp%, %homepath%）をプレースホルダーとして使用できます。\n"
-"現在のパス: {path} "
-
-#. Translators: The title of the Create Portable NVDA dialog.
-#: gui\installerGui.py:806
-msgid "Create Portable NVDA"
-msgstr "ポータブル版NVDAの作成"
-
-#. Translators: An informational message displayed in the Create Portable NVDA dialog.
-#: gui\installerGui.py:812
-msgid "To create a portable copy of NVDA, please select the path and other options and then press Continue"
-msgstr "NVDAポータブル版の場所とオプションの選択"
-
-#. Translators: The label of a grouping containing controls to select the destination directory
-#. in the Create Portable NVDA dialog.
-#: gui\installerGui.py:818
-msgid "Portable directory:"
-msgstr "ポータブル版を作成する新規のフォルダーまたはドライブ"
-
-#. Translators: The label of a button to browse for a directory.
-#: gui\installerGui.py:823
-msgid "Browse..."
-msgstr "参照..."
-
-#. Translators: The title of the dialog presented when browsing for the
-#. destination directory when creating a portable copy of NVDA.
-#: gui\installerGui.py:826
-msgid "Select portable directory"
-msgstr "ポータブル版を作成する場所"
-
-#. Translators: The label of a checkbox option in the Create Portable NVDA dialog.
-#: gui\installerGui.py:834
-msgid "Create a &new folder for the portable copy"
-msgstr "新しいフォルダーでポータブル版を作成(&N)"
-
-#. Translators: The label of a checkbox option in the Create Portable NVDA dialog.
-#: gui\installerGui.py:839
-msgid "Copy current &user configuration"
-msgstr "現在のユーザー設定をコピー(&U)"
-
-#. Translators: The label of a checkbox option in the Create Portable NVDA dialog.
-#: gui\installerGui.py:845
-msgid "&Start the new portable copy after creation"
-msgstr "作成したポータブル版を実行(&S)"
-
-#. Translators: The message displayed when the user cancels the creation of a portable copy of NVDA.
-#: gui\installerGui.py:909
-msgid "Portable copy creation cancelled."
-msgstr "ポータブル版の作成をキャンセルしました。"
-
-#. Translators: The title of the dialog presented while a portable copy of NVDA is being created.
-#: gui\installerGui.py:914
-msgid "Creating Portable Copy"
-msgstr "ポータブル版を作成中"
-
-#. Translators: The message displayed while a portable copy of NVDA is being created.
-#: gui\installerGui.py:916
-msgid "Please wait while a portable copy of NVDA is created."
-msgstr "NVDAポータブル版が作成されるまでお待ちください。"
-
-#. Translators: a message dialog asking to retry or cancel when NVDA portable copy creation fails
-#: gui\installerGui.py:925
-msgid "NVDA is unable to remove or overwrite a file."
-msgstr "NVDAはファイルを削除または上書きできません。"
-
-#. Translators: The message displayed when an error occurs while creating a portable copy of NVDA.
-#. {error} will be replaced with the specific error message.
-#: gui\installerGui.py:933
-#, python-brace-format
-msgid "Failed to create portable copy: {error}."
-msgstr "ポータブル版の作成に失敗しました: {error}"
-
-#. Translators: The message displayed when a portable copy of NVDA has been successfully created.
-#. {dir} will be replaced with the destination directory.
-#: gui\installerGui.py:944
-#, python-brace-format
-msgid "Successfully created a portable copy of NVDA at {dir}"
-msgstr "作成に成功しました。NVDAポータブル版の場所は {dir} です"
 
 #. Translators: The title of the NVDA log viewer window.
 #: gui\logViewer.py:29

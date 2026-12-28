@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: nvda\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 07:26+0000\n"
-"PO-Revision-Date: 2026-12-14 00:16\n"
+"POT-Creation-Date: 2026-12-23 03:42+0000\n"
+"PO-Revision-Date: 2026-12-28 00:14\n"
 "Last-Translator: \n"
 "Language-Team: Greek\n"
 "Language: el_GR\n"
@@ -16,6 +16,55 @@ msgstr ""
 "X-Crowdin-Language: el\n"
 "X-Crowdin-File: nvda.pot\n"
 "X-Crowdin-File-ID: 2\n"
+
+#. Translators: The shortcut key used to start NVDA.
+#. This should normally be left as is, but might be changed for some locales
+#. if the default key causes problems for the normal locale keyboard layout.
+#. The key must be formatted as described in this article:
+#. http://msdn.microsoft.com/en-us/library/3zb1shc6%28v=vs.84%29.aspx
+#: _installer.py:500
+msgid "CTRL+ALT+N"
+msgstr "CTRL+ALT+N"
+
+#. Translators: A label for a shortcut in start menu and a menu entry in NVDA menu (to go to NVDA website).
+#: _installer.py:523
+msgid "NVDA web site"
+msgstr "Ιστοσελίδα του NVDA"
+
+#. Translators: A label for a shortcut item in start menu to uninstall NVDA from the computer.
+#: _installer.py:532
+msgid "Uninstall NVDA"
+msgstr "Απεγκατάσταση του NVDA"
+
+#. Translators: A label for a shortcut item in start menu to open current user's NVDA configuration directory.
+#: _installer.py:542
+msgid "Explore NVDA user configuration directory"
+msgstr "Εξερεύνηση του φακέλου διαμόρφωσης χρήστη του NVDA"
+
+#. Translators: The label of the NVDA Documentation menu in the Start Menu.
+#: _installer.py:553
+msgid "Documentation"
+msgstr "Τεκμηρίωση"
+
+#. Translators: The label of the Start Menu item to open the Commands Quick Reference document.
+#: _installer.py:556
+msgid "Commands Quick Reference"
+msgstr "Σύντομη Αναφορά Εντολών"
+
+#. Translators: A label for a shortcut in start menu to open NVDA user guide.
+#: _installer.py:565
+msgid "User Guide"
+msgstr "Εγχειρίδιο Χρήσης"
+
+#. Translators: A label for a shortcut in start menu to open NVDA what's new.
+#: _installer.py:574
+msgid "What's new"
+msgstr "Τί νέο υπάρχει"
+
+#. Translators: A file extension label for NVDA add-on package.
+#: _installer.py:716
+msgid "NVDA add-on package"
+msgstr "πακέτο πρόσθετων του NVDA"
 
 #. Translators: shown when an addon API version string is unknown
 #. Translators: The word for an unknown control type.
@@ -780,27 +829,27 @@ msgstr "ρυθμιστικά"
 #. Translators: Input help message for a quick navigation command in browse mode.
 #: browseMode.py:1250
 msgid "moves to the next clickable element"
-msgstr ""
+msgstr "μετακινείται στο επόμενο στοιχείο με δυνατότητα κλικ"
 
 #. Translators: Message presented when the browse mode element is not found.
 #: browseMode.py:1252
 msgid "no next clickable element"
-msgstr ""
+msgstr "δεν υπάρχει επόμενο στοιχείο με δυνατότητα κλικ"
 
 #. Translators: Input help message for a quick navigation command in browse mode.
 #: browseMode.py:1254
 msgid "moves to the previous clickable element"
-msgstr ""
+msgstr "μετακινείται στο προηγούμενο στοιχείο με δυνατότητα κλικ"
 
 #. Translators: Message presented when the browse mode element is not found.
 #: browseMode.py:1256
 msgid "no previous clickable element"
-msgstr ""
+msgstr "δεν υπάρχει προηγούμενο στοιχείο με δυνατότητα κλικ"
 
 #. Translators: Label announced when cycling browse mode touch navigation element types in browse mode.
 #: browseMode.py:1259
 msgid "clickable elements"
-msgstr ""
+msgstr "στοιχεία με δυνατότητα κλικ"
 
 #. Translators: Input help message for a quick navigation command in browse mode.
 #: browseMode.py:1265
@@ -1608,6 +1657,9 @@ msgstr "Ορισμένες ενέργειες σε πρόσθετα απέτυχ
 #. Translators: The title of an error message dialog.
 #. Translators: The title of the message when a downloaded update file could not be preserved.
 #. Translators: the title of an error message dialog
+#. Translators: Title of the error dialog shown when Windows restart fails.
+#. Translators: The title of a dialog presented when an error occurs.
+#. Translators: Title of an error dialog shown when an error occurs while creating a portable copy of NVDA.
 #. Translators: The title of a dialog presented when an error occurs.
 #. Translators: the title of an error message dialog
 #. Translators: The title of an error message dialog.
@@ -1615,9 +1667,6 @@ msgstr "Ορισμένες ενέργειες σε πρόσθετα απέτυχ
 #. Translators: The title of an error message dialog.
 #. Translators: Title of an error message.
 #. Translators: An title for an error displayed when saving user defined input gestures fails.
-#. Translators: Title of the error dialog shown when Windows restart fails.
-#. Translators: The title of a dialog presented when an error occurs.
-#. Translators: Title of an error dialog shown when an error occurs while creating a portable copy of NVDA.
 #. Translators: the title of an error message dialog
 #. Translators: The title of an error message dialog.
 #. Translators: A message indicating that an error occurred.
@@ -1632,13 +1681,13 @@ msgstr "Ορισμένες ενέργειες σε πρόσθετα απέτυχ
 #. Translators: Title of a dialog
 #: core.py:119 documentationUtils.py:74 updateCheck.py:433 updateCheck.py:748
 #: updateCheck.py:919 gui\__init__.py:252 gui\__init__.py:260
-#: gui\__init__.py:277 gui\addonGui.py:137 gui\addonGui.py:257
+#: gui\__init__.py:277 gui\_installerGui.py:182 gui\_installerGui.py:242
+#: gui\_installerGui.py:935 gui\addonGui.py:137 gui\addonGui.py:257
 #: gui\configProfiles.py:221 gui\configProfiles.py:258
 #: gui\configProfiles.py:311 gui\configProfiles.py:323
 #: gui\configProfiles.py:332 gui\configProfiles.py:376
 #: gui\configProfiles.py:554 gui\configProfiles.py:569
 #: gui\configProfiles.py:580 gui\inputGestures.py:946 gui\inputGestures.py:960
-#: gui\installerGui.py:182 gui\installerGui.py:242 gui\installerGui.py:935
 #: gui\logViewer.py:112 gui\logViewer.py:143 gui\message.py:171
 #: gui\settingsDialogs.py:1047 gui\settingsDialogs.py:1089
 #: gui\settingsDialogs.py:1107 gui\settingsDialogs.py:6149
@@ -3962,22 +4011,22 @@ msgstr "Αναφέρει πληροφορίες για τη μορφοποίησ
 #. Translators: Input help mode message for a braille command.
 #: globalCommands.py:4301
 msgid "Selects the text from the first up to the last braille cell"
-msgstr ""
+msgstr "Επιλέγει το κείμενο από το πρώτο έως το τελευταίο κελί Braille"
 
 #. Translators: Reported when none of the routing keys pressed to select text are on selectable text.
 #: globalCommands.py:4313
 msgid "No selectable text under routing keys"
-msgstr ""
+msgstr "Δεν υπάρχει επιλέξιμο κείμενο κάτω από τα πλήκτρα δρομολόγησης"
 
 #. Translators: Reported when only one end of a selection made with routing keys is on selectable text.
 #: globalCommands.py:4317
 msgid "Selection must start and end in text"
-msgstr ""
+msgstr "Η επιλογή πρέπει να αρχίζει και να τελειώνει σε κείμενο"
 
 #. Translators: Reported when the control does not support selecting text with routing keys.
 #: globalCommands.py:4327
 msgid "Unable to select text in this control"
-msgstr ""
+msgstr "Δεν είναι δυνατή η επιλογή κειμένου σε αυτό το στοιχείο ελέγχου"
 
 #. Translators: Input help mode message for a braille command.
 #: globalCommands.py:4334
@@ -4360,7 +4409,7 @@ msgstr "Μετακινεί τη μεγεθυμένη προβολή στο κά�
 #. Translators: Describes a command.
 #: globalCommands.py:5289
 msgid "Moves the mouse cursor to the center of the magnified view"
-msgstr ""
+msgstr "Μετακινεί το δρομέα του ποντικιού στο κέντρο της μεγεθυμένης προβολής"
 
 #. Translators: Describes a command.
 #: globalCommands.py:5302
@@ -4516,12 +4565,12 @@ msgstr "Τελευταία πληροφορία που εκφωνήθηκε"
 #. Translators: Input help mode message for the command to copy the last spoken information.
 #: globalCommands.py:5594
 msgid "Copies the last spoken information to the clipboard."
-msgstr ""
+msgstr "Αντιγράφει την τελευταία πληροφορία που εκφωνήθηκε στο πρόχειρο."
 
 #. Translators: Reported when there is no last spoken information to copy.
 #: globalCommands.py:5603
 msgid "Nothing to copy"
-msgstr ""
+msgstr "Δεν υπάρχει τίποτα για αντιγραφή"
 
 #. Translators: a message indicating that configuration profiles can't be activated using gestures,
 #. due to profile activation being suspended.
@@ -4560,55 +4609,6 @@ msgstr "Προσομοιωμένα πλήκτρα συστήματος. "
 #: inputCore.py:57
 msgid "Miscellaneous"
 msgstr "Διάφορα"
-
-#. Translators: The shortcut key used to start NVDA.
-#. This should normally be left as is, but might be changed for some locales
-#. if the default key causes problems for the normal locale keyboard layout.
-#. The key must be formatted as described in this article:
-#. http://msdn.microsoft.com/en-us/library/3zb1shc6%28v=vs.84%29.aspx
-#: installer.py:500
-msgid "CTRL+ALT+N"
-msgstr "CTRL+ALT+N"
-
-#. Translators: A label for a shortcut in start menu and a menu entry in NVDA menu (to go to NVDA website).
-#: installer.py:523
-msgid "NVDA web site"
-msgstr "Ιστοσελίδα του NVDA"
-
-#. Translators: A label for a shortcut item in start menu to uninstall NVDA from the computer.
-#: installer.py:532
-msgid "Uninstall NVDA"
-msgstr "Απεγκατάσταση του NVDA"
-
-#. Translators: A label for a shortcut item in start menu to open current user's NVDA configuration directory.
-#: installer.py:542
-msgid "Explore NVDA user configuration directory"
-msgstr "Εξερεύνηση του φακέλου διαμόρφωσης χρήστη του NVDA"
-
-#. Translators: The label of the NVDA Documentation menu in the Start Menu.
-#: installer.py:553
-msgid "Documentation"
-msgstr "Τεκμηρίωση"
-
-#. Translators: The label of the Start Menu item to open the Commands Quick Reference document.
-#: installer.py:556
-msgid "Commands Quick Reference"
-msgstr "Σύντομη Αναφορά Εντολών"
-
-#. Translators: A label for a shortcut in start menu to open NVDA user guide.
-#: installer.py:565
-msgid "User Guide"
-msgstr "Εγχειρίδιο Χρήσης"
-
-#. Translators: A label for a shortcut in start menu to open NVDA what's new.
-#: installer.py:574
-msgid "What's new"
-msgstr "Τί νέο υπάρχει"
-
-#. Translators: A file extension label for NVDA add-on package.
-#: installer.py:716
-msgid "NVDA add-on package"
-msgstr "πακέτο πρόσθετων του NVDA"
 
 #. Translators: This is the name of the back key found on multimedia keyboards for controlling the web-browser.
 #: keyLabels.py:15
@@ -6542,7 +6542,7 @@ msgstr "Τετραπλό {action}"
 #: touchHandler.py:396
 #, python-brace-format
 msgid "{edgeLabel} {action}"
-msgstr ""
+msgstr "{edgeLabel} {action}"
 
 #. Translators: a touch screen action using multiple fingers
 #: touchHandler.py:405
@@ -6628,97 +6628,97 @@ msgstr "τσίμπημα προς τα έξω"
 #: touchTracker.py:78
 msgctxt "touch action"
 msgid "flick right then left"
-msgstr ""
+msgstr "σύρσιμο δεξιά και μετά αριστερά"
 
 #. Translators: a quick swipe left followed by a quick swipe right, on a touch screen.
 #: touchTracker.py:80
 msgctxt "touch action"
 msgid "flick left then right"
-msgstr ""
+msgstr "σύρσιμο αριστερά και μετά δεξιά"
 
 #. Translators: a quick swipe up followed by a quick swipe down, on a touch screen.
 #: touchTracker.py:82
 msgctxt "touch action"
 msgid "flick up then down"
-msgstr ""
+msgstr "σύρσιμο πάνω και μετά κάτω"
 
 #. Translators: a quick swipe down followed by a quick swipe up, on a touch screen.
 #: touchTracker.py:84
 msgctxt "touch action"
 msgid "flick down then up"
-msgstr ""
+msgstr "σύρσιμο κάτω και μετά πάνω"
 
 #. Translators: a quick swipe right followed by a quick swipe up, on a touch screen.
 #: touchTracker.py:86
 msgctxt "touch action"
 msgid "flick right then up"
-msgstr ""
+msgstr "σύρσιμο δεξιά και μετά πάνω"
 
 #. Translators: a quick swipe right followed by a quick swipe down, on a touch screen.
 #: touchTracker.py:88
 msgctxt "touch action"
 msgid "flick right then down"
-msgstr ""
+msgstr "σύρσιμο δεξιά και μετά κάτω"
 
 #. Translators: a quick swipe left followed by a quick swipe up, on a touch screen.
 #: touchTracker.py:90
 msgctxt "touch action"
 msgid "flick left then up"
-msgstr ""
+msgstr "σύρσιμο αριστερά και μετά πάνω"
 
 #. Translators: a quick swipe left followed by a quick swipe down, on a touch screen.
 #: touchTracker.py:92
 msgctxt "touch action"
 msgid "flick left then down"
-msgstr ""
+msgstr "σύρσιμο αριστερά και μετά κάτω"
 
 #. Translators: a quick swipe up followed by a quick swipe right, on a touch screen.
 #: touchTracker.py:94
 msgctxt "touch action"
 msgid "flick up then right"
-msgstr ""
+msgstr "σύρσιμο πάνω και μετά δεξιά"
 
 #. Translators: a quick swipe up followed by a quick swipe left, on a touch screen.
 #: touchTracker.py:96
 msgctxt "touch action"
 msgid "flick up then left"
-msgstr ""
+msgstr "σύρσιμο πάνω και μετά αριστερά"
 
 #. Translators: a quick swipe down followed by a quick swipe right, on a touch screen.
 #: touchTracker.py:98
 msgctxt "touch action"
 msgid "flick down then right"
-msgstr ""
+msgstr "σύρσιμο κάτω και μετά δεξιά"
 
 #. Translators: a quick swipe down followed by a quick swipe left, on a touch screen.
 #: touchTracker.py:100
 msgctxt "touch action"
 msgid "flick down then left"
-msgstr ""
+msgstr "σύρσιμο κάτω και μετά αριστερά"
 
 #. Translators: describes a touch gesture that started from the left edge of the screen
 #: touchTracker.py:124
 msgctxt "touch edge"
 msgid "left edge"
-msgstr ""
+msgstr "αριστερό άκρο"
 
 #. Translators: describes a touch gesture that started from the right edge of the screen
 #: touchTracker.py:126
 msgctxt "touch edge"
 msgid "right edge"
-msgstr ""
+msgstr "δεξί άκρο"
 
 #. Translators: describes a touch gesture that started from the top edge of the screen
 #: touchTracker.py:128
 msgctxt "touch edge"
 msgid "top edge"
-msgstr ""
+msgstr "πάνω άκρο"
 
 #. Translators: describes a touch gesture that started from the bottom edge of the screen
 #: touchTracker.py:130
 msgctxt "touch edge"
 msgid "bottom edge"
-msgstr ""
+msgstr "κάτω άκρο"
 
 #. Translators: This is the message for a warning shown if NVDA cannot open a browsable message window
 #. when Windows is on a secure screen (sign-on screen / UAC prompt).
@@ -6756,7 +6756,7 @@ msgstr "Μήνυμα Του NVDA"
 #. Translators: The label of a button to copy the text of the window to the clipboard.
 #: ui.py:148
 msgid "&Copy"
-msgstr ""
+msgstr "Α&ντιγραφή"
 
 #. Translators: Spoken instead of a lengthy text when copied to clipboard.
 #. Translators: This is spoken when the user has selected a large portion of text.
@@ -6838,7 +6838,7 @@ msgstr "Η ενημέρωση στην έκδοση NVDA {version} έχει λη
 
 #. Translators: The label of a button to review add-ons prior to NVDA update.
 #. Translators: The label of a button to launch the add-on compatibility review dialog.
-#: updateCheck.py:542 updateCheck.py:664 gui\installerGui.py:490
+#: updateCheck.py:542 updateCheck.py:664 gui\_installerGui.py:490
 msgid "&Review add-ons..."
 msgstr "&προεπισκόπηση πρόσθετων..."
 
@@ -6957,7 +6957,7 @@ msgstr "&Τέλος"
 
 #. Translators: Message shown to users when attempting to update NVDA
 #. on a computer which is being remotely controlled via NVDA Remote Access
-#: updateCheck.py:1008 gui\installerGui.py:709
+#: updateCheck.py:1008 gui\_installerGui.py:709
 msgid "Updating NVDA when connected to NVDA Remote Access as the controlled computer is not recommended. "
 msgstr "Η ενημέρωση του NVDA όταν είστε συνδεδεμένοι μέσω του NVDA Remote Access ως ελεγχόμενος υπολογιστής δε συνιστάται. "
 
@@ -6977,10 +6977,10 @@ msgstr "Η τρέχουσα ενεργή σύνδεση ενδέχεται να 
 #. Translators: Title of the warning dialog shown when enabling a risky logging level.
 #. Translators: The title of a dialog.
 #. Translators: Title of warning dialog
-#: updateCheck.py:1019 gui\_SetURLDialog.py:113 gui\configProfiles.py:539
-#: gui\installerGui.py:568 gui\installerGui.py:726 gui\settingsDialogs.py:2013
-#: gui\settingsDialogs.py:6456 screenCurtain\_screenCurtain.py:70
-#: _remoteClient\dialogs.py:291
+#: updateCheck.py:1019 gui\_SetURLDialog.py:113 gui\_installerGui.py:568
+#: gui\_installerGui.py:726 gui\configProfiles.py:539
+#: gui\settingsDialogs.py:2013 gui\settingsDialogs.py:6456
+#: screenCurtain\_screenCurtain.py:70 _remoteClient\dialogs.py:291
 msgid "Warning"
 msgstr "Προειδοποίηση"
 
@@ -7025,7 +7025,7 @@ msgstr "{longName} ({name})\n"
 
 #. Translators: the message that is shown when the user tries to install an add-on
 #. from windows explorer and NVDA is not running.
-#: nvda_slave.pyw:117
+#: nvda_slave.pyw:115
 #, python-brace-format
 msgid "Cannot install NVDA add-on from {path}.\n"
 "You must be running NVDA to be able to install add-ons."
@@ -9624,13 +9624,13 @@ msgstr "Αγγλικά Βόρειας Αμερικής κώδικας υπολο
 #. braille settings dialog.
 #: brailleTables\__tables.py:180
 msgid "English (New Zealand) grade 1"
-msgstr ""
+msgstr "Αγγλικά (Νέα Ζηλανδία) βαθμού 1"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
 #: brailleTables\__tables.py:183
 msgid "English (New Zealand) grade 2"
-msgstr ""
+msgstr "Αγγλικά (Νέα Ζηλανδία) βαθμού 2"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
@@ -9696,7 +9696,7 @@ msgstr "Ισπανικά βαθμού 2"
 #. braille settings dialog.
 #: brailleTables\__tables.py:221
 msgid "Spanish (Norway)"
-msgstr ""
+msgstr "Ισπανικά (Νορβηγία)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
@@ -9852,7 +9852,7 @@ msgstr "Κροατικά βαθμού 1"
 #. braille settings dialog.
 #: brailleTables\__tables.py:335
 msgid "Haitian Creole Braille"
-msgstr ""
+msgstr "Κρεολικά Αϊτής Braille"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
@@ -9972,7 +9972,7 @@ msgstr "Κασμίρι βαθμού 1"
 #. braille settings dialog.
 #: brailleTables\__tables.py:423
 msgid "Kyrgyz braille"
-msgstr ""
+msgstr "Κιργιζικά Braille"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
@@ -10008,7 +10008,7 @@ msgstr "Λετονικά βαθμού 1"
 #. braille settings dialog.
 #: brailleTables\__tables.py:441
 msgid "Māori Braille"
-msgstr ""
+msgstr "Μαορί Braille"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
@@ -10140,13 +10140,13 @@ msgstr "Όρια βαθμού 1"
 #. braille settings dialog.
 #: brailleTables\__tables.py:539
 msgid "Elfdalian 6 dot"
-msgstr ""
+msgstr "Ελφνταλικό 6 στιγμών"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
 #: brailleTables\__tables.py:542
 msgid "Elfdalian 8 dot"
-msgstr ""
+msgstr "Ελφνταλικό 8 στιγμών"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
@@ -10278,13 +10278,13 @@ msgstr "Σλοβενικά βαθμού 1"
 #. braille settings dialog.
 #: brailleTables\__tables.py:625
 msgid "Sami 6 dot"
-msgstr ""
+msgstr "Σαμικό 6 στιγμών"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
 #: brailleTables\__tables.py:628
 msgid "Sami 8 dot"
-msgstr ""
+msgstr "Σαμικό 8 στιγμών"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
@@ -10320,13 +10320,13 @@ msgstr "Σουηδικό braille χωρίς συντομεύσεις"
 #. braille settings dialog.
 #: brailleTables\__tables.py:649
 msgid "Swedish uncontracted braille (detailed)"
-msgstr ""
+msgstr "Σουηδικά Braille χωρίς συντμήσεις (λεπτομερές)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
 #: brailleTables\__tables.py:655
 msgid "Swedish uncontracted braille (phonetics)"
-msgstr ""
+msgstr "Σουηδικά Braille χωρίς συντμήσεις (φωνητική)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
@@ -10338,7 +10338,7 @@ msgstr "Σουηδικό braille μερικώς συντομευμένο"
 #. braille settings dialog.
 #: brailleTables\__tables.py:664
 msgid "Swedish partially contracted braille (detailed)"
-msgstr ""
+msgstr "Σουηδικά μερικώς συντομευμένο Braille (λεπτομερές)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
@@ -10350,43 +10350,43 @@ msgstr "Σουηδικό braille με συντομεύσεις"
 #. braille settings dialog.
 #: brailleTables\__tables.py:674
 msgid "Swedish contracted braille (detailed)"
-msgstr ""
+msgstr "Σουηδικά συντομευμένο Braille (λεπτομερές)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
 #: brailleTables\__tables.py:679
 msgid "Swedish 8 dot uncontracted braille"
-msgstr ""
+msgstr "Σουηδικά Braille 8 στιγμών χωρίς συντμήσεις"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
 #: brailleTables\__tables.py:684
 msgid "Swedish 8 dot uncontracted braille (detailed)"
-msgstr ""
+msgstr "Σουηδικά Braille 8 στιγμών χωρίς συντμήσεις (λεπτομερές)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
 #: brailleTables\__tables.py:690
 msgid "Swedish 8 dot partially contracted braille"
-msgstr ""
+msgstr "Σουηδικά μερικώς συντομευμένο Braille 8 στιγμών"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
 #: brailleTables\__tables.py:697
 msgid "Swedish 8 dot partially contracted braille (detailed)"
-msgstr ""
+msgstr "Σουηδικά μερικώς συντομευμένο Braille 8 στιγμών (λεπτομερές)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
 #: brailleTables\__tables.py:704
 msgid "Swedish 8 dot contracted braille"
-msgstr ""
+msgstr "Σουηδικά συντομευμένο Braille 8 στιγμών"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
 #: brailleTables\__tables.py:711
 msgid "Swedish 8 dot contracted braille (detailed)"
-msgstr ""
+msgstr "Σουηδικά συντομευμένο Braille 8 στιγμών (λεπτομερές)"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
@@ -10524,7 +10524,7 @@ msgstr "Ουκρανικό φιλολογικό braille (λεπτομερές)"
 #. braille settings dialog.
 #: brailleTables\__tables.py:790
 msgid "Ukrainian braille with European letters"
-msgstr ""
+msgstr "Ουκρανικά Braille με ευρωπαϊκά γράμματα"
 
 #. Translators: The name of a braille table displayed in the
 #. braille settings dialog.
@@ -11016,59 +11016,59 @@ msgstr "Ετικέτες"
 #. Translators: Label for a method of word segmentation.
 #: config\featureFlagEnums.py:155
 msgid "Chinese"
-msgstr ""
+msgstr "Κινεζικά"
 
 #. Translators: Label for a method of word segmentation.
 #: config\featureFlagEnums.py:157
 msgid "Unicode (ICU)"
-msgstr ""
+msgstr "Unicode (ICU)"
 
 #. Translators: Label for a method of word segmentation.
 #: config\featureFlagEnums.py:159
 msgid "Legacy (Uniscribe)"
-msgstr ""
+msgstr "Παλαιού τύπου (Uniscribe)"
 
 #. Translators: A choice in a combo box in the braille settings panel to configure text wrapping.
 #: config\featureFlagEnums.py:180
 msgctxt "braille text wrap"
 msgid "Off"
-msgstr ""
+msgstr "Ανενεργό"
 
 #. Translators: A choice in a combo box in the braille settings panel to configure text wrapping.
 #: config\featureFlagEnums.py:182
 msgctxt "braille text wrap"
 msgid "Show mark when words are cut"
-msgstr ""
+msgstr "Εμφάνιση ένδειξης όταν κόβονται λέξεις"
 
 #. Translators: A choice in a combo box in the braille settings panel to configure text wrapping.
 #: config\featureFlagEnums.py:184
 msgctxt "braille text wrap"
 msgid "At word boundaries"
-msgstr ""
+msgstr "Στα όρια των λέξεων"
 
 #. Translators: A choice in a combo box in the braille settings panel to configure text wrapping.
 #: config\featureFlagEnums.py:188
 msgctxt "braille text wrap"
 msgid "At word or syllable boundaries"
-msgstr ""
+msgstr "Στα όρια των λέξεων ή των συλλαβών"
 
 #. Translators: Label for an option in the Speech settings (say all reading unit).
 #: config\featureFlagEnums.py:205
 msgctxt "sayAll"
 msgid "Sentence where possible"
-msgstr ""
+msgstr "Πρόταση, όπου είναι δυνατό"
 
 #. Translators: Label for an option in the Speech settings (say all reading unit).
 #: config\featureFlagEnums.py:207
 msgctxt "sayAll"
 msgid "Paragraph"
-msgstr ""
+msgstr "Παράγραφος"
 
 #. Translators: Label for an option in the Speech settings (say all reading unit).
 #: config\featureFlagEnums.py:209
 msgctxt "sayAll"
 msgid "Line"
-msgstr ""
+msgstr "Γραμμή"
 
 #. Translators: The title of the document used to present the result of content recognition.
 #: contentRecog\recogUi.py:104
@@ -11122,7 +11122,7 @@ msgstr "Το περιεχόμενο δεν είναι δυνατό"
 #. is enabled, but the system does not support the required screen capture API.
 #: contentRecog\recogUi.py:326
 msgid "Content recognition is unavailable while Screen Curtain is enabled on this system. Please disable Screen Curtain and try again."
-msgstr ""
+msgstr "Η αναγνώριση περιεχομένου δεν είναι διαθέσιμη όσο η Κουρτίνα Οθόνης είναι ενεργοποιημένη σε αυτό το σύστημα. Απενεργοποιήστε την Κουρτίνα Οθόνης και δοκιμάστε ξανά."
 
 #. Translators: Reporting when content recognition (e.g. OCR) begins.
 #: contentRecog\recogUi.py:334
@@ -12449,7 +12449,7 @@ msgstr "Επιτυχής σύνδεση με τη δοθείσα διεύθυν�
 #. Translators: Title of a dialog shown when a portable copy of NVDA is created.
 #. Translators: The message title displayed when copying configuration to system settings was successful.
 #. Translators: Title of success dialog
-#: gui\_SetURLDialog.py:177 gui\installerGui.py:147 gui\installerGui.py:946
+#: gui\_SetURLDialog.py:177 gui\_installerGui.py:147 gui\_installerGui.py:946
 #: gui\settingsDialogs.py:1053 _remoteClient\dialogs.py:280
 msgid "Success"
 msgstr "Επιτυχία"
@@ -12800,6 +12800,312 @@ msgstr "Εκτέλεση μιας προηγούμενης λήψης του NVD
 #: gui\__init__.py:991
 msgid "Please wait"
 msgstr "Παρακαλώ περιμένετε"
+
+#. Translators: The message displayed when NVDA has been successfully updated,
+#. shown in the post-install dialog.
+#: gui\_installerGui.py:131
+msgid "Successfully updated your installation of NVDA. It is recommended to restart Windows after updating. NVDA may malfunction without a restart."
+msgstr "Η εγκατάσταση του NVDA ενημερώθηκε με επιτυχία. Συνιστάται η επανεκκίνηση των Windows μετά την ενημέρωση. Χωρίς επανεκκίνηση, το NVDA ενδέχεται να μη λειτουργεί σωστά."
+
+#. Translators: The message displayed when NVDA has been successfully installed,
+#. shown in the post-install dialog.
+#: gui\_installerGui.py:139
+msgid "Successfully installed NVDA. It is recommended to restart Windows after installing. NVDA may malfunction without a restart."
+msgstr "Το NVDA εγκαταστάθηκε με επιτυχία. Συνιστάται η επανεκκίνηση των Windows μετά την εγκατάσταση. Χωρίς επανεκκίνηση, το NVDA ενδέχεται να μη λειτουργεί σωστά."
+
+#. Translators: Button in the post-install dialog to start the newly installed NVDA.
+#: gui\_installerGui.py:153
+msgid "&Start NVDA"
+msgstr "&Έναρξη NVDA"
+
+#. Translators: Button in the post-install dialog to restart Windows immediately.
+#: gui\_installerGui.py:158
+msgid "Restart &Windows"
+msgstr "Επανεκκίνηση των &Windows"
+
+#. Translators: Button in the post-install dialog to exit NVDA.
+#: gui\_installerGui.py:163
+msgid "E&xit NVDA"
+msgstr "Έ&ξοδος από το NVDA"
+
+#. Translators: Message shown when Windows restart fails after NVDA installation.
+#: gui\_installerGui.py:180
+msgid "Failed to restart Windows. Please restart Windows manually."
+msgstr "Η επανεκκίνηση των Windows απέτυχε. Κάντε επανεκκίνηση των Windows χειροκίνητα."
+
+#. Translators: a message dialog asking whether to end running copies of NVDA before installing
+#: gui\_installerGui.py:218
+msgid "Other copies of NVDA are running on this system. This can be a copy on the Windows sign-in screen or on another logged-on user account. They must be ended to continue the installation. They will not be restarted automatically. Users of those copies will lose any NVDA settings they have not saved. Do you want to end them now?"
+msgstr "Εκτελούνται και άλλα αντίγραφα του NVDA σε αυτό το σύστημα. Μπορεί να πρόκειται για αντίγραφο στην οθόνη εισόδου των Windows ή σε λογαριασμό άλλου συνδεδεμένου χρήστη. Πρέπει να τερματιστούν για να συνεχιστεί η εγκατάσταση. Δεν θα επανεκκινηθούν αυτόματα. Οι χρήστες αυτών των αντιγράφων θα χάσουν όσες ρυθμίσεις του NVDA δεν έχουν αποθηκεύσει. Θέλετε να τα τερματίσετε τώρα;"
+
+#. Translators: the title of a yes no dialog asking whether to end running copies of NVDA before installing
+#: gui\_installerGui.py:226
+msgid "NVDA Still Running"
+msgstr "Το NVDA Εκτελείται Ακόμα"
+
+#. Translators: The message displayed when an error occurs during installation of NVDA.
+#: gui\_installerGui.py:240
+msgid "The installation of NVDA failed. Please check the Log Viewer for more information."
+msgstr "Η εγκατάσταση του NVDA απέτυχε. Παρακαλώ ελέγξτε τον προβολέα του αρχείου καταγραφής συμβάντων για περισσότερες πληροφορίες."
+
+#. Translators: The title of the dialog presented while NVDA is being updated.
+#: gui\_installerGui.py:262
+msgid "Updating NVDA"
+msgstr "Ενημέρωση του NVDA σε εξέλιξη"
+
+#. Translators: The title of the dialog presented while NVDA is being installed.
+#: gui\_installerGui.py:265
+msgid "Installing NVDA"
+msgstr "Εγκατάσταση του NVDA σε εξέλιξη"
+
+#. Translators: The message displayed while NVDA is being updated.
+#: gui\_installerGui.py:267
+msgid "Please wait while your previous installation of NVDA is being updated."
+msgstr "Παρακαλώ περιμένετε όσο ενημερώνεται η προηγούμενη εγκατάσταση του NVDA"
+
+#. Translators: The message displayed while NVDA is being installed.
+#: gui\_installerGui.py:270
+msgid "Please wait while NVDA is being installed"
+msgstr "Παρακαλώ περιμένετε όσο εγκαθίσταται το NVDA"
+
+#. Translators: a message dialog asking to retry or cancel when NVDA install fails
+#: gui\_installerGui.py:305
+msgid "The installation is unable to remove or overwrite a file. Another copy of NVDA may be running on another logged-on user account. Please make sure all installed copies of NVDA are shut down and try the installation again."
+msgstr "Η εγκατάσταση αδυνατεί να αφαιρέσει ή να αντικαταστήσει ένα αρχείο. Πιθανώς να εκτελείται ένα άλλο αντίγραφο του NVDA από το λογαριασμό άλλου συνδεδεμένου χρήστη. Παρακαλώ επιβεβαιώστε ότι όλα τα εγκατεστημένα αντίγραφα του NVDA έχουν κλείσει και δοκιμάστε ξανά την εγκατάσταση."
+
+#. Translators: the title of a retry cancel dialog when NVDA installation fails
+#. Translators: the title of a retry cancel dialog when NVDA portable copy creation  fails
+#: gui\_installerGui.py:310 gui\_installerGui.py:927
+msgid "File in Use"
+msgstr "Αρχείο σε Χρήση"
+
+#. Translators: The title of the Install NVDA dialog.
+#: gui\_installerGui.py:402
+msgid "Install NVDA"
+msgstr "Εγκατάσταση του NVDA"
+
+#. Translators: An informational message in the Install NVDA dialog.
+#: gui\_installerGui.py:420
+msgid "To install NVDA to your hard drive, please press the Continue button."
+msgstr "Για να εγκαταστήσετε το NVDA στο σκληρό σας δίσκο, παρακαλώ πατήστε το κουμπί Συνέχεια."
+
+#. Translators: An informational message in the Install NVDA dialog.
+#: gui\_installerGui.py:424
+msgid "A previous copy of NVDA has been found on your system. This copy will be updated."
+msgstr "Βρέθηκε ένα προηγούμενο αντίγραφο του NVDA στον υπολογιστή σας. Θα γίνει ενημέρωση αυτού του αντιγράφου."
+
+#. Translators: a message in the installer telling the user NVDA is now located in a different place.
+#: gui\_installerGui.py:429
+#, python-brace-format
+msgid "The installation path for NVDA has changed. it will now  be installed in {path}"
+msgstr "Η διαδρομή εγκατάστασης του NVDA άλλαξε. Τώρα θα εγκατασταθεί στο {path}"
+
+#. Translators: The label for a group box containing the NVDA installation dialog options.
+#. Translators: The label for a group box containing the NVDA welcome dialog options.
+#: gui\_installerGui.py:447 gui\startupDialogs.py:62
+msgid "Options"
+msgstr "Επιλογές"
+
+#. Translators: The label of a checkbox option in the Install NVDA dialog.
+#: gui\_installerGui.py:453
+msgid "Use NVDA during sign-in"
+msgstr "Χρήση του NVDA κατά τη σύνδεση"
+
+#. Translators: The label of a checkbox option in the Install NVDA dialog.
+#: gui\_installerGui.py:464
+msgid "&Keep existing desktop shortcut"
+msgstr "Διατήρηση της υπάρχουσας συντόμευσης στην επιφάνεια εργασίας"
+
+#. Translators: The label of the option to create a desktop shortcut in the Install NVDA dialog.
+#. If the shortcut key has been changed for this locale,
+#. this change must also be reflected here.
+#: gui\_installerGui.py:471
+msgid "Create &desktop icon and shortcut key (control+alt+n)"
+msgstr "Δημιουργία &εικονιδίου στην επιφάνεια εργασίας και πλήκτρου συντόμευσης (control+alt+n)"
+
+#. Translators: The label of a checkbox option in the Install NVDA dialog.
+#: gui\_installerGui.py:478
+msgid "Copy &portable configuration to current user account"
+msgstr "Αντιγραφή της &φορητής διαμόρφωσης στο λογαριασμό του τρέχοντος χρήστη"
+
+#. Translators: The label of a button to continue with the operation.
+#. Translators: The label for the Continue button in an NVDA dialog.
+#: gui\_installerGui.py:495 gui\_installerGui.py:852 gui\nvdaControls.py:370
+msgid "&Continue"
+msgstr "&Συνέχεια"
+
+#. Translators: A warning presented when the user attempts to downgrade NVDA
+#. to an older version.
+#: gui\_installerGui.py:549
+msgid "You are attempting to install an earlier version of NVDA than the version currently installed. If you really wish to revert to an earlier version, you should first cancel this installation and completely uninstall NVDA before installing the earlier version."
+msgstr "Επιχειρείτε να εγκαταστήσετε μια προηγούμενη έκδοση του NVDA από την ήδη εγκατεστημένη. Αν όντως επιθυμείτε να αλλάξετε σε προηγούμενη έκδοση, θα πρέπει πρώτα να ακυρώσετε αυτήν την εγκατάσταση και να απεγκαταστήσετε πλήρως το NVDA πριν εγκαταστήσετε την προηγούμενη έκδοση."
+
+#. Translators: A warning presented when the installer is unable to determine
+#. the state of the current NVDA installation.
+#: gui\_installerGui.py:559
+msgid "An existing NVDA installation has been detected, but its version cannot be determined. If you are attempting to install an earlier version of NVDA, you should first cancel this installation and completely uninstall NVDA before installing the earlier version."
+msgstr "Εντοπίστηκε μια υπάρχουσα εγκατάσταση του NVDA, αλλά δεν είναι δυνατός ο προσδιορισμός της έκδοσής της. Αν προσπαθείτε να εγκαταστήσετε μια παλαιότερη έκδοση του NVDA, θα πρέπει πρώτα να ακυρώσετε αυτήν την εγκατάσταση και να απεγκαταστήσετε πλήρως το NVDA πριν εγκαταστήσετε την παλαιότερη έκδοση.​​​​​​​​​​​​​​​​"
+
+#. Translators: The label of a button to proceed with installation,
+#. even though this is not recommended.
+#: gui\_installerGui.py:586
+msgid "&Proceed with installation (not recommended)"
+msgstr "&Προχωρήστε στην εγκατάσταση (δε συστήνεται)"
+
+#. Translators: A warning presented when the user attempts to downgrade NVDA
+#. to an older version.
+#: gui\_installerGui.py:618
+msgid "You are attempting to replace an existing portable copy of NVDA with an earlier version. Downgrading NVDA is not recommended. You should cancel this operation and create a new portable copy instead. "
+msgstr "Προσπαθείτε να αντικαταστήσετε ένα υπάρχον φορητό αντίγραφο του NVDA με μια παλαιότερη έκδοση. Η υποβάθμιση του NVDA δε συνιστάται. Θα πρέπει να ακυρώσετε αυτήν τη λειτουργία και να δημιουργήσετε ένα νέο φορητό αντίγραφο.​​​​​​​​​​​​​​​​ "
+
+#. Translators: A warning presented when the installer is unable to determine
+#. the state of the current NVDA installation.
+#: gui\_installerGui.py:626
+msgid "An existing copy of NVDA has been detected in the chosen directory, but its version cannot be determined. If you are attempting to downgrade to an earlier version of NVDA, you should cancel this operation and create a new portable copy. "
+msgstr "Εντοπίστηκε ένα υπάρχον αντίγραφο του NVDA στον επιλεγμένο φάκελο, αλλά δεν είναι δυνατός ο προσδιορισμός της έκδοσής του. Αν προσπαθείτε να υποβαθμίσετε σε μια παλαιότερη έκδοση του NVDA, θα πρέπει να ακυρώσετε αυτήν τη λειτουργία και να δημιουργήσετε ένα νέο φορητό αντίγραφο.​​​​​​​​​​​​​​​​ "
+
+#. Translators: The message displayed when the user has specified a destination directory
+#. that already has a portable copy in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:667
+#, python-brace-format
+msgid "A portable copy already exists in the directory '{portableDirectory}'. Do you want to update it?"
+msgstr "Ένα φορητό αντίγραφο υπάρχει ήδη στον φάκελο «{portableDirectory}». Θέλετε να το ενημερώσετε;"
+
+#. Translators: The title of a dialog presented when the user has specified a destination directory
+#. that already has a portable copy in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:672
+msgid "Portable Copy Exists"
+msgstr "Υπάρχει Φορητό Αντίγραφο"
+
+#. Translators: The message displayed when the user has specified a destination directory
+#. that already exists in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:689
+#, python-brace-format
+msgid "The specified directory '{portableDirectory}' is not empty. Proceeding will delete and replace existing files in the directory. Do you want to overwrite the contents of this folder? "
+msgstr "Ο καθορισμένος φάκελος «{portableDirectory}» δεν είναι άδειος. Αν συνεχίσετε, τα υπάρχοντα αρχεία στον φάκελο θα διαγραφούν και θα αντικατασταθούν. Θέλετε να αντικαταστήσετε τα περιεχόμενα αυτού του φακέλου; "
+
+#. Translators: The title of a dialog presented when the user has specified a destination directory
+#. that already exists in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:695
+msgid "Directory Exists"
+msgstr "Ο Φάκελος Υπάρχει"
+
+#. Translators: Message shown to users when attempting to install NVDA
+#. on a computer which is being remotely controlled via NVDA Remote Access
+#: gui\_installerGui.py:715
+msgid "Installing NVDA when connected to NVDA Remote Access as the controlled computer is not recommended. "
+msgstr "Η εγκατάσταση του NVDA ενώ είστε συνδεδεμένοι μέσω του NVDA Remote Access ως ελεγχόμενος υπολογιστής δε συνιστάται. "
+
+#. Translators: Message shown to users when attempting to install or update NVDA from the launcher
+#. on a computer which is being remotely controlled via NVDA Remote Access
+#: gui\_installerGui.py:721
+msgid "You will be unable to respond to User Account Control (UAC) prompts from the controlling computer. You should only proceed if you have physical access to the controlled computer.\n\n"
+"Are you sure you want to continue?"
+msgstr "Δε θα μπορείτε να απαντήσετε στις προτροπές Ελέγχου Λογαριασμού Χρήστη (UAC) από τον υπολογιστή που ελέγχει. Πρέπει να συνεχίσετε μόνο αν έχετε φυσική πρόσβαση στον ελεγχόμενο υπολογιστή.\n\n"
+"Είστε βέβαιοι ότι θέλετε να συνεχίσετε;"
+
+#. Translators: The message displayed when the user has not specified a destination directory
+#. in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:763
+msgid "Please specify a directory in which to create the portable copy."
+msgstr "Παρακαλώ ορίστε ένα φάκελο μέσα στον οποίο θα δημιουργηθεί το φορητό αντίγραφο."
+
+#. Translators: The message displayed when the user has specified a destination directory
+#. in the Create Portable NVDA dialog that has a drive letter with no backslash after it,
+#. such as "D:" or "D:folder".
+#. {drive} is the drive letter and colon the user typed, such as "D:".
+#. {path} is the destination directory the user specified.
+#: gui\_installerGui.py:777
+#, python-brace-format
+msgid "Please specify the absolute path where the portable copy should be created. The drive letter must be followed by a backslash: use {drive}\\ for the root of the drive, or {drive}\\folder for a folder on it.\n"
+"Current path: {path}. "
+msgstr "Καθορίστε την απόλυτη διαδρομή στην οποία θα δημιουργηθεί το φορητό αντίγραφο. Το γράμμα της μονάδας δίσκου πρέπει να ακολουθείται από ανάστροφη κάθετο: χρησιμοποιήστε {drive}\\ για τη ρίζα της μονάδας δίσκου ή {drive}\\φάκελος για έναν φάκελο σε αυτήν.\n"
+"Τρέχουσα διαδρομή: {path}. "
+
+#. Translators: The message displayed when the user has not specified an absolute destination directory
+#. in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:786
+#, python-brace-format
+msgid "Please specify the absolute path where the portable copy should be created. It must start with a drive letter (e.g. C:\\). It may include system variables (e.g. %temp%, %homepath%) as placeholders for parts of the path.\n"
+"Current path: {path}. "
+msgstr "Καθορίστε την απόλυτη διαδρομή στην οποία θα δημιουργηθεί το φορητό αντίγραφο. Πρέπει να ξεκινά με γράμμα μονάδας δίσκου (π.χ. C:\\). Μπορεί να περιλαμβάνει μεταβλητές συστήματος (π.χ. %temp%, %homepath%) ως σύμβολα κράτησης θέσης για τμήματα της διαδρομής.\n"
+"Τρέχουσα διαδρομή: {path}. "
+
+#. Translators: The title of the Create Portable NVDA dialog.
+#: gui\_installerGui.py:806
+msgid "Create Portable NVDA"
+msgstr "Δημιουργία Φορητού NVDA"
+
+#. Translators: An informational message displayed in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:812
+msgid "To create a portable copy of NVDA, please select the path and other options and then press Continue"
+msgstr "Για να δημιουργήσετε ένα φορητό αντίγραφο του NVDA, παρακαλώ επιλέξτε το φάκελο και τις υπόλοιπες επιλογές και μετά πατήστε Συνέχεια"
+
+#. Translators: The label of a grouping containing controls to select the destination directory
+#. in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:818
+msgid "Portable directory:"
+msgstr "Φάκελος φορητής εγκατάστασης:"
+
+#. Translators: The label of a button to browse for a directory.
+#: gui\_installerGui.py:823
+msgid "Browse..."
+msgstr "&Περιήγηση..."
+
+#. Translators: The title of the dialog presented when browsing for the
+#. destination directory when creating a portable copy of NVDA.
+#: gui\_installerGui.py:826
+msgid "Select portable directory"
+msgstr "Επιλογή φακέλου φορητής εγκατάστασης"
+
+#. Translators: The label of a checkbox option in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:834
+msgid "Create a &new folder for the portable copy"
+msgstr "Δημιουργία &νέου φακέλου για το φορητό αντίγραφο"
+
+#. Translators: The label of a checkbox option in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:839
+msgid "Copy current &user configuration"
+msgstr "Αντιγραφή &διαμόρφωσης του τρέχοντος χρήστη"
+
+#. Translators: The label of a checkbox option in the Create Portable NVDA dialog.
+#: gui\_installerGui.py:845
+msgid "&Start the new portable copy after creation"
+msgstr "&Εκκίνηση φορητού αντιγράφου μετά τη δημιουργία"
+
+#. Translators: The message displayed when the user cancels the creation of a portable copy of NVDA.
+#: gui\_installerGui.py:909
+msgid "Portable copy creation cancelled."
+msgstr "Η δημιουργία φορητού αντιγράφου ακυρώθηκε."
+
+#. Translators: The title of the dialog presented while a portable copy of NVDA is being created.
+#: gui\_installerGui.py:914
+msgid "Creating Portable Copy"
+msgstr "Δημιουργία Φορητού Αντιγράφου Σε Εξέλιξη"
+
+#. Translators: The message displayed while a portable copy of NVDA is being created.
+#: gui\_installerGui.py:916
+msgid "Please wait while a portable copy of NVDA is created."
+msgstr "Παρακαλώ περιμένετε όσο δημιουργείται ένα φορητό αντίγραφο του NVDA"
+
+#. Translators: a message dialog asking to retry or cancel when NVDA portable copy creation fails
+#: gui\_installerGui.py:925
+msgid "NVDA is unable to remove or overwrite a file."
+msgstr "Το NVDA αδυνατεί να αφαιρέσει ή να αντικαταστήσει ένα αρχείο"
+
+#. Translators: The message displayed when an error occurs while creating a portable copy of NVDA.
+#. {error} will be replaced with the specific error message.
+#: gui\_installerGui.py:933
+#, python-brace-format
+msgid "Failed to create portable copy: {error}."
+msgstr "Αποτυχία δημιουργίας φορητού αντιγράφου: {error}."
+
+#. Translators: The message displayed when a portable copy of NVDA has been successfully created.
+#. {dir} will be replaced with the destination directory.
+#: gui\_installerGui.py:944
+#, python-brace-format
+msgid "Successfully created a portable copy of NVDA at {dir}"
+msgstr "Δημιουργήθηκε επιτυχώς φορητό αντίγραφο του NVDA στο {dir}"
 
 #. Translators: A message asking the user if they wish to restart NVDA
 #. as addons have been added, enabled/disabled or removed.
@@ -13301,7 +13607,7 @@ msgstr "&Προσθήκη"
 #. Translators: Context menu item label to change a gesture
 #: gui\inputGestures.py:640 gui\inputGestures.py:696
 msgid "C&hange"
-msgstr ""
+msgstr "Α&λλαγή"
 
 #. Translators: The label of a button to remove a gesture in the Input Gestures dialog.
 #. Translators: Context menu item label to remove a gesture
@@ -13320,12 +13626,12 @@ msgstr "&Επαναφορά εργοστασιακών ρυθμίσεων"
 #. Translators: An error displayed when a gesture is already assigned.
 #: gui\inputGestures.py:862
 msgid "This gesture is already assigned to this script."
-msgstr ""
+msgstr "Αυτή η χειρονομία έχει ήδη αντιστοιχιστεί σε αυτό το σενάριο."
 
 #. Translators: An error displayed when a gesture is already assigned.
 #: gui\inputGestures.py:864
 msgid "Gesture already assigned"
-msgstr ""
+msgstr "Η χειρονομία έχει ήδη αντιστοιχιστεί"
 
 #. Translators: A prompt for confirmation to reset all gestures in the Input Gestures dialog.
 #: gui\inputGestures.py:927
@@ -13345,310 +13651,6 @@ msgstr "Επαναφορά χειρονομιών"
 #: gui\inputGestures.py:945 gui\inputGestures.py:958
 msgid "Error saving user defined gestures - probably read only file system."
 msgstr "Σφάλμα κατά την αποθήκευση των χειρονομιών που ορίστηκαν από το χρήστη - πιθανώς το αρχείο συστήματος είναι μόνο για ανάγνωση"
-
-#. Translators: The message displayed when NVDA has been successfully updated,
-#. shown in the post-install dialog.
-#: gui\installerGui.py:131
-msgid "Successfully updated your installation of NVDA. It is recommended to restart Windows after updating. NVDA may malfunction without a restart."
-msgstr "Η εγκατάσταση του NVDA ενημερώθηκε με επιτυχία. Συνιστάται η επανεκκίνηση των Windows μετά την ενημέρωση. Χωρίς επανεκκίνηση, το NVDA ενδέχεται να μη λειτουργεί σωστά."
-
-#. Translators: The message displayed when NVDA has been successfully installed,
-#. shown in the post-install dialog.
-#: gui\installerGui.py:139
-msgid "Successfully installed NVDA. It is recommended to restart Windows after installing. NVDA may malfunction without a restart."
-msgstr "Το NVDA εγκαταστάθηκε με επιτυχία. Συνιστάται η επανεκκίνηση των Windows μετά την εγκατάσταση. Χωρίς επανεκκίνηση, το NVDA ενδέχεται να μη λειτουργεί σωστά."
-
-#. Translators: Button in the post-install dialog to start the newly installed NVDA.
-#: gui\installerGui.py:153
-msgid "&Start NVDA"
-msgstr "&Έναρξη NVDA"
-
-#. Translators: Button in the post-install dialog to restart Windows immediately.
-#: gui\installerGui.py:158
-msgid "Restart &Windows"
-msgstr "Επανεκκίνηση των &Windows"
-
-#. Translators: Button in the post-install dialog to exit NVDA.
-#: gui\installerGui.py:163
-msgid "E&xit NVDA"
-msgstr "Έ&ξοδος από το NVDA"
-
-#. Translators: Message shown when Windows restart fails after NVDA installation.
-#: gui\installerGui.py:180
-msgid "Failed to restart Windows. Please restart Windows manually."
-msgstr "Η επανεκκίνηση των Windows απέτυχε. Κάντε επανεκκίνηση των Windows χειροκίνητα."
-
-#. Translators: a message dialog asking whether to end running copies of NVDA before installing
-#: gui\installerGui.py:218
-msgid "Other copies of NVDA are running on this system. This can be a copy on the Windows sign-in screen or on another logged-on user account. They must be ended to continue the installation. They will not be restarted automatically. Users of those copies will lose any NVDA settings they have not saved. Do you want to end them now?"
-msgstr ""
-
-#. Translators: the title of a yes no dialog asking whether to end running copies of NVDA before installing
-#: gui\installerGui.py:226
-msgid "NVDA Still Running"
-msgstr ""
-
-#. Translators: The message displayed when an error occurs during installation of NVDA.
-#: gui\installerGui.py:240
-msgid "The installation of NVDA failed. Please check the Log Viewer for more information."
-msgstr "Η εγκατάσταση του NVDA απέτυχε. Παρακαλώ ελέγξτε τον προβολέα του αρχείου καταγραφής συμβάντων για περισσότερες πληροφορίες."
-
-#. Translators: The title of the dialog presented while NVDA is being updated.
-#: gui\installerGui.py:262
-msgid "Updating NVDA"
-msgstr "Ενημέρωση του NVDA σε εξέλιξη"
-
-#. Translators: The title of the dialog presented while NVDA is being installed.
-#: gui\installerGui.py:265
-msgid "Installing NVDA"
-msgstr "Εγκατάσταση του NVDA σε εξέλιξη"
-
-#. Translators: The message displayed while NVDA is being updated.
-#: gui\installerGui.py:267
-msgid "Please wait while your previous installation of NVDA is being updated."
-msgstr "Παρακαλώ περιμένετε όσο ενημερώνεται η προηγούμενη εγκατάσταση του NVDA"
-
-#. Translators: The message displayed while NVDA is being installed.
-#: gui\installerGui.py:270
-msgid "Please wait while NVDA is being installed"
-msgstr "Παρακαλώ περιμένετε όσο εγκαθίσταται το NVDA"
-
-#. Translators: a message dialog asking to retry or cancel when NVDA install fails
-#: gui\installerGui.py:305
-msgid "The installation is unable to remove or overwrite a file. Another copy of NVDA may be running on another logged-on user account. Please make sure all installed copies of NVDA are shut down and try the installation again."
-msgstr "Η εγκατάσταση αδυνατεί να αφαιρέσει ή να αντικαταστήσει ένα αρχείο. Πιθανώς να εκτελείται ένα άλλο αντίγραφο του NVDA από το λογαριασμό άλλου συνδεδεμένου χρήστη. Παρακαλώ επιβεβαιώστε ότι όλα τα εγκατεστημένα αντίγραφα του NVDA έχουν κλείσει και δοκιμάστε ξανά την εγκατάσταση."
-
-#. Translators: the title of a retry cancel dialog when NVDA installation fails
-#. Translators: the title of a retry cancel dialog when NVDA portable copy creation  fails
-#: gui\installerGui.py:310 gui\installerGui.py:927
-msgid "File in Use"
-msgstr "Αρχείο σε Χρήση"
-
-#. Translators: The title of the Install NVDA dialog.
-#: gui\installerGui.py:402
-msgid "Install NVDA"
-msgstr "Εγκατάσταση του NVDA"
-
-#. Translators: An informational message in the Install NVDA dialog.
-#: gui\installerGui.py:420
-msgid "To install NVDA to your hard drive, please press the Continue button."
-msgstr "Για να εγκαταστήσετε το NVDA στο σκληρό σας δίσκο, παρακαλώ πατήστε το κουμπί Συνέχεια."
-
-#. Translators: An informational message in the Install NVDA dialog.
-#: gui\installerGui.py:424
-msgid "A previous copy of NVDA has been found on your system. This copy will be updated."
-msgstr "Βρέθηκε ένα προηγούμενο αντίγραφο του NVDA στον υπολογιστή σας. Θα γίνει ενημέρωση αυτού του αντιγράφου."
-
-#. Translators: a message in the installer telling the user NVDA is now located in a different place.
-#: gui\installerGui.py:429
-#, python-brace-format
-msgid "The installation path for NVDA has changed. it will now  be installed in {path}"
-msgstr "Η διαδρομή εγκατάστασης του NVDA άλλαξε. Τώρα θα εγκατασταθεί στο {path}"
-
-#. Translators: The label for a group box containing the NVDA installation dialog options.
-#. Translators: The label for a group box containing the NVDA welcome dialog options.
-#: gui\installerGui.py:447 gui\startupDialogs.py:62
-msgid "Options"
-msgstr "Επιλογές"
-
-#. Translators: The label of a checkbox option in the Install NVDA dialog.
-#: gui\installerGui.py:453
-msgid "Use NVDA during sign-in"
-msgstr "Χρήση του NVDA κατά τη σύνδεση"
-
-#. Translators: The label of a checkbox option in the Install NVDA dialog.
-#: gui\installerGui.py:464
-msgid "&Keep existing desktop shortcut"
-msgstr "Διατήρηση της υπάρχουσας συντόμευσης στην επιφάνεια εργασίας"
-
-#. Translators: The label of the option to create a desktop shortcut in the Install NVDA dialog.
-#. If the shortcut key has been changed for this locale,
-#. this change must also be reflected here.
-#: gui\installerGui.py:471
-msgid "Create &desktop icon and shortcut key (control+alt+n)"
-msgstr "Δημιουργία &εικονιδίου στην επιφάνεια εργασίας και πλήκτρου συντόμευσης (control+alt+n)"
-
-#. Translators: The label of a checkbox option in the Install NVDA dialog.
-#: gui\installerGui.py:478
-msgid "Copy &portable configuration to current user account"
-msgstr "Αντιγραφή της &φορητής διαμόρφωσης στο λογαριασμό του τρέχοντος χρήστη"
-
-#. Translators: The label of a button to continue with the operation.
-#. Translators: The label for the Continue button in an NVDA dialog.
-#: gui\installerGui.py:495 gui\installerGui.py:852 gui\nvdaControls.py:370
-msgid "&Continue"
-msgstr "&Συνέχεια"
-
-#. Translators: A warning presented when the user attempts to downgrade NVDA
-#. to an older version.
-#: gui\installerGui.py:549
-msgid "You are attempting to install an earlier version of NVDA than the version currently installed. If you really wish to revert to an earlier version, you should first cancel this installation and completely uninstall NVDA before installing the earlier version."
-msgstr "Επιχειρείτε να εγκαταστήσετε μια προηγούμενη έκδοση του NVDA από την ήδη εγκατεστημένη. Αν όντως επιθυμείτε να αλλάξετε σε προηγούμενη έκδοση, θα πρέπει πρώτα να ακυρώσετε αυτήν την εγκατάσταση και να απεγκαταστήσετε πλήρως το NVDA πριν εγκαταστήσετε την προηγούμενη έκδοση."
-
-#. Translators: A warning presented when the installer is unable to determine
-#. the state of the current NVDA installation.
-#: gui\installerGui.py:559
-msgid "An existing NVDA installation has been detected, but its version cannot be determined. If you are attempting to install an earlier version of NVDA, you should first cancel this installation and completely uninstall NVDA before installing the earlier version."
-msgstr "Εντοπίστηκε μια υπάρχουσα εγκατάσταση του NVDA, αλλά δεν είναι δυνατός ο προσδιορισμός της έκδοσής της. Αν προσπαθείτε να εγκαταστήσετε μια παλαιότερη έκδοση του NVDA, θα πρέπει πρώτα να ακυρώσετε αυτήν την εγκατάσταση και να απεγκαταστήσετε πλήρως το NVDA πριν εγκαταστήσετε την παλαιότερη έκδοση.​​​​​​​​​​​​​​​​"
-
-#. Translators: The label of a button to proceed with installation,
-#. even though this is not recommended.
-#: gui\installerGui.py:586
-msgid "&Proceed with installation (not recommended)"
-msgstr "&Προχωρήστε στην εγκατάσταση (δε συστήνεται)"
-
-#. Translators: A warning presented when the user attempts to downgrade NVDA
-#. to an older version.
-#: gui\installerGui.py:618
-msgid "You are attempting to replace an existing portable copy of NVDA with an earlier version. Downgrading NVDA is not recommended. You should cancel this operation and create a new portable copy instead. "
-msgstr "Προσπαθείτε να αντικαταστήσετε ένα υπάρχον φορητό αντίγραφο του NVDA με μια παλαιότερη έκδοση. Η υποβάθμιση του NVDA δε συνιστάται. Θα πρέπει να ακυρώσετε αυτήν τη λειτουργία και να δημιουργήσετε ένα νέο φορητό αντίγραφο.​​​​​​​​​​​​​​​​ "
-
-#. Translators: A warning presented when the installer is unable to determine
-#. the state of the current NVDA installation.
-#: gui\installerGui.py:626
-msgid "An existing copy of NVDA has been detected in the chosen directory, but its version cannot be determined. If you are attempting to downgrade to an earlier version of NVDA, you should cancel this operation and create a new portable copy. "
-msgstr "Εντοπίστηκε ένα υπάρχον αντίγραφο του NVDA στον επιλεγμένο φάκελο, αλλά δεν είναι δυνατός ο προσδιορισμός της έκδοσής του. Αν προσπαθείτε να υποβαθμίσετε σε μια παλαιότερη έκδοση του NVDA, θα πρέπει να ακυρώσετε αυτήν τη λειτουργία και να δημιουργήσετε ένα νέο φορητό αντίγραφο.​​​​​​​​​​​​​​​​ "
-
-#. Translators: The message displayed when the user has specified a destination directory
-#. that already has a portable copy in the Create Portable NVDA dialog.
-#: gui\installerGui.py:667
-#, python-brace-format
-msgid "A portable copy already exists in the directory '{portableDirectory}'. Do you want to update it?"
-msgstr "Ένα φορητό αντίγραφο υπάρχει ήδη στον φάκελο «{portableDirectory}». Θέλετε να το ενημερώσετε;"
-
-#. Translators: The title of a dialog presented when the user has specified a destination directory
-#. that already has a portable copy in the Create Portable NVDA dialog.
-#: gui\installerGui.py:672
-msgid "Portable Copy Exists"
-msgstr "Υπάρχει Φορητό Αντίγραφο"
-
-#. Translators: The message displayed when the user has specified a destination directory
-#. that already exists in the Create Portable NVDA dialog.
-#: gui\installerGui.py:689
-#, python-brace-format
-msgid "The specified directory '{portableDirectory}' is not empty. Proceeding will delete and replace existing files in the directory. Do you want to overwrite the contents of this folder? "
-msgstr "Ο καθορισμένος φάκελος «{portableDirectory}» δεν είναι άδειος. Αν συνεχίσετε, τα υπάρχοντα αρχεία στον φάκελο θα διαγραφούν και θα αντικατασταθούν. Θέλετε να αντικαταστήσετε τα περιεχόμενα αυτού του φακέλου; "
-
-#. Translators: The title of a dialog presented when the user has specified a destination directory
-#. that already exists in the Create Portable NVDA dialog.
-#: gui\installerGui.py:695
-msgid "Directory Exists"
-msgstr "Ο Φάκελος Υπάρχει"
-
-#. Translators: Message shown to users when attempting to install NVDA
-#. on a computer which is being remotely controlled via NVDA Remote Access
-#: gui\installerGui.py:715
-msgid "Installing NVDA when connected to NVDA Remote Access as the controlled computer is not recommended. "
-msgstr "Η εγκατάσταση του NVDA ενώ είστε συνδεδεμένοι μέσω του NVDA Remote Access ως ελεγχόμενος υπολογιστής δε συνιστάται. "
-
-#. Translators: Message shown to users when attempting to install or update NVDA from the launcher
-#. on a computer which is being remotely controlled via NVDA Remote Access
-#: gui\installerGui.py:721
-msgid "You will be unable to respond to User Account Control (UAC) prompts from the controlling computer. You should only proceed if you have physical access to the controlled computer.\n\n"
-"Are you sure you want to continue?"
-msgstr "Δε θα μπορείτε να απαντήσετε στις προτροπές Ελέγχου Λογαριασμού Χρήστη (UAC) από τον υπολογιστή που ελέγχει. Πρέπει να συνεχίσετε μόνο αν έχετε φυσική πρόσβαση στον ελεγχόμενο υπολογιστή.\n\n"
-"Είστε βέβαιοι ότι θέλετε να συνεχίσετε;"
-
-#. Translators: The message displayed when the user has not specified a destination directory
-#. in the Create Portable NVDA dialog.
-#: gui\installerGui.py:763
-msgid "Please specify a directory in which to create the portable copy."
-msgstr "Παρακαλώ ορίστε ένα φάκελο μέσα στον οποίο θα δημιουργηθεί το φορητό αντίγραφο."
-
-#. Translators: The message displayed when the user has specified a destination directory
-#. in the Create Portable NVDA dialog that has a drive letter with no backslash after it,
-#. such as "D:" or "D:folder".
-#. {drive} is the drive letter and colon the user typed, such as "D:".
-#. {path} is the destination directory the user specified.
-#: gui\installerGui.py:777
-#, python-brace-format
-msgid "Please specify the absolute path where the portable copy should be created. The drive letter must be followed by a backslash: use {drive}\\ for the root of the drive, or {drive}\\folder for a folder on it.\n"
-"Current path: {path}. "
-msgstr ""
-
-#. Translators: The message displayed when the user has not specified an absolute destination directory
-#. in the Create Portable NVDA dialog.
-#: gui\installerGui.py:786
-#, python-brace-format
-msgid "Please specify the absolute path where the portable copy should be created. It must start with a drive letter (e.g. C:\\). It may include system variables (e.g. %temp%, %homepath%) as placeholders for parts of the path.\n"
-"Current path: {path}. "
-msgstr ""
-
-#. Translators: The title of the Create Portable NVDA dialog.
-#: gui\installerGui.py:806
-msgid "Create Portable NVDA"
-msgstr "Δημιουργία Φορητού NVDA"
-
-#. Translators: An informational message displayed in the Create Portable NVDA dialog.
-#: gui\installerGui.py:812
-msgid "To create a portable copy of NVDA, please select the path and other options and then press Continue"
-msgstr "Για να δημιουργήσετε ένα φορητό αντίγραφο του NVDA, παρακαλώ επιλέξτε το φάκελο και τις υπόλοιπες επιλογές και μετά πατήστε Συνέχεια"
-
-#. Translators: The label of a grouping containing controls to select the destination directory
-#. in the Create Portable NVDA dialog.
-#: gui\installerGui.py:818
-msgid "Portable directory:"
-msgstr "Φάκελος φορητής εγκατάστασης:"
-
-#. Translators: The label of a button to browse for a directory.
-#: gui\installerGui.py:823
-msgid "Browse..."
-msgstr "&Περιήγηση..."
-
-#. Translators: The title of the dialog presented when browsing for the
-#. destination directory when creating a portable copy of NVDA.
-#: gui\installerGui.py:826
-msgid "Select portable directory"
-msgstr "Επιλογή φακέλου φορητής εγκατάστασης"
-
-#. Translators: The label of a checkbox option in the Create Portable NVDA dialog.
-#: gui\installerGui.py:834
-msgid "Create a &new folder for the portable copy"
-msgstr "Δημιουργία &νέου φακέλου για το φορητό αντίγραφο"
-
-#. Translators: The label of a checkbox option in the Create Portable NVDA dialog.
-#: gui\installerGui.py:839
-msgid "Copy current &user configuration"
-msgstr "Αντιγραφή &διαμόρφωσης του τρέχοντος χρήστη"
-
-#. Translators: The label of a checkbox option in the Create Portable NVDA dialog.
-#: gui\installerGui.py:845
-msgid "&Start the new portable copy after creation"
-msgstr "&Εκκίνηση φορητού αντιγράφου μετά τη δημιουργία"
-
-#. Translators: The message displayed when the user cancels the creation of a portable copy of NVDA.
-#: gui\installerGui.py:909
-msgid "Portable copy creation cancelled."
-msgstr "Η δημιουργία φορητού αντιγράφου ακυρώθηκε."
-
-#. Translators: The title of the dialog presented while a portable copy of NVDA is being created.
-#: gui\installerGui.py:914
-msgid "Creating Portable Copy"
-msgstr "Δημιουργία Φορητού Αντιγράφου Σε Εξέλιξη"
-
-#. Translators: The message displayed while a portable copy of NVDA is being created.
-#: gui\installerGui.py:916
-msgid "Please wait while a portable copy of NVDA is created."
-msgstr "Παρακαλώ περιμένετε όσο δημιουργείται ένα φορητό αντίγραφο του NVDA"
-
-#. Translators: a message dialog asking to retry or cancel when NVDA portable copy creation fails
-#: gui\installerGui.py:925
-msgid "NVDA is unable to remove or overwrite a file."
-msgstr "Το NVDA αδυνατεί να αφαιρέσει ή να αντικαταστήσει ένα αρχείο"
-
-#. Translators: The message displayed when an error occurs while creating a portable copy of NVDA.
-#. {error} will be replaced with the specific error message.
-#: gui\installerGui.py:933
-#, python-brace-format
-msgid "Failed to create portable copy: {error}."
-msgstr "Αποτυχία δημιουργίας φορητού αντιγράφου: {error}."
-
-#. Translators: The message displayed when a portable copy of NVDA has been successfully created.
-#. {dir} will be replaced with the destination directory.
-#: gui\installerGui.py:944
-#, python-brace-format
-msgid "Successfully created a portable copy of NVDA at {dir}"
-msgstr "Δημιουργήθηκε επιτυχώς φορητό αντίγραφο του NVDA στο {dir}"
 
 #. Translators: The title of the NVDA log viewer window.
 #: gui\logViewer.py:29
@@ -13880,12 +13882,12 @@ msgstr "Οι ρυθμίσεις χρήστη του NVDA αντιγράφηκα�
 #. Translators: An error when changing whether NVDA starts automatically after signing in.
 #: gui\settingsDialogs.py:1086 gui\startupDialogs.py:149
 msgid "Unable to change the setting to start NVDA after you sign in."
-msgstr ""
+msgstr "Δεν είναι δυνατή η αλλαγή της ρύθμισης για την εκκίνηση του NVDA μετά τη σύνδεσή σας."
 
 #. Translators: An error when changing whether NVDA starts automatically on the sign-in screen.
 #: gui\settingsDialogs.py:1104
 msgid "Unable to change the setting to use NVDA during sign-in."
-msgstr ""
+msgstr "Δεν είναι δυνατή η αλλαγή της ρύθμισης για τη χρήση του NVDA κατά τη σύνδεση."
 
 #. Translators: A value that appears in NVDA's Settings to indicate that no mirror is in use.
 #: gui\settingsDialogs.py:1131 gui\settingsDialogs.py:3953
@@ -13988,7 +13990,7 @@ msgstr "Κανονικο&ποίηση Unicode"
 #. Translators: This is a label for a combo-box in the Speech settings panel.
 #: gui\settingsDialogs.py:1793
 msgid "Say all reads by"
-msgstr ""
+msgstr "Μονάδα συνεχούς ανάγνωσης"
 
 #. Translators: This is the label for a checkbox in the
 #. speech settings panel.
@@ -14413,12 +14415,12 @@ msgstr "&Περιορισμός των χειρονομιών που δεν αφ
 #. Translators: This is the label for a combo box in the browse mode settings panel.
 #: gui\settingsDialogs.py:2720
 msgid "&Keep search history"
-msgstr ""
+msgstr "&Διατήρηση ιστορικού αναζήτησης"
 
 #. Translators: This is the label for a combo box in the browse mode settings panel.
 #: gui\settingsDialogs.py:2731
 msgid "Nati&ve selection mode on page load"
-msgstr ""
+msgstr "Εγγε&νής λειτουργία επιλογής κατά τη φόρτωση της σελίδας"
 
 #. Translators: Label for the list of browse mode touch navigation element types in browse mode settings.
 #: gui\settingsDialogs.py:2747
@@ -14723,7 +14725,7 @@ msgstr "Παράβλεψη &κενών γραμμών στην αναφορά ε
 #. to adjust the duration of indentation tones in milliseconds.
 #: gui\settingsDialogs.py:3414
 msgid "Indent tone &duration (ms):"
-msgstr ""
+msgstr "&Διάρκεια τόνου εσοχής (ms):"
 
 #. Translators: This message is presented in the document formatting settings panel
 #. If this option is selected, NVDA will report paragraph indentation if available.
@@ -14858,7 +14860,7 @@ msgstr "&στυλ Παραγράφου:"
 #. Translators: This is a label for the word segmentation standard in the document navigation dialog
 #: gui\settingsDialogs.py:3659
 msgid "&Word Segmentation Standard:"
-msgstr ""
+msgstr "&Πρότυπο Τμηματοποίησης Λέξεων:"
 
 #. Translators: This message is presented when
 #. NVDA is unable to load the selected synthesizer.
@@ -15080,7 +15082,7 @@ msgstr "Λειτουργία πληκτρολόγησης &αφής"
 #. Translators: This is the label for a checkbox in the touch interaction settings panel.
 #: gui\settingsDialogs.py:4258
 msgid "Enable &edge gestures"
-msgstr ""
+msgstr "Ενεργοποίηση χειρονομιών ά&κρων"
 
 #. Translators: The title of the Windows OCR panel.
 #: gui\settingsDialogs.py:4272
@@ -15600,7 +15602,7 @@ msgstr "&Εκφώνηση κατά την πλοήγηση ανά γραμμή �
 #. (how to break lines that don't fit on the braille display).
 #: gui\settingsDialogs.py:5626
 msgid "Text &wrap"
-msgstr ""
+msgstr "Ανα&δίπλωση κειμένου"
 
 #. Translators: This is a label for a combo-box in the Braille settings panel.
 #: gui\settingsDialogs.py:5647
@@ -15615,7 +15617,7 @@ msgstr "Ρυθμός αυτό&ματης κύλισης"
 #. Translators: The label for a checkbox in the Braille settings panel.
 #: gui\settingsDialogs.py:5677
 msgid "Use &Chinese word segmentation"
-msgstr ""
+msgstr "Χρήση &κινεζικής τμηματοποίησης λέξεων"
 
 #. Translators: This message is presented when
 #. NVDA is unable to load a single vision enhancement provider.
@@ -16076,7 +16078,7 @@ msgstr "&Ενημέρωση επιλεγμένων προσθέτων"
 #: gui\addonStoreGui\controls\actions.py:230
 msgctxt "addonStore"
 msgid "&Update (and enable) selected add-ons"
-msgstr ""
+msgstr "&Ενημέρωση (και ενεργοποίηση) επιλεγμένων πρόσθετων"
 
 #. Translators: Label for an action that retries the selected add-ons
 #: gui\addonStoreGui\controls\actions.py:240
@@ -16494,7 +16496,7 @@ msgstr "Άνοιγμα &Καταστήματος Προσθέτων"
 #: gui\addonStoreGui\controls\messageDialogs.py:449
 msgctxt "addonStore"
 msgid "&Update (and enable) all"
-msgstr ""
+msgstr "&Ενημέρωση (και ενεργοποίηση) όλων"
 
 #. Translators: The label of a button in a dialog
 #: gui\addonStoreGui\controls\messageDialogs.py:452
@@ -16829,7 +16831,7 @@ msgstr "&Ενημέρωση"
 #: gui\addonStoreGui\viewModels\store.py:141
 msgctxt "addonStore"
 msgid "&Update (and enable)"
-msgstr ""
+msgstr "&Ενημέρωση (και ενεργοποίηση)"
 
 #. Translators: Label for an action that installs the selected addon
 #: gui\addonStoreGui\viewModels\store.py:150
@@ -16842,7 +16844,7 @@ msgstr "&Ενημέρωση (παράβλεψη μη συμβατότητας)"
 #: gui\addonStoreGui\viewModels\store.py:161
 msgctxt "addonStore"
 msgid "&Update (and enable, override incompatibility)"
-msgstr ""
+msgstr "&Ενημέρωση (και ενεργοποίηση, παράκαμψη ασυμβατότητας)"
 
 #. Translators: Label for an action that retries the selected addon
 #: gui\addonStoreGui\viewModels\store.py:171
@@ -17037,7 +17039,7 @@ msgstr "Σφάλμα κατά τη μετατροπή μαθηματικών σ�
 #: mathPres\MathCAT\MathCAT.py:498
 msgctxt "math"
 msgid "Invalid MathML found."
-msgstr ""
+msgstr "Βρέθηκε μη έγκυρη MathML."
 
 #. Translators: {lang} is the name of the language in that language,
 #. and {code} is the code for that language variant,
@@ -17881,13 +17883,13 @@ msgstr "Σχόλιο: {comment} από {author}"
 #: NVDAObjects\UIA\wordDocument.py:215
 #, python-brace-format
 msgid "Reply: {comment} by {author} on {date}"
-msgstr ""
+msgstr "Απάντηση: {comment} από {author} στις {date}"
 
 #. Translators: The message reported for a comment in Microsoft Word that is marked resolved
 #: NVDAObjects\UIA\wordDocument.py:218
 #, python-brace-format
 msgid "Resolved comment: {comment} by {author} on {date}"
-msgstr ""
+msgstr "Επιλυμένο σχόλιο: {comment} από {author} στις {date}"
 
 #. Translators: The message reported for a comment in Microsoft Word
 #: NVDAObjects\UIA\wordDocument.py:221
@@ -20899,7 +20901,7 @@ msgstr "αλλαγή λειτουργίας παρακολούθησης"
 #: _magnifier\utils\types.py:89
 msgctxt "magnifier action"
 msgid "move mouse to view"
-msgstr ""
+msgstr "μετακίνηση ποντικιού στην προβολή"
 
 #. Translators: Action description for showing entire screen overview.
 #: _magnifier\utils\types.py:91
@@ -21048,7 +21050,7 @@ msgstr "Αδυναμία σύνδεσης με τον απομακρυσμένο
 #: _remoteClient\client.py:345
 msgctxt "remote"
 msgid "Unable to connect to the Remote Access server. Retrying"
-msgstr ""
+msgstr "Δεν είναι δυνατή η σύνδεση με το διακομιστή Απομακρυσμένης Πρόσβασης. Γίνεται νέα προσπάθεια"
 
 #. Translators: Message shown when trying to connect while already connected.
 #: _remoteClient\client.py:368 _remoteClient\client.py:719
