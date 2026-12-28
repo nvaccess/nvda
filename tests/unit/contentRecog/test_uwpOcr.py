@@ -88,6 +88,31 @@ class TestOrderWordsForReading(unittest.TestCase):
 		line = _line(("The", 10), ("word", 100), ("مرحبا", 200), ("means", 300), ("hello", 400))
 		self.assertEqual(_readingOrder(line), "The word مرحبا means hello")
 
+	def test_rtlPhraseInLtrLine(self):
+		"""A phrase of several right-to-left words in a left-to-right line is read in its own order."""
+		line = _line(("Read", 10), ("עולם", 100), ("שלום", 200), ("in", 300), ("NVDA", 400))
+		self.assertEqual(_readingOrder(line, "en-US"), "Read שלום עולם in NVDA")
+		self.assertEqual(_readingOrder(line, "he-IL"), "Read שלום עולם in NVDA")
+
+	def test_arabicPhraseInLtrLine(self):
+		line = _line(("Welcome", 10), ("بكم", 150), ("مرحبا", 250), ("to", 350), ("NVDA", 450))
+		self.assertEqual(_readingOrder(line, "en-US"), "Welcome مرحبا بكم to NVDA")
+
+	def test_numbersAroundRtlPhraseInLtrLine(self):
+		"""Numbers between right-to-left words belong to the phrase; numbers around it stay in place."""
+		line = _line(
+			("Page", 10),
+			("1", 80),
+			("تفاحات", 150),
+			("5", 250),
+			("عندي", 300),
+			("2", 400),
+			("of", 450),
+			("the", 500),
+			("book", 550),
+		)
+		self.assertEqual(_readingOrder(line, "en-US"), "Page 1 عندي 5 تفاحات 2 of the book")
+
 	def test_tieUsesRecognitionLanguage(self):
 		line = _line(("hello", 100), ("مرحبا", 300))
 		self.assertEqual(_readingOrder(line, "ar-SA"), "مرحبا hello")

@@ -141,14 +141,14 @@ def _orderLineWords(
 	This applies a simplified version of the Unicode bidirectional algorithm:
 	the words of a right-to-left line are ordered from right to left on the screen,
 	keeping runs of left-to-right words (and adjacent numbers) in left-to-right order.
-	Left-to-right lines are returned unchanged.
+	In left-to-right lines, only runs of right-to-left words are reversed.
 
 	:param words: The words of the line, as returned by the OCR engine.
 	:param isRtlLanguage: Whether the recognition language is written right-to-left.
 	:return: The words in reading order.
 	"""
 	if not _isRtlLine(words, isRtlLanguage):
-		return words
+		return _orderRtlRunsInLtrLine(words)
 	directions = [_getWordDirection(_getWordText(word)) for word in words]
 	# Order the words from right to left on the screen.
 	rightToLeft = sorted(
@@ -170,6 +170,38 @@ def _orderLineWords(
 		runHasLtrWord = False
 		ordered.append(word)
 	ordered.extend(_orderRun(run, runHasLtrWord))
+	return ordered
+
+
+def _orderRtlRunsInLtrLine(words: list[_OcrWord]) -> list[_OcrWord]:
+	"""Order the words of a left-to-right line in reading order.
+
+	Windows OCR returns the words in left-to-right screen order,
+	so a phrase of several right-to-left words, such as Arabic in an English sentence, is read in reverse.
+	Each run of right-to-left words is reversed.
+	Numbers or punctuation between right-to-left words belong to the run,
+	while those before or after it belong to the left-to-right text.
+
+	:param words: The words of the line, in left-to-right screen order.
+	:return: The words in reading order.
+	"""
+	directions = [_getWordDirection(_getWordText(word)) for word in words]
+	ordered: list[_OcrWord] = []
+	index = 0
+	while index < len(words):
+		if directions[index] is not _TextDirection.RTL:
+			ordered.append(words[index])
+			index += 1
+			continue
+		# Find the last right-to-left word of the run, which ends at the next left-to-right word.
+		runEnd = index
+		for nextIndex in range(index + 1, len(words)):
+			if directions[nextIndex] is _TextDirection.LTR:
+				break
+			if directions[nextIndex] is _TextDirection.RTL:
+				runEnd = nextIndex
+		ordered.extend(reversed(words[index : runEnd + 1]))
+		index = runEnd + 1
 	return ordered
 
 
