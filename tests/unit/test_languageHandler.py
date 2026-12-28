@@ -486,8 +486,10 @@ class Test_partiallyTranslatedPlurals(unittest.TestCase):
 			f.write(_compileCatalog(self.CATALOG))
 		# Translations are looked up relative to the current directory.
 		with contextlib.chdir(tempDir.name):
-			self.translation, localeName = languageHandler._createGettextTranslation(self.LANG)
+			translation, localeName = languageHandler._createGettextTranslation(self.LANG)
 		self.assertEqual(localeName, self.LANG)
+		assert translation is not None
+		self.translation = translation
 
 	def test_missingPluralFallsBackToEnglish(self):
 		self.assertEqual(self.translation.ngettext("%d percent", "%d percent", 50) % 50, "50 percent")
