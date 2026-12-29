@@ -30,6 +30,8 @@ The dialog is still shown when using the Find dialog (`NVDA+control+f`). (#7422,
 
 ### Bug Fixes
 
+* Windows OCR now reads right-to-left text, such as Arabic and Hebrew, in the correct word order, instead of reversing the words of each line.
+  English words and numbers within right-to-left text keep their order, and English lines are not affected. (#20475, @marioawney)
 * NVDA no longer announces "out of link" when navigating by line in some documents or edit fields, such as in Microsoft Word, Microsoft PowerPoint, and LibreOffice. (#21182, @daarshnicsanjeev)
 * NVDA and add-on windows now restore correctly after pressing `windows+d` followed by `alt+tab`. (#21230, @cary-rowen)
 * When upgrading NVDA, old library directories whose contents were locked are now also queued for deletion on reboot, keeping the `lib` folder clean after restart. (#19778, @kefaslungu)
