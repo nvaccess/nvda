@@ -139,6 +139,27 @@ class TestOrderWordsForReading(unittest.TestCase):
 		ordered = uwpOcr._orderWordsForReading([left, right], "en-US")
 		self.assertEqual([[word["x"] for word in line] for line in ordered], [[10, 70], [600, 660]])
 
+	def test_columnsInDifferentDirectionsOrderedSeparately(self):
+		"""An English column doesn't change the direction of an Arabic column on the same row."""
+		left = _line(("Open", 10), ("the", 70), ("next", 130), ("page", 190))
+		page = _line(("10", 500), ("من", 560), ("2", 620), ("الصفحة", 680))
+		for language in ("ar-SA", "en-US"):
+			with self.subTest(language=language):
+				ordered = uwpOcr._orderWordsForReading([left, page], language)
+				self.assertEqual(
+					[[word["x"] for word in line] for line in ordered],
+					[[10, 70, 130, 190], [680, 620, 560, 500]],
+				)
+
+	def test_rtlColumnOnLeftOfLtrColumn(self):
+		page = _line(("10", 10), ("מתוך", 70), ("2", 130), ("עמוד", 190))
+		right = _line(("Open", 500), ("the", 560), ("next", 620), ("page", 680))
+		ordered = uwpOcr._orderWordsForReading([page, right], "he-IL")
+		self.assertEqual(
+			[[word["x"] for word in line] for line in ordered],
+			[[190, 130, 70, 10], [500, 560, 620, 680]],
+		)
+
 	def test_tieUsesRecognitionLanguage(self):
 		line = _line(("hello", 100), ("مرحبا", 300))
 		self.assertEqual(_readingOrder(line, "ar-SA"), "مرحبا hello")

@@ -277,12 +277,24 @@ def _getWordGaps(line: list[_OcrWord]) -> list[float]:
 	]
 
 
+def _isWideGap(line: list[_OcrWord], nextLine: list[_OcrWord]) -> bool:
+	"""Whether the gap between two lines on the same row is wider than a word height
+	and than the spaces between the words of either line, as between separate columns of text.
+	"""
+	gap = min(float(word["x"]) for word in nextLine) - max(
+		float(word["x"]) + float(word["width"]) for word in line
+	)
+	maxGap = max(
+		[float(word["height"]) for word in line + nextLine] + _getWordGaps(line) + _getWordGaps(nextLine),
+	)
+	return gap > maxGap
+
+
 def _isBreakInsideRtlRun(line: list[_OcrWord], nextLine: list[_OcrWord]) -> bool:
 	"""Whether the break between two lines on the same left-to-right row splits a run of right-to-left words.
 
 	This is the case when the strongly directional words on both sides of the break are right-to-left,
-	and the gap between the lines is no wider than a word or the spaces between the words of either line,
-	so that separate columns of text are kept apart.
+	and the gap between the lines is not wide, so that separate columns of text are kept apart.
 	"""
 	lineDirections = [_getWordDirection(_getWordText(word)) for word in line]
 	nextLineDirections = [_getWordDirection(_getWordText(word)) for word in nextLine]
@@ -290,13 +302,37 @@ def _isBreakInsideRtlRun(line: list[_OcrWord], nextLine: list[_OcrWord]) -> bool
 	firstDirection = next((d for d in nextLineDirections if d is not None), None)
 	if lastDirection is not _TextDirection.RTL or firstDirection is not _TextDirection.RTL:
 		return False
-	gap = min(float(word["x"]) for word in nextLine) - max(
-		float(word["x"]) + float(word["width"]) for word in line
-	)
-	maxGap = max(
-		[float(word["height"]) for word in line + nextLine] + _getWordGaps(line) + _getWordGaps(nextLine),
-	)
-	return gap <= maxGap
+	return not _isWideGap(line, nextLine)
+
+
+def _splitRowIntoColumns(row: list[list[_OcrWord]]) -> list[list[list[_OcrWord]]]:
+	"""Split the lines of a row into columns at wide gaps.
+
+	:param row: The lines on the row, from left to right.
+	:return: The columns, each a list of lines.
+	"""
+	columns = [[row[0]]]
+	for line in row[1:]:
+		if _isWideGap(columns[-1][-1], line):
+			columns.append([line])
+		else:
+			columns[-1].append(line)
+	return columns
+
+
+def _orderRowLines(row: list[list[_OcrWord]], isRtlLanguage: bool) -> list[list[_OcrWord]]:
+	"""Order the lines of a row, or of a column of a row, in reading order.
+
+	The direction is decided from all the words, not from each line.
+	The lines of a right-to-left row are joined, so that their parts are read from right to left.
+	The lines of a left-to-right row are kept apart, unless a break splits a run of right-to-left words.
+	"""
+	if len(row) == 1:
+		return [_orderLineWords(row[0], isRtlLanguage)]
+	rowWords = [word for line in row for word in line]
+	if _isRtlLine(rowWords, isRtlLanguage):
+		return [_orderLineWords(rowWords, isRtlLanguage)]
+	return [_orderRtlRunsInLtrLine(line) for line in _joinSplitRtlRuns(row)]
 
 
 def _joinSplitRtlRuns(row: list[list[_OcrWord]]) -> list[list[_OcrWord]]:
@@ -321,9 +357,9 @@ def _orderWordsForReading(
 	"""Order recognized lines and their words in reading order.
 
 	Windows OCR sometimes splits a row of text into several lines.
-	The direction of such a row is decided from all its words, not from each line.
-	The lines of a right-to-left row are joined, so that their parts are read from right to left.
-	The lines of a left-to-right row are kept apart, unless a break splits a run of right-to-left words.
+	The direction of such a row is decided from all its words, not from each line (see `_orderRowLines`).
+	If a row has columns of text in different directions, separated by wide gaps,
+	each column is ordered on its own.
 
 	:param lines: The lines of words, as returned by the OCR engine.
 	:param language: The recognition language, e.g. ``ar-SA``.
@@ -332,13 +368,16 @@ def _orderWordsForReading(
 	isRtlLanguage = language.split("-", 1)[0].lower() in _RTL_LANGUAGES
 	ordered: list[list[_OcrWord]] = []
 	for row in _groupLinesIntoRows(lines):
-		rowWords = [word for line in row for word in line]
-		if len(row) == 1:
-			ordered.append(_orderLineWords(row[0], isRtlLanguage))
-		elif _isRtlLine(rowWords, isRtlLanguage):
-			ordered.append(_orderLineWords(rowWords, isRtlLanguage))
-		else:
-			ordered.extend(_orderRtlRunsInLtrLine(line) for line in _joinSplitRtlRuns(row))
+		if len(row) > 1:
+			columns = _splitRowIntoColumns(row)
+			columnDirections = {
+				_isRtlLine([word for line in column for word in line], isRtlLanguage) for column in columns
+			}
+			if len(columnDirections) > 1:
+				for column in columns:
+					ordered.extend(_orderRowLines(column, isRtlLanguage))
+				continue
+		ordered.extend(_orderRowLines(row, isRtlLanguage))
 	return ordered
 
 
