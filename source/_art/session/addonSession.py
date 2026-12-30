@@ -1016,35 +1016,33 @@ class AddonSession[HostPipeEnd]:
 
 		:param send: Queue of requests for the heartbeat sender.
 		"""
-		interval = self._heartbeatInterval
-		missLimit = self._consecutiveHeartbeatMissLimit
-		idGen = itertools.count()
-		missed = 0
-		fail = lambda: self._fail(HostUnresponsiveFailure(interval, missLimit))
 
 		def shouldStop() -> bool:
 			return self._state is not SessionState.READY or self._controlConnectionLost
 
 		try:
+			interval = self._heartbeatInterval
+			missLimit = self._consecutiveHeartbeatMissLimit
+			idGen = itertools.count()
+			missed = 0
 			with self._heartbeatCond:
-				while not shouldStop():
+				if shouldStop():
+					return
+				while missed < missLimit:
 					id = next(idGen)
 					deadline = time.monotonic() + interval
 					try:
 						send.put_nowait(_HeartbeatRequest(id=id, deadline=deadline))
 					except queue.Full:
 						# The sender has fallen behind by an entire run of missed heartbeats.
-						fail()
 						break
 					if self._heartbeatCond.wait_for(shouldStop, timeout=max(0, deadline - time.monotonic())):
-						break
+						return
 					if self._heartbeatAckId == id:
 						missed = 0
-						continue
-					missed += 1
-					if missed >= missLimit:
-						fail()
-						break
+					else:
+						missed += 1
+				self._fail(HostUnresponsiveFailure(interval, missLimit))
 		finally:
 			send.shutdown(immediate=True)
 
