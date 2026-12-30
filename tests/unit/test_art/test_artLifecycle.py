@@ -732,6 +732,7 @@ class TestConnectionLossOwnership(unittest.TestCase):
 		self.worker.start()
 		self.addCleanup(self.releaseAndJoinWorker)
 		self.assertTrue(self.waitEntered.wait(_TIMEOUT), "Connection-loss handler did not wait for exit")
+		self.assertTrue(self.session._controlConnectionLost)
 
 	def releaseAndJoinWorker(self) -> None:
 		self.releaseWait.set()
@@ -799,6 +800,26 @@ class TestConnectionLossOwnership(unittest.TestCase):
 		self.assertIs(self.session.state, SessionState.FAILING)
 		self.assertIs(self.session.failure, originalFailure)
 		self.stopHost.assert_not_called()
+
+	def test_connectionLossStopsWatchdog(self) -> None:
+		"""The heartbeat watchdog must not fail the session during control connection loss diagnosis."""
+		with self.session._stateChanged:
+			self.session._setState(SessionState.READY)
+		send = queue.Queue()
+		watchdog = threading.Thread(target=self.session._watchHeartbeats, args=(send,), daemon=True)
+		watchdog.start()
+		# Check that the watchdog has actually started
+		self.assertEqual(send.get(timeout=_SHORT_GRACE).id, 0)
+		self.startConnectionLossHandler()
+		watchdog.join(_TIMEOUT)
+		self.assertFalse(watchdog.is_alive())
+		self.assertIs(self.session.state, SessionState.READY)
+		self.assertIsNone(self.session.failure)
+		self.stopHost.assert_not_called()
+		self.finishConnectionLossHandler()
+		self.assertIs(self.session.state, SessionState.FAILING)
+		self.assertIsInstance(self.session.failure, ControlConnectionLostFailure)
+		self.stopHost.assert_called_once_with()
 
 
 class TestAddonSessionLaunch(unittest.TestCase):

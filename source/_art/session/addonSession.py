@@ -558,8 +558,8 @@ class AddonSession[HostPipeEnd]:
 		self._heartbeatSender: threading.Thread | None = None
 		self._heartbeatWatcher: threading.Thread | None = None
 
-		# Both conditions protect the session state. Separate waiters so each heartbeat reply
-		# wakes only the watchdog. The shared lock allows a failure to change state under either condition.
+		# Both conditions protect the session state. Separate waiters so connection loss wakes only the
+		# watchdog. The shared lock allows a failure to change state under either condition.
 		rLock = threading.RLock()
 		self._stateChanged = threading.Condition(rLock)
 		self._heartbeatCond = threading.Condition(rLock)
@@ -573,6 +573,7 @@ class AddonSession[HostPipeEnd]:
 		self._readinessReported = False
 		self._readinessFailure: str | None = None
 		self._heartbeatAckId: int | None = None
+		self._controlConnectionLost: bool = False
 		# A stop requested during startup sets STOPPING before anyone takes charge of stopping the host.
 		# Once claimed, the shutdown path also takes responsibility for detecting host exit.
 		self._stopClaimed: bool = False
@@ -960,6 +961,8 @@ class AddonSession[HostPipeEnd]:
 		with self._stateChanged:
 			if shouldIgnore():
 				return
+			self._controlConnectionLost = True
+			self._heartbeatCond.notify_all()
 		# Shutdown or another failure can take over while we wait. Recheck before reporting either outcome.
 		grace = self._exitConfirmGrace
 		try:
@@ -1020,7 +1023,7 @@ class AddonSession[HostPipeEnd]:
 		fail = lambda: self._fail(HostUnresponsiveFailure(interval, missLimit))
 
 		def shouldStop() -> bool:
-			return self._state is not SessionState.READY
+			return self._state is not SessionState.READY or self._controlConnectionLost
 
 		try:
 			with self._heartbeatCond:
@@ -1095,6 +1098,7 @@ class AddonSession[HostPipeEnd]:
 				with self._heartbeatCond:
 					if (
 						self._state is SessionState.READY
+						and not self._controlConnectionLost
 						and time.monotonic() < request.deadline
 						and value == request.id
 					):
