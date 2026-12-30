@@ -1018,11 +1018,13 @@ class AddonSession[HostPipeEnd]:
 		idGen = itertools.count()
 		missed = 0
 		fail = lambda: self._fail(HostUnresponsiveFailure(interval, missLimit))
+
+		def shouldStop() -> bool:
+			return self._state is not SessionState.READY
+
 		try:
 			with self._heartbeatCond:
-				if self._state is not SessionState.READY:
-					return
-				while True:
+				while not shouldStop():
 					id = next(idGen)
 					deadline = time.monotonic() + interval
 					try:
@@ -1031,24 +1033,14 @@ class AddonSession[HostPipeEnd]:
 						# The sender has fallen behind by an entire run of missed heartbeats.
 						fail()
 						break
-					self._heartbeatCond.wait_for(
-						lambda id=id: self._heartbeatAckId == id or self._state is not SessionState.READY,
-						timeout=max(0, deadline - time.monotonic()),
-					)
-					if self._state is not SessionState.READY:
+					if self._heartbeatCond.wait_for(shouldStop, timeout=max(0, deadline - time.monotonic())):
 						break
-					if self._heartbeatAckId != id:
-						missed += 1
-						if missed >= missLimit:
-							fail()
-							break
-					else:
+					if self._heartbeatAckId == id:
 						missed = 0
-					# An early reply leaves part of the interval to wait before sending the next ping.
-					if self._heartbeatCond.wait_for(
-						lambda: self._state is not SessionState.READY,
-						timeout=max(0, deadline - time.monotonic()),
-					):
+						continue
+					missed += 1
+					if missed >= missLimit:
+						fail()
 						break
 		finally:
 			send.shutdown(immediate=True)
@@ -1089,7 +1081,7 @@ class AddonSession[HostPipeEnd]:
 		"""Bind a reply handler to the ping that prompted it.
 
 		:param request: The ping to acknowledge if the host echoes its ID before the deadline.
-		:returns: A callback that wakes the watchdog only for a timely, matching reply.
+		:returns: A callback that updates the session's most recently received acknowledgment ID only for a timely, matching reply.
 		"""
 
 		def callback(res: rpyc.core.async_.AsyncResult) -> None:
@@ -1107,7 +1099,6 @@ class AddonSession[HostPipeEnd]:
 						and value == request.id
 					):
 						self._heartbeatAckId = request.id
-						self._heartbeatCond.notify_all()
 
 		return callback
 

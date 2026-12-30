@@ -3104,7 +3104,6 @@ class TestHeartbeat(unittest.TestCase):
 			heartbeatInterval=heartbeatInterval,
 			consecutiveHeartbeatMissLimit=consecutiveHeartbeatMissLimit,
 		)
-		heartbeatCondNotifyAll = session._heartbeatCond.notify_all
 		mockMonotonic = MagicMock(spec_set=time.monotonic, return_value=0)
 		realWaitFor = session._heartbeatCond.wait_for
 
@@ -3123,13 +3122,12 @@ class TestHeartbeat(unittest.TestCase):
 
 		def incAndNotify() -> None:
 			with session._heartbeatCond:
-				mockMonotonic.return_value += 1
-				heartbeatCondNotifyAll()
+				mockMonotonic.return_value += heartbeatInterval
+				session._heartbeatCond.notify_all()
 
 		session._heartbeatCallbackFactory = MagicMock(
 			side_effect=self.sideEffectFactory(session._heartbeatCallbackFactory, incAndNotify),
 		)
-		session._heartbeatCond.notify_all = MagicMock()
 		# Leave the shared time module and threading's timeout clock untouched.
 		self.enterContext(
 			patch("_art.session.addonSession.time", new=SimpleNamespace(monotonic=mockMonotonic)),
