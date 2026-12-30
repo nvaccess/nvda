@@ -18,7 +18,7 @@ import queue
 import threading
 import time
 import types
-from typing import TYPE_CHECKING, Final, NamedTuple, Self, assert_never, dataclass_transform, override
+from typing import TYPE_CHECKING, Final, NamedTuple, Self, TypeIs, assert_never, dataclass_transform, override
 
 import rpyc
 import rpyc.core.consts
@@ -45,6 +45,11 @@ _HEARTBEAT_INTERVAL: Final[float] = 5.0
 _CONSECUTIVE_HEARTBEAT_MISS_LIMIT: Final[int] = 3
 #: Seconds allowed for cooperative shutdown before core attempts to terminate the host.
 _SHUTDOWN_TIMEOUT: Final[float] = 3.0
+
+
+def _isLocalException(value: object) -> TypeIs[Exception]:
+	# isinstance can trigger a remote __class__ lookup on an RPyC netref.
+	return issubclass(type(value), Exception)
 
 
 class TracebackLocation(NamedTuple):
@@ -848,7 +853,7 @@ class AddonSession[HostPipeEnd]:
 				assert self._failure is not None
 				raise HostLaunchError(self._failure)
 		result = outcome[0]
-		if isinstance(result, Exception):
+		if _isLocalException(result):
 			# The host can exit between signalling readiness and serving the lookup.
 			# Give the serving thread time to record the exit status or connection loss
 			# so the lookup error doesn't obscure the cause of the failure.
