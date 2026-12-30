@@ -2895,7 +2895,7 @@ class TestChildExitDetectionProcessConformance(unittest.TestCase):
 		session = self.makeSession("exitBeforeReady", "4")
 		with self.assertRaises(HostLaunchError):
 			startWithin(self, session)
-		self.assertIs(session.state, SessionState.FAILED)
+		self.assertTrue(waitForState(session, SessionState.FAILED))
 		self.assertEqual(session.exitStatus, 4)
 
 	def test_hostDyingBeforeServingFailsLaunch(self) -> None:
@@ -2905,7 +2905,7 @@ class TestChildExitDetectionProcessConformance(unittest.TestCase):
 		with self.assertRaises(HostLaunchError):
 			startWithin(self, session)
 		session._onReady.assert_called_once_with(None)
-		self.assertIs(session.state, SessionState.FAILED)
+		self.assertTrue(waitForState(session, SessionState.FAILED))
 		self.assertEqual(session.exitStatus, 5)
 
 	def test_lingeringHostIsStopped(self) -> None:
