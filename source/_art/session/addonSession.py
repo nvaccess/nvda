@@ -868,6 +868,8 @@ class AddonSession[HostPipeEnd]:
 			assert self._failure is not None
 			raise HostLaunchError(self._failure) from result
 		elif result is None:
+			# Both root services are ART's code, so interface compatibility is established by construction.
+			# None indicates that no root service was obtained, and cannot represent a ready session.
 			self._fail(InvalidHostRootServiceFailure())
 			assert self._failure is not None
 			raise HostLaunchError(self._failure)
