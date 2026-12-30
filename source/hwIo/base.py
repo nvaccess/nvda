@@ -1,5 +1,5 @@
 # A part of NonVisual Desktop Access (NVDA)
-# Copyright (C) 2015-2026 NV Access Limited, Babbage B.V., Leonard de Ruijter, Selvas Healthcare
+# Copyright (C) 2015-2027 NV Access Limited, Babbage B.V., Leonard de Ruijter, Selvas Healthcare
 # This file may be used under the terms of the GNU General Public License, version 2 or later, as modified by the NVDA license.
 # For full terms and any additional permissions, see the NVDA license file: https://github.com/nvaccess/nvda/blob/master/copying.txt
 
@@ -223,6 +223,9 @@ class IoBase:
 			# The completion routine queued for a read that failed to start never runs.
 			error = ctypes.GetLastError()
 			ioThread._completionRoutineStore.pop(ctypes.addressof(self._readOl), None)
+			if self._closed:
+				# close has been called.
+				return
 			if not self._onReadError or not self._onReadError(error):
 				raise ctypes.WinError(error)
 
