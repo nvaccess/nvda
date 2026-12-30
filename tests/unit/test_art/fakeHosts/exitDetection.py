@@ -21,8 +21,6 @@ but swaps in a host half that misbehaves in the way ``behaviour`` names:
 Unlike a probe, this does not check anything itself; the test observes how core copes with it.
 """
 
-from __future__ import annotations
-
 import os
 import sys
 import time

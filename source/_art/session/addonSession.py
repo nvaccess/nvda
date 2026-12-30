@@ -9,8 +9,6 @@ An :class:`AddonSession` launches the host, monitors it over the control connect
 and shuts it down. If the session fails, it records the first failure for later inspection.
 """
 
-from __future__ import annotations
-
 import dataclasses
 import enum
 import itertools
