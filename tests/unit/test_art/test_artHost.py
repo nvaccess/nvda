@@ -14,7 +14,7 @@ import sys
 import threading
 import unittest
 from typing import IO, TYPE_CHECKING, cast, override
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import globalVars
 from _art._winHandles import claimHandleFromDescriptor
@@ -28,6 +28,7 @@ from _art.session.hostController import (
 )
 from _art.session.rootService import CoreRootService
 from _art.transport import Connection, PipeStream
+from logHandler import log
 
 from .threadHostController import ThreadHostController
 
@@ -152,41 +153,55 @@ class HostControllerConformanceMixin[T: HostController[object]](_TestCaseBase):
 
 	def test_pollBeforeStartIsRefused(self) -> None:
 		"""Polling a host that was never started is an error, not a silent ``None``."""
+		self.assertFalse(self.controller.started)
 		with self.assertRaises(RuntimeError):
 			self.controller.poll()
 
 	def test_waitBeforeStartIsRefused(self) -> None:
 		"""Waiting on a host that was never started is an error, not a silent ``None``."""
+		self.assertFalse(self.controller.started)
 		with self.assertRaises(RuntimeError):
 			self.controller.wait(_PROCESS_TIMEOUT)
 
 	def test_pollIsNoneWhileTheHostRuns(self) -> None:
 		"""A running host has no exit status yet."""
+		self.assertFalse(self.controller.started)
 		conn = self.startHost()
+		self.assertTrue(self.controller.started)
 		# Ping first, so we know the host is genuinely up rather than merely not yet started.
 		self.assertEqual(conn.remoteService.ping(), "pong")
 		self.assertIsNone(self.controller.poll())
 
 	def test_terminateStopsTheHost(self) -> None:
 		"""After ``terminate``, the host finishes and reports an exit status."""
+		self.assertFalse(self.controller.started)
 		conn = self.startHost()
+		self.assertTrue(self.controller.started)
 		self.assertEqual(conn.remoteService.ping(), "pong")
 		self.controller.terminate()
+		self.assertTrue(self.controller.started)
 		self.assertIsNotNone(self.controller.wait(_PROCESS_TIMEOUT))
 		self.assertIsNotNone(self.controller.poll())
 
 	def test_terminateIsSafeOnAStoppedHost(self) -> None:
 		"""Terminating twice is not an error."""
+		self.assertFalse(self.controller.started)
 		self.startHost()
+		self.assertTrue(self.controller.started)
 		self.controller.terminate()
+		self.assertTrue(self.controller.started)
 		self.controller.wait(_PROCESS_TIMEOUT)
 		self.controller.terminate()
+		self.assertTrue(self.controller.started)
 
 	def test_startingTwiceIsRefused(self) -> None:
 		"""A controller drives one host, not a series of them."""
+		self.assertFalse(self.controller.started)
 		self.startHost()
+		self.assertTrue(self.controller.started)
 		with self.assertRaises(RuntimeError):
 			self.controller.start()
+		self.assertTrue(self.controller.started)
 
 
 class TestThreadHostController(HostControllerConformanceMixin[ThreadHostController], unittest.TestCase):
@@ -194,7 +209,7 @@ class TestThreadHostController(HostControllerConformanceMixin[ThreadHostControll
 
 	@override
 	def makeController(self) -> ThreadHostController:
-		return ThreadHostController()
+		return ThreadHostController("name")
 
 	def test_createPipePairGivesTwoUsableEnds(self) -> None:
 		"""A dependent connection can be built over the pair, in this process."""
@@ -217,7 +232,7 @@ class TestSubprocessHostController(
 
 	@override
 	def makeController(self) -> SubprocessHostController:
-		return SubprocessHostController()
+		return SubprocessHostController("name")
 
 	def test_hostRunsInADifferentProcess(self) -> None:
 		"""The ping is answered by another process, not this one."""
@@ -253,18 +268,19 @@ class TestSubprocessHostController(
 		in the 32-bit synth driver host; this is the drain that stops that happening here.
 		"""
 		stderr = io.BytesIO(b"Traceback (most recent call last):\nValueError: boom\n")
-		with patch("_art.session.hostController.log", new=MagicMock()) as mockLog:
-			SubprocessHostController._drainStderr(stderr)
-		logged = " ".join(str(call) for call in mockLog.warning.call_args_list)
-		self.assertIn("ValueError: boom", logged)
-		self.assertIn("Traceback", logged)
+		with self.assertLogs(log, level="WARNING") as captured:
+			SubprocessHostController._drainStderr(self.controller._log, stderr)
+		self.assertEqual(
+			[record.getMessage() for record in captured.records],
+			["ART[name]: Traceback (most recent call last):", "ART[name]: ValueError: boom"],
+		)
 
 	def test_drainSurvivesUndecodableOutput(self) -> None:
 		"""A host writing non-UTF-8 bytes must not kill the drain thread."""
 		stderr = io.BytesIO(b"\xff\xfe not valid utf-8\n")
-		with patch("_art.session.hostController.log", new=MagicMock()) as mockLog:
-			SubprocessHostController._drainStderr(stderr)
-		self.assertTrue(mockLog.warning.called)
+		with self.assertLogs(log, level="WARNING") as captured:
+			SubprocessHostController._drainStderr(self.controller._log, stderr)
+		self.assertEqual(captured.records[0].getMessage(), "ART[name]: \ufffd\ufffd not valid utf-8")
 
 	def test_drainClosesItsEndOfThePipe(self) -> None:
 		"""A finished drain must close core's read end.
@@ -274,10 +290,8 @@ class TestSubprocessHostController(
 		"""
 		stderr = io.BytesIO(b"anything\n")
 		self.assertFalse(stderr.closed)
-		# test_stderrIsForwardedToTheLog asserts that what is written to stderr reaches the log,
-		# mocking log here keeps the runner's log clean.
-		with patch("_art.session.hostController.log", new=MagicMock()):
-			SubprocessHostController._drainStderr(stderr)
+		with self.assertLogs(log, level="WARNING"):
+			SubprocessHostController._drainStderr(self.controller._log, stderr)
 		self.assertTrue(stderr.closed)
 
 
@@ -497,7 +511,7 @@ class TestThreadHostControllerFailureReporting(unittest.TestCase):
 
 	def test_finishedThreadWithoutAStatusIsAFailure(self) -> None:
 		"""A finished host thread that recorded no status died abnormally; poll reports failure, not 0."""
-		controller = ThreadHostController()
+		controller = ThreadHostController("name")
 		finished = threading.Thread(target=lambda: None)
 		finished.start()
 		finished.join()

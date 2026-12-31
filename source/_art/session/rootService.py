@@ -5,13 +5,16 @@
 
 """The root service core exposes to the host over the control connection."""
 
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import rpyc
 from logHandler import log
 
 from ..exceptions import PermissionNotGrantedError
 from ..transport import Service
+
+if TYPE_CHECKING:
+	from .loggerAdapter import ArtLoggerAdapter
 
 
 @rpyc.service
@@ -21,6 +24,14 @@ class CoreRootService(Service):
 	This is the host's entry point into core,
 	and the object through which an add-on asks for the capabilities it wants.
 	"""
+
+	def __init__(self, *, logger: ArtLoggerAdapter | None = None) -> None:
+		"""Initializer.
+
+		:param logger: The session's logger, or ``None`` to use NVDA's logger directly.
+		"""
+		super().__init__()
+		self._log = logger if logger is not None else log
 
 	@Service.exposed
 	def ping(self) -> Literal["pong"]:
@@ -37,5 +48,5 @@ class CoreRootService(Service):
 		:param name: Name of the capability being requested.
 		:raises PermissionNotGrantedError: Always, for now.
 		"""
-		log.debug(f"Capability requested before the broker exists: {name!r}")
+		self._log.debug(f"Capability requested before the broker exists: {name!r}")
 		raise PermissionNotGrantedError(f"No capability named {name!r} has been granted")

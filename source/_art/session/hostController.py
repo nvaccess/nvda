@@ -27,7 +27,6 @@ from typing import IO, TYPE_CHECKING, Final, Protocol
 
 import globalVars
 import NVDAState
-from logHandler import log
 from winBindings.kernel32 import (
 	DUPLICATE,
 	GENERIC,
@@ -40,9 +39,12 @@ from winBindings.kernel32 import (
 
 from .._winHandles import duplicateHandleForSelf, duplicateHandleIntoProcess
 from ..transport import PipeStream
+from .loggerAdapter import getLogger
 
 if TYPE_CHECKING:
 	from rpyc.core.stream import Stream
+
+	from .loggerAdapter import ArtLoggerAdapter
 
 #: The module run to boot a host process.
 _HOST_ENTRYPOINT_MODULE: Final[str] = "_art.host.entrypoint"
@@ -52,14 +54,30 @@ _PIPE_BUFFER_SIZE: Final[int] = 130000
 
 
 class HostController[HostPipeEnd](Protocol):
-	"""Starts a host, watches it, and stops it."""
+	"""Manage an ART add-on's host.
+
+	Generic over ``HostPipeEnd``, the type of the host's end of connections.
+	"""
+
+	@property
+	def name(self) -> str:
+		"""A stable name identifying the hosted workload, such as an add-on ID."""
+		...
 
 	def start(self) -> Stream:
 		"""Start the host and return core's end of the control connection.
 
-		:returns: Core's end of the control connection, ready to be wrapped in a
-			:class:`~_art.transport.Connection`.
+		A controller can only be started once.
+
+		:returns: A stream for the caller to wrap in a :class:`~_art.transport.Connection`.
+		:raises RuntimeError: If the host has already been started.
+		:raises OSError: If starting the host or setting up its pipes fails.
 		"""
+		...
+
+	@property
+	def started(self) -> bool:
+		"""Whether the host has been started, even if it has since exited."""
 		...
 
 	def poll(self) -> int | None:
@@ -82,15 +100,16 @@ class HostController[HostPipeEnd](Protocol):
 	def terminate(self) -> None:
 		"""Stop the host.
 
-		Safe to call on a host that has already finished.
+		Safe to call before startup or after the host has exited.
 		"""
 		...
 
 	def createPipePair(self) -> tuple[Stream, HostPipeEnd]:
-		"""Manufacture a pipe pair for a dependent connection.
+		"""Create a pair of one-way pipes for a dependent connection to a running host.
 
-		:returns: Core's end as a stream, and the host's end in whatever form this host consumes.
-		:raises RuntimeError: If the host is not running.
+		:returns: Core's stream and the corresponding pipe ends for the caller to pass to the host.
+		:raises RuntimeError: If the host has not yet been started.
+		:raises OSError: If the pipes or the host's handles cannot be created.
 		"""
 		...
 
@@ -106,10 +125,23 @@ class SubprocessHostController:
 	which requires NVDA to be running from source.
 	"""
 
-	def __init__(self) -> None:
-		"""Initializer."""
+	def __init__(self, name: str) -> None:
+		"""Initialize the host controller.
+
+		The host is not started until :meth:`start` is called.
+
+		:param name: A stable name for the hosted workload, usually the add-on ID.
+			It identifies the host in log messages and thread names.
+		"""
+		self._name = name
+		self._log = getLogger(name)
 		self._process: subprocess.Popen[bytes] | None = None
 		self._stderrThread: threading.Thread | None = None
+
+	@property
+	def name(self) -> str:
+		"""The name identifying this host in the session's log messages and thread names."""
+		return self._name
 
 	def start(self) -> Stream:
 		"""Launch the host process and return core's end of the control connection.
@@ -120,7 +152,7 @@ class SubprocessHostController:
 			raise RuntimeError("Host has already been started")
 		if not NVDAState.isRunningAsSource():
 			raise RuntimeError("The ART host can only be launched on the interpreter path")
-		log.debug(f"Launching ART host: {sys.executable} -m {_HOST_ENTRYPOINT_MODULE}")
+		self._log.debug(f"Launching ART host: {sys.executable} -m {_HOST_ENTRYPOINT_MODULE}")
 		self._process = subprocess.Popen(
 			[sys.executable, "-m", _HOST_ENTRYPOINT_MODULE],
 			stdin=subprocess.PIPE,
@@ -146,24 +178,40 @@ class SubprocessHostController:
 		assert self._process is not None and self._process.stderr is not None
 		self._stderrThread = threading.Thread(
 			target=self._drainStderr,
-			args=(self._process.stderr,),
-			name="ART host stderr drain",
+			args=(self._log, self._process.stderr),
+			name=f"ART host stderr drain [{self._name}]",
 			daemon=True,
 		)
 		self._stderrThread.start()
 
 	@staticmethod
-	def _drainStderr(stderr: IO[bytes]) -> None:
+	def _drainStderr(logger: ArtLoggerAdapter, stderr: IO[bytes]) -> None:
+		"""Log each non-blank line from the host's standard error as a warning.
+
+		Runs until end-of-file.
+
+		:param logger: The logger identifying the host that produced the output.
+		:param stderr: Core's read end of the host's standard error pipe. Closed on exit.
+		:raises OSError: If reading from the pipe fails.
+		"""
 		try:
 			for line in stderr:
 				text = line.decode("utf-8", errors="replace").rstrip()
 				if text:
-					log.warning(f"ART host: {text}")
+					logger.warning(text)
 		finally:
 			# We must close our end of the pipe, as an open but undrained pipe will hang the host if it fills the buffer.
 			# After this, the host attempting to write to the pipe will fail, but not block.
 			with contextlib.suppress(Exception):
 				stderr.close()
+
+	@property
+	def started(self) -> bool:
+		"""Whether the host process was created.
+
+		Use :meth:`poll` to check whether the host process has exited.
+		"""
+		return self._process is not None
 
 	def poll(self) -> int | None:
 		"""Check whether the host process has exited, without blocking.
@@ -198,7 +246,7 @@ class SubprocessHostController:
 		"""
 		if self._process is None or self._process.poll() is not None:
 			return
-		log.debug("Terminating ART host process")
+		self._log.debug("Terminating ART host process")
 		self._process.terminate()
 		self._process.wait()
 
