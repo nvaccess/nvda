@@ -175,11 +175,12 @@ class ScreenCurtain:
 			try:
 				self.enable()
 			except RuntimeError:
-				log.error("Failed to enable Screen Curtain", exc_info=True)  # noqa: G201
 				if _TrackNVDAInitialization.isInitializationComplete():
+					log.error("Failed to enable Screen Curtain", exc_info=True)  # noqa: G201
 					self._postInitialisationActivationFailureMessage()
 				else:
-					postNvdaStartup.register(self._postInitialisationActivationFailureMessage)
+					# Give Windows time to finish setting up the desktop.
+					postNvdaStartup.register(self._retryAfterStartup)
 		elif self.enabled and not self.settings["enabled"]:
 			self.disable()
 
@@ -189,11 +190,18 @@ class ScreenCurtain:
 		:param factoryDefaults: Whether this was a reset to factory configuration.
 			Unused, but required by the extension point.
 		"""
+		postNvdaStartup.unregister(self._retryAfterStartup)
 		self._applyConfig()
 
 	def _postInitialisationActivationFailureMessage(self) -> None:
 		wx.CallAfter(ModernMessageDialog.alert, ERROR_ENABLING_AT_STARTUP_MESSAGE, ERROR_ENABLING_MESSAGE)
-		postNvdaStartup.unregister(self._postInitialisationActivationFailureMessage)
+
+	def _retryAfterStartup(self) -> None:
+		"""Retry after startup if Screen Curtain is still requested and has not been enabled."""
+		if not postNvdaStartup.unregister(self._retryAfterStartup):
+			return
+		if self.settings["enabled"] and not self.enabled:
+			self._applyConfig()
 
 	@property
 	def settings(self) -> ScreenCurtainSettings:
@@ -247,6 +255,7 @@ class ScreenCurtain:
 				exception = e
 		else:
 			log.debug(f"Failed to enable Screen Curtain after {self._MAX_ENABLE_RETRIES} attempts.")
+			self._restoreMagnifier()
 			raise RuntimeError("Failed to enable screen curtain") from exception
 		log.debug("Screen Curtain enabled")
 		self._enabled = True
@@ -265,6 +274,7 @@ class ScreenCurtain:
 
 		:param persist: Whether to store that the Screen Curtain has been disabled to config, defaults to True
 		"""
+		postNvdaStartup.unregister(self._retryAfterStartup)
 		if not self._enabled:
 			log.debug("ScreenCurtain is already disabled")
 			return
@@ -280,7 +290,10 @@ class ScreenCurtain:
 			except Exception:
 				log.exception()
 		# Notify magnifier that screen curtain is being disabled
+		self._restoreMagnifier()
 
+	def _restoreMagnifier(self) -> None:
+		"""Resume a magnifier stopped by an activation attempt."""
 		import _magnifier
 
 		magnifierInstance = _magnifier.getMagnifier()
