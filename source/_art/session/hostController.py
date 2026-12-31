@@ -54,6 +54,11 @@ _PIPE_BUFFER_SIZE: Final[int] = 130000
 class HostController[HostPipeEnd](Protocol):
 	"""Starts a host, watches it, and stops it."""
 
+	@property
+	def name(self) -> str:
+		"""A stable name identifying the hosted workload, such as an add-on ID."""
+		...
+
 	def start(self) -> Stream:
 		"""Start the host and return core's end of the control connection.
 
@@ -111,10 +116,15 @@ class SubprocessHostController:
 	which requires NVDA to be running from source.
 	"""
 
-	def __init__(self) -> None:
+	def __init__(self, name: str) -> None:
 		"""Initializer."""
+		self._name = name
 		self._process: subprocess.Popen[bytes] | None = None
 		self._stderrThread: threading.Thread | None = None
+
+	@property
+	def name(self) -> str:
+		return self._name
 
 	def start(self) -> Stream:
 		"""Launch the host process and return core's end of the control connection.
@@ -125,7 +135,7 @@ class SubprocessHostController:
 			raise RuntimeError("Host has already been started")
 		if not NVDAState.isRunningAsSource():
 			raise RuntimeError("The ART host can only be launched on the interpreter path")
-		log.debug(f"Launching ART host: {sys.executable} -m {_HOST_ENTRYPOINT_MODULE}")
+		log.debug(f"Launching ART host {self._name}: {sys.executable} -m {_HOST_ENTRYPOINT_MODULE}")
 		self._process = subprocess.Popen(
 			[sys.executable, "-m", _HOST_ENTRYPOINT_MODULE],
 			stdin=subprocess.PIPE,
@@ -151,19 +161,19 @@ class SubprocessHostController:
 		assert self._process is not None and self._process.stderr is not None
 		self._stderrThread = threading.Thread(
 			target=self._drainStderr,
-			args=(self._process.stderr,),
-			name="ART host stderr drain",
+			args=(self._name, self._process.stderr),
+			name=f"ART host stderr drain [{self._name}]",
 			daemon=True,
 		)
 		self._stderrThread.start()
 
 	@staticmethod
-	def _drainStderr(stderr: IO[bytes]) -> None:
+	def _drainStderr(name: str, stderr: IO[bytes]) -> None:
 		try:
 			for line in stderr:
 				text = line.decode("utf-8", errors="replace").rstrip()
 				if text:
-					log.warning(f"ART host: {text}")
+					log.warning(f"ART host [{name}]: {text}")
 		finally:
 			# We must close our end of the pipe, as an open but undrained pipe will hang the host if it fills the buffer.
 			# After this, the host attempting to write to the pipe will fail, but not block.
