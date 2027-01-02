@@ -18,7 +18,7 @@ from collections.abc import Generator, Callable
 import array
 import ctypes
 from ctypes.wintypes import POINT
-from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
+from comtypes import COMError
 import time
 import numbers
 import oleacc

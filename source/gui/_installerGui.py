@@ -9,15 +9,15 @@ import sys
 from ctypes import FormatError, GetLastError, byref
 from ctypes.wintypes import HANDLE
 
+import _installer as installer
 import config
 import core
 import globalVars
-import installer
 import systemUtils
 import ui
 import winUser
 import wx
-from installer import ComparisonState
+from _installer import ComparisonState
 from logHandler import log
 from NVDAState import WritePaths
 from utils.security import isRunningElevated

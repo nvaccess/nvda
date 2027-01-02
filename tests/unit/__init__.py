@@ -25,8 +25,6 @@ SOURCE_DIR = os.path.join(TOP_DIR, "source")
 # Apply several monkey patches to comtypes to make sure that it would search for generated interfaces
 # rather than creating them on the fly. Also stop module being never than typelib error, seen when
 # virtual environment has been created under different version of Windows than the one used for unit tests.
-# Suppress Flake8 warning E402 (module import not at top of file) as this cannot be imported until source
-# directory is appended to python path.
 import monkeyPatches.comtypesMonkeyPatches
 
 monkeyPatches.comtypesMonkeyPatches.replace_check_version()
@@ -75,7 +73,6 @@ import appModuleHandler
 
 appModuleHandler.initialize()
 # Anything which notifies of cursor updates requires braille and vision to be initialized.
-# Suppress Flake8 warning E402 (Module level import not at top of file)
 import vision
 
 vision.initialize()

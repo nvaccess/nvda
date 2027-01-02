@@ -13,7 +13,7 @@ from collections.abc import Generator
 
 from comtypes.automation import IEnumVARIANT, VARIANT
 from comtypes import (
-	COMError,  # pyright: ignore[reportPrivateImportUsage]
+	COMError,
 	IServiceProvider,
 	GUID,
 	IUnknown,
@@ -865,6 +865,8 @@ class IAccessible(Window):
 		# MSAA child elements do not have unique winEvent params as a childID could be reused if an element was deleted etc
 		if self.IAccessibleChildID > 0:
 			return False
+		if self == obj:
+			return True
 		return (
 			obj.event_windowHandle == self.event_windowHandle
 			and obj.event_objectID == self.event_objectID
@@ -1667,7 +1669,7 @@ class IAccessible(Window):
 		if isinstance(sel, int) and sel != 0:
 			return 1
 		# accSelection can return IDispatch for a single selected child object
-		if isinstance(sel, comtypes.client.dynamic._Dispatch):  # pyright: ignore[reportPrivateImportUsage]
+		if isinstance(sel, comtypes.client.dynamic._Dispatch):
 			return 1
 		enumObj = sel.QueryInterface(IEnumVARIANT)
 		if not enumObj:

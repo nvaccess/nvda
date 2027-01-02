@@ -38,6 +38,9 @@ _MARKERS: tuple[str, str] = ("droppedFocusFirst", "droppedFocusSecond")
 _SWITCHES: int = 6
 """How many times to switch between the two windows."""
 
+_MAX_SETUP_SWITCHES: int = 6
+"""How many times to switch without dropping focus events, to get NVDA to follow, before giving up."""
+
 _DROP_SECONDS: float = 0.7
 """Long enough to drop every focus event of a switch, but short enough for NVDA to still be watching."""
 
@@ -131,16 +134,41 @@ def _switchTo(window: _Window, dropSeconds: float = 0) -> str:
 	return spy.get_speech_at_index_until_now(startIndex)
 
 
+def _isAnnounced(window: _Window, speech: str) -> bool:
+	"""Check whether NVDA announced a test window in the given speech."""
+	return _spoken(_markerOf(window)) in _spoken(speech)
+
+
+def _switchUntilAnnounced(windows: list[_Window]) -> int:
+	"""Switch between the test windows, without dropping focus events, until NVDA announces one.
+
+	Opening a window can leave NVDA's focus on a different window than the one in the foreground.
+	Windows sometimes fires the foreground event for a new window without bringing it to the front,
+	and then fires no events for the next switch to it.
+
+	:param windows: The windows to switch between.
+	:return: The index in windows of the announced window, which now has NVDA's focus.
+	"""
+	for attempt in range(_MAX_SETUP_SWITCHES):
+		index: int = attempt % len(windows)
+		if _isAnnounced(windows[index], _switchTo(windows[index])):
+			return index
+		_builtIn.log(f"NVDA didn't announce {windows[index].title!r} during setup, on attempt {attempt}")
+	raise AssertionError(
+		f"NVDA announced no window in {_MAX_SETUP_SWITCHES} switches without dropped focus events",
+	)
+
+
 def test_switchWithDroppedFocusEvents() -> None:
 	"""Check that NVDA announces each window switched to, even when it drops the focus events for it."""
 	folder: str = _tempfile.mkdtemp()
 	windows: list[_Window] = [_startNotepad(folder, marker) for marker in _MARKERS]
-	_switchTo(windows[0])
+	startIndex: int = _switchUntilAnnounced(windows)
 	silent: list[int] = []
 	for attempt in range(_SWITCHES):
-		window: _Window = windows[(attempt + 1) % len(windows)]
+		window: _Window = windows[(startIndex + attempt + 1) % len(windows)]
 		speech: str = _switchTo(window, dropSeconds=_DROP_SECONDS)
-		isAnnounced: bool = _spoken(_markerOf(window)) in _spoken(speech)
+		isAnnounced: bool = _isAnnounced(window, speech)
 		if not isAnnounced:
 			silent.append(attempt)
 		_builtIn.log(f"Switch {attempt} to {window.title!r}, announced: {isAnnounced}, speech: {speech!r}")

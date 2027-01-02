@@ -3,7 +3,7 @@
 # See the file COPYING for more details.
 # Copyright (C) 2018-2021 NV Access Limited, Leonard de Ruijter
 
-from comtypes import COMError  # noqa: I001  # pyright: ignore[reportPrivateImportUsage]
+from comtypes import COMError  # noqa: I001
 import winVersion
 import UIAHandler
 import UIAHandler.constants

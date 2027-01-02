@@ -562,7 +562,7 @@ class FeatureFlagCombo(wx.Choice):
 		)
 
 
-class _CheckListCtrl(AutoWidthColumnListCtrl):  # pyright: ignore[reportUnusedClass]
+class _CheckListCtrl(AutoWidthColumnListCtrl):
 	"""A list control with checkboxes that supports removing checkboxes from individual items.
 
 	This subclasses :class:`AutoWidthColumnListCtrl` and enables checkboxes by default.

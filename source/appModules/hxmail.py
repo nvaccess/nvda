@@ -7,7 +7,7 @@
 
 import controlTypes  # noqa: I001
 import appModuleHandler
-from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
+from comtypes import COMError
 import UIAHandler
 from NVDAObjects.UIA.wordDocument import WordDocument
 

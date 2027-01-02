@@ -73,7 +73,7 @@ copyrightYears = "2006-2027"
 url = "https://www.nvaccess.org"
 updateVersionType = None
 try:
-	from _buildVersion import version, publisher, updateVersionType, version_build  # type: ignore[reportMissingModuleSource]  # noqa: F401, I001
+	from _buildVersion import version, publisher, updateVersionType, version_build  # noqa: F401, I001
 except ImportError:
 	_updateVersionFromVCS()
 

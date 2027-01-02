@@ -954,23 +954,23 @@ def main():
 	textUtils._wordSeg.initialize()
 
 	if globalVars.appArgs.install or globalVars.appArgs.installSilent:
-		import gui.installerGui
+		import gui._installerGui
 
 		wx.CallAfter(
-			gui.installerGui.doSilentInstall,
+			gui._installerGui.doSilentInstall,
 			copyPortableConfig=globalVars.appArgs.copyPortableConfig,
 			startAfterInstall=not globalVars.appArgs.installSilent,
 		)
 	elif globalVars.appArgs.portablePath and (
 		globalVars.appArgs.createPortable or globalVars.appArgs.createPortableSilent
 	):
-		import gui.installerGui
+		import gui._installerGui
 
-		isUpdate = gui.installerGui._nvdaExistsInDir(globalVars.appArgs.portablePath)
+		isUpdate = gui._installerGui._nvdaExistsInDir(str(globalVars.appArgs.portablePath))
 		# If we are updating, we don't want to warn for non-empty directory.
 		warnForNonEmptyDirectory = not isUpdate and not globalVars.appArgs.createPortableSilent
 		wx.CallAfter(
-			gui.installerGui.doCreatePortable,
+			gui._installerGui.doCreatePortable,
 			portableDirectory=globalVars.appArgs.portablePath,
 			silent=globalVars.appArgs.createPortableSilent,
 			startAfterCreate=not globalVars.appArgs.createPortableSilent,

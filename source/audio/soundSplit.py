@@ -11,7 +11,7 @@ import config
 import core
 import globalVars
 import ui
-from comtypes import COMError  # pyright: ignore[reportPrivateImportUsage]
+from comtypes import COMError
 from logHandler import log
 from pycaw.api.audiopolicy import IAudioSessionManager2
 from pycaw.callbacks import AudioSessionEvents, AudioSessionNotification

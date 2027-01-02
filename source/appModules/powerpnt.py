@@ -293,7 +293,7 @@ class PaneClassDC(Window):
 	def _get_currentSlide(self):
 		try:
 			ppSlide = self.ppObjectModel.view.slide
-		except comtypes.COMError:  # pyright: ignore[reportPrivateImportUsage]
+		except comtypes.COMError:
 			return None
 		self.currentSlide = SlideBase(windowHandle=self.windowHandle, documentWindow=self, ppObject=ppSlide)
 		return self.currentSlide
@@ -309,7 +309,7 @@ class DocumentWindow(PaneClassDC):
 	def _get_ppDocumentViewType(self):
 		try:
 			viewType = self.ppObjectModel.viewType
-		except comtypes.COMError:  # pyright: ignore[reportPrivateImportUsage]
+		except comtypes.COMError:
 			return None
 		self.ppDocumentViewType = viewType
 		return self.ppDocumentViewType
@@ -317,7 +317,7 @@ class DocumentWindow(PaneClassDC):
 	def _get_ppActivePaneViewType(self):
 		try:
 			viewType = self.ppObjectModel.activePane.viewType
-		except comtypes.COMError:  # pyright: ignore[reportPrivateImportUsage]
+		except comtypes.COMError:
 			return None
 		self.ppActivePaneViewType = viewType
 		return self.ppActivePaneViewType
@@ -371,7 +371,7 @@ class DocumentWindow(PaneClassDC):
 			# MS Powerpoint 2003 also throws COMErrors when there is no TextRange.parent
 			try:
 				ppObj = sel.textRange.parent
-			except comtypes.COMError:  # pyright: ignore[reportPrivateImportUsage]
+			except comtypes.COMError:
 				ppObj = None
 			if ppObj:
 				return TextFrame(windowHandle=self.windowHandle, documentWindow=self, ppObject=ppObj)
@@ -379,7 +379,7 @@ class DocumentWindow(PaneClassDC):
 			# For tables: Get the shape the selection is in -- should be the table.
 			try:
 				shape = sel.shapeRange[1]
-			except comtypes.COMError:  # pyright: ignore[reportPrivateImportUsage]
+			except comtypes.COMError:
 				shape = None
 			if shape and shape.hasTable:
 				# Only way to find the selected cell in a table is to... walk through it.
@@ -430,11 +430,11 @@ class DocumentWindow(PaneClassDC):
 		if selType == ppSelectionSlides:
 			try:
 				ppObj = sel.slideRange[1]
-			except comtypes.COMError:  # pyright: ignore[reportPrivateImportUsage]
+			except comtypes.COMError:
 				# Master thumbnails sets the selected slide as view.slide but not selection.slideRange
 				try:
 					ppObj = self.ppObjectModel.view.slide
-				except comtypes.COMError:  # pyright: ignore[reportPrivateImportUsage]
+				except comtypes.COMError:
 					ppObj = None
 			if ppObj:
 				return SlideBase(windowHandle=self.windowHandle, documentWindow=self, ppObject=ppObj)
@@ -562,11 +562,11 @@ class Slide(SlideBase):
 	def _get_name(self):
 		try:
 			title = self.ppObject.shapes.title.textFrame.textRange.text
-		except comtypes.COMError:  # pyright: ignore[reportPrivateImportUsage]
+		except comtypes.COMError:
 			title = None
 		try:
 			number = self.ppObject.slideNumber
-		except comtypes.COMError:  # pyright: ignore[reportPrivateImportUsage]
+		except comtypes.COMError:
 			number = ""
 		# Translators: the label for a slide in Microsoft PowerPoint.
 		name = _("Slide {slideNumber}").format(slideNumber=number)
@@ -897,7 +897,7 @@ class Shape(PpObject):
 	def _get_ppPlaceholderType(self):
 		try:
 			return self.ppObject.placeholderFormat.type
-		except comtypes.COMError:  # pyright: ignore[reportPrivateImportUsage]
+		except comtypes.COMError:
 			return None
 
 	def _get_location(self):
@@ -931,7 +931,7 @@ class Shape(PpObject):
 		# Powerpoint 2003 shape objects do not have a title property
 		try:
 			title = self.ppObject.title
-		except comtypes.COMError:  # pyright: ignore[reportPrivateImportUsage]
+		except comtypes.COMError:
 			title = None
 		if title:
 			return title
@@ -1168,7 +1168,7 @@ class TextFrameTextInfo(textInfos.offsets.OffsetsTextInfo):
 			rangeTop = range.boundTop
 			rangeWidth = range.BoundWidth
 			rangeHeight = range.BoundHeight
-		except comtypes.COMError as e:  # pyright: ignore[reportPrivateImportUsage]
+		except comtypes.COMError as e:
 			raise LookupError from e
 		left = self.obj.documentWindow.ppObjectModel.pointsToScreenPixelsX(rangeLeft)
 		top = self.obj.documentWindow.ppObjectModel.pointsToScreenPixelsY(rangeTop)
@@ -1545,7 +1545,7 @@ class SlideShowWindow(PaneClassDC):
 		if not label:
 			try:
 				label = shape.title
-			except comtypes.COMError:  # pyright: ignore[reportPrivateImportUsage]
+			except comtypes.COMError:
 				pass
 		if label:
 			typeName = " ".join(shape.name.split(" ")[:-1])
@@ -1646,7 +1646,7 @@ class AppModule(appModuleHandler.AppModule):
 				winUser.OBJID_NATIVEOM,
 				interface=comtypes.automation.IDispatch,
 			)
-			return comtypes.client.dynamic.Dispatch(pDispatch)  # pyright: ignore[reportPrivateImportUsage]
+			return comtypes.client.dynamic.Dispatch(pDispatch)
 		except:  # noqa: E722
 			log.debugWarning("Could not get MS Powerpoint object model", exc_info=True)
 			return None
@@ -1666,25 +1666,25 @@ class AppModule(appModuleHandler.AppModule):
 				return None
 		try:
 			pres = self._ppApplicationFromROT.activePresentation
-		except comtypes.COMError, NameError, AttributeError:  # pyright: ignore[reportPrivateImportUsage]
+		except comtypes.COMError, NameError, AttributeError:
 			log.debugWarning("No active presentation")
 			return None
 		try:
 			ppSlideShowWindow = pres.slideShowWindow
-		except comtypes.COMError, NameError, AttributeError:  # pyright: ignore[reportPrivateImportUsage]
+		except comtypes.COMError, NameError, AttributeError:
 			log.debugWarning("Could not get slideShowWindow")
 			ppSlideShowWindow = None
 		isActiveSlideShow = False
 		if ppSlideShowWindow:
 			try:
 				isActiveSlideShow = ppSlideShowWindow.active
-			except comtypes.COMError:  # pyright: ignore[reportPrivateImportUsage]
+			except comtypes.COMError:
 				log.debugWarning("slideShowWindow.active", exc_info=True)
 		if isActiveSlideShow:
 			return ppSlideShowWindow
 		try:
 			window = pres.windows.item(1)
-		except comtypes.COMError, NameError, AttributeError:  # pyright: ignore[reportPrivateImportUsage]
+		except comtypes.COMError, NameError, AttributeError:
 			window = None
 		return window
 
@@ -1731,7 +1731,7 @@ class AppModule(appModuleHandler.AppModule):
 				return
 			try:
 				ppActivePaneViewType = m.activePane.viewType
-			except comtypes.COMError:  # pyright: ignore[reportPrivateImportUsage]
+			except comtypes.COMError:
 				ppActivePaneViewType = None
 			if ppActivePaneViewType is None:
 				clsList.insert(0, SlideShowWindow)

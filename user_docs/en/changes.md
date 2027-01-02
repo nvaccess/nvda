@@ -55,6 +55,10 @@ NVDA uses factory defaults instead, and warns that installing that version will 
 * NVDA now announces the newly focused window after switching windows with `alt+tab` or `windows+tab`, such as from Windows Terminal to Firefox, or after hiding or closing a window.
 Previously, NVDA could stay silent and keep reporting the old window until focus moved again. (#20822, @nibarAhmed)
 
+#### Performance
+
+* Fixed an issue that could make NVDA progressively less responsive each time Windows Terminal, Windows Console, or a Microsoft Word document accessed via UI Automation regained focus. (#21326, @codeofdusk)
+
 #### Braille
 
 * HID braille displays connected via USB are now detected more reliably when they are plugged in. (#21294, @bramd)
@@ -62,8 +66,11 @@ Previously, NVDA could stay silent and keep reporting the old window until focus
 #### Web browsers
 
 * In Chromium-based web browsers, opening the context menu from browse mode with the applications key or `shift+f10` no longer bounces focus back to browse mode. (#18670, @nibarAhmed)
+* In web browsers such as Google Chrome and Microsoft Edge, switching between ARIA tabs with arrow keys no longer causes the newly selected tab to be announced twice. (#21166, @daarshnicsanjeev)
 
 #### Applications
+
+* In classic Microsoft Outlook and Microsoft Word with UI Automation enabled, pressing Down Arrow on the last line or pressing Control+End now reads the final line instead of an earlier line. (#21047, @chojiro)
 
 #### Add-on Store
 
@@ -206,7 +213,7 @@ It is not called for speech-only profile switches. (#21162, @cary-rowen)
 These are breaking API changes.
 Please open a GitHub issue if your add-on has an issue with updating to the new API.
 
-* Python has been updated to 3.15.2. (#21239)
+* Python has been updated to 3.15.3. (#21239, #21291)
   * `winBindings.advapi32.RegDeleteTree` has been removed in favour of the built-in `winreg.DeleteTree`.
 * APIs that wxWidgets deprecated in version 3.0 are no longer available.
 Refer to the [wxPython changelog](https://github.com/wxWidgets/Phoenix/blob/wxPython-4.3.1/CHANGES.rst) for details. (#20700, @LeonarddeR)
@@ -229,6 +236,7 @@ Overrides of these methods must call the superclass method or preserve its profi
 * `vision.providerBase.VisionEnhancementProviderSettings` no longer registers a `config.pre_configSave` callback.
 `vision.visionHandler.VisionHandler` saves settings for active providers only.
 Code editing inactive providers' settings must call `saveSettings()` explicitly. (#21162, @cary-rowen)
+* The `installer` and `gui.installerGui` modules have been removed without planned public replacement. (#20730)
 
 #### Deprecations
 

@@ -7,7 +7,7 @@
 Provides workarounds for controls such as identifying Start button, notification area and others.
 """
 
-from comtypes import COMError  # noqa: I001  # pyright: ignore[reportPrivateImportUsage]
+from comtypes import COMError  # noqa: I001
 import time
 from collections.abc import Callable
 import appModuleHandler
