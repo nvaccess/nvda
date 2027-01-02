@@ -63,6 +63,7 @@ Previously, NVDA could stay silent and keep reporting the old window until focus
 
 * In Chromium-based web browsers, opening the context menu from browse mode with the applications key or `shift+f10` no longer bounces focus back to browse mode. (#18670, @nibarAhmed)
 * In web browsers such as Google Chrome and Microsoft Edge, switching between ARIA tabs with arrow keys no longer causes the newly selected tab to be announced twice. (#21166, @daarshnicsanjeev)
+* Spin buttons which aren't edit fields, such as custom ones created with `role="spinbutton"`, are now included when navigating by form field with `f` and `shift+f`, and in the list of form fields in the Elements List. (#21161, @adityaanikam, @yu-miyamura500)
 
 #### Applications
 
