@@ -24,7 +24,7 @@ import itertools
 import contextlib
 from copy import deepcopy
 from collections import OrderedDict
-from configobj import ConfigObj
+from configobj import ConfigObj, Section
 from configobj.validate import Validator
 from logHandler import log
 import logging
@@ -603,6 +603,7 @@ class ConfigManager:
 				sect = profile[key]
 			sect.configspec = self.spec[key]
 			profile.validate(self.validator, section=sect)
+			_BaseOnlySection.convert(sect)
 
 		self._profileCache[None] = profile
 		self._handleProfileSwitch([profile])
@@ -1186,6 +1187,32 @@ class ConfigValidationData:
 	kwargs: dict[str, Any] = {}  # noqa: RUF012
 	# the default value, used when config is missing.
 	default = None  # converted to the appropriate type
+
+
+class _BaseOnlySection(Section):
+	"""A section of the base configuration which converts values set for feature flags to FeatureFlag objects.
+	Base only sections are returned directly from the base configuration,
+	so they don't benefit from the validation in AggregatedSection.
+	"""
+
+	_validator: Validator = Validator({"_featureFlag": _validateConfig_featureFlag})
+
+	@classmethod
+	def convert(cls, section: Section) -> None:
+		"""Convert a validated section and its subsections in place.
+
+		:param section: The section to convert.
+		"""
+		# ConfigObj always creates plain sections, and copying them would lose comments from the file.
+		section.__class__ = cls
+		for name in section.sections:
+			cls.convert(section[name])
+
+	def __setitem__(self, key: str, value: Any, unrepr: bool = False) -> None:
+		spec = self.configspec.get(key) if self.configspec else None
+		if isinstance(spec, str) and spec.startswith("_featureFlag("):
+			value = self._validator.check(spec, value)
+		super().__setitem__(key, value, unrepr)
 
 
 class AggregatedSection:

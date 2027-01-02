@@ -93,6 +93,7 @@ Please refer to [the developer guide](https://download.nvaccess.org/documentatio
       Existing diagnostics are recorded in `ty-baseline.json`, so only new diagnostics fail the check.
   * uv to 0.13.15. (#21302)
 * pyright is no longer used for static type checking. (#19393, @LeonarddeR)
+* Feature flags are now supported in configuration sections which only apply to the base configuration, such as `general`. (#17723, @KassaSana)
 
 #### Deprecations
 
