@@ -254,10 +254,11 @@ class CursorManager(documentBase.TextContainerObject, baseObject.ScriptableObjec
 			# Moving / reporting is quite costly, so we don't want to do it if there are more scripts waiting.
 			# Otherwise, NVDA could become unusable while it processes many backed up scripts.
 			return
-		oldInfo = self.makeTextInfo(posConstant)
-		info = oldInfo.copy()
+		oldInfo = self.makeTextInfo(textInfos.POSITION_SELECTION)
+		startInfo = oldInfo if posConstant == textInfos.POSITION_SELECTION else self.makeTextInfo(posConstant)
+		info = startInfo.copy()
 		info.collapse(end=self.isTextSelectionAnchoredAtStart)
-		if self.isTextSelectionAnchoredAtStart and not oldInfo.isCollapsed:
+		if self.isTextSelectionAnchoredAtStart and not startInfo.isCollapsed:
 			info.move(textInfos.UNIT_CHARACTER, -1)
 		if posUnit is not None:
 			# expand and collapse to ensure that we are aligned with the end of the intended unit
