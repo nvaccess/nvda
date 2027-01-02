@@ -9,7 +9,8 @@ In order to use touch features, NVDA must be installed on a touchscreen computer
 """
 
 import threading
-from functools import cached_property
+from collections.abc import Callable
+from functools import cached_property, wraps
 from typing import (
 	TYPE_CHECKING,
 	Self,
@@ -49,6 +50,7 @@ import winUser
 import inputCore
 import screenExplorer
 from logHandler import log
+import keyboardHandler
 import touchTracker
 from touchTracker import TouchAction, TouchEdge
 import core
@@ -299,6 +301,31 @@ _flickSequenceMap: dict[
 	): TouchAction.FLICK_DOWN_THEN_LEFT,
 }
 """Maps (firstFlickAction, secondFlickAction) to the corresponding sequential flick action."""
+
+
+def touchSelection(selectionKey: str) -> Callable:
+	"""Decorator factory for review-cursor scripts that gain selection behaviour in touch text mode.
+
+	Stack this below ``@scriptHandler.script`` on a review-cursor script.
+	When ``self._selectionMode`` is ``True`` the wrapped script sends *selectionKey*
+	to the focused application instead of moving the review cursor.
+
+	:param selectionKey: Key name accepted by
+	    :meth:`keyboardHandler.KeyboardInputGesture.fromName` to send when selection
+	    mode is active (e.g. ``"shift+rightArrow"``, ``"control+shift+rightArrow"``).
+	"""
+
+	def decorator(func: Callable) -> Callable:
+		@wraps(func)
+		def wrapper(self, gesture: inputCore.InputGesture) -> None:
+			if self._selectionMode:
+				keyboardHandler.KeyboardInputGesture.fromName(selectionKey).send()
+			else:
+				func(self, gesture)
+
+		return wrapper
+
+	return decorator
 
 
 class TouchInputGesture(inputCore.InputGesture):

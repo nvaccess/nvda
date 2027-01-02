@@ -6,6 +6,10 @@
 
 ### New Features
 
+* A touch selection mode has been added for touchscreens.
+  Triple-tap the screen to toggle selection mode on or off.
+  When active, text mode review flick gestures extend the text selection rather than only moving the review cursor.
+  Gestures are also available to copy, cut, paste, and select all text. (#11857, @kefaslungu)
 * A new setting in NVDA's Speech settings, "Speak selected text if it has fewer characters than", sets how long a selection NVDA speaks before it reports only the number of selected characters. (#21066, @cartertemm)
 * Added context menu and shortcuts support to the Symbol Pronunciation dialog. (#20692, @amirmahdifard)
 * In rich edit controls, NVDA now reports headings with their level and list items with their bullet or number. (#20982, @LeonarddeR)
