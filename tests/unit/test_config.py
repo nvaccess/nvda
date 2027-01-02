@@ -907,6 +907,59 @@ class Config_AggregatedSection_setitem(unittest.TestCase):
 		self.assertIs(self.testSection["foo"], valueOfDefaultFlag)
 
 
+class Config_BaseOnlySections_featureFlags(unittest.TestCase):
+	"""Ensure that feature flags work in sections which only apply to the base configuration."""
+
+	_FLAG_SPEC = 'featureFlag(optionsEnum="BoolFlag", behaviorOfDefault="enabled")'
+
+	def setUp(self):
+		for specSection in (confspec["general"], confspec["remote"]["ui"]):
+			specSection["testFlag"] = self._FLAG_SPEC
+			self.addCleanup(specSection.pop, "testFlag")
+		self.manager = ConfigManager()
+
+	def _assertFlag(self, flag: FeatureFlag, value: BoolFlag) -> None:
+		self.assertIsInstance(flag, FeatureFlag)
+		self.assertIs(flag.value, value)
+		self.assertIs(flag.behaviorOfDefault, BoolFlag.ENABLED)
+
+	def test_default(self):
+		self._assertFlag(self.manager["general"]["testFlag"], BoolFlag.DEFAULT)
+
+	def test_setString(self):
+		self.manager["general"]["testFlag"] = "DISABLED"
+		self._assertFlag(self.manager["general"]["testFlag"], BoolFlag.DISABLED)
+
+	def test_setFeatureFlag(self):
+		self.manager["general"]["testFlag"] = featureFlag._validateConfig_featureFlag(
+			"disabled",
+			optionsEnum="BoolFlag",
+			behaviorOfDefault="enabled",
+		)
+		self._assertFlag(self.manager["general"]["testFlag"], BoolFlag.DISABLED)
+
+	def test_setInvalid(self):
+		with self.assertRaises(configobj.validate.ValidateError):
+			self.manager["general"]["testFlag"] = "invalid"
+		self._assertFlag(self.manager["general"]["testFlag"], BoolFlag.DEFAULT)
+
+	def test_setInSubsection(self):
+		self.manager["remote"]["ui"]["testFlag"] = "DISABLED"
+		self._assertFlag(self.manager["remote"]["ui"]["testFlag"], BoolFlag.DISABLED)
+
+	def test_setAfterReset(self):
+		self.manager.reset(factoryDefaults=True)
+		self.manager["general"]["testFlag"] = "DISABLED"
+		self._assertFlag(self.manager["general"]["testFlag"], BoolFlag.DISABLED)
+
+	def test_writtenAsString(self):
+		self.manager["general"]["testFlag"] = "DISABLED"
+		self._assertFlag(self.manager["general"]["testFlag"], BoolFlag.DISABLED)
+		output = io.BytesIO()
+		self.manager.profiles[0].write(output)
+		self.assertIn(b"testFlag = DISABLED", output.getvalue())
+
+
 class Config_AggregatedSection_pollution(unittest.TestCase):
 	"""Ensure that config profiles don't get polluted with overridden values equal to the base config"""
 
