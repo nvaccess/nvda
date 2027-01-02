@@ -322,6 +322,7 @@ def touchSelection(selectionKey: str) -> Callable:
 				keyboardHandler.KeyboardInputGesture.fromName(selectionKey).send()
 			else:
 				func(self, gesture)
+
 		return wrapper
 
 	return decorator
