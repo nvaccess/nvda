@@ -53,6 +53,42 @@ class TestMove(unittest.TestCase):
 		cm.script_endOfLine(None)
 		self.assertEqual(cm.selectionOffsets, (1, 1))  # Caret at "b"
 
+	def _assertUnselectedOnJump(self, scriptName: str, expectedCaret: int, anchoredAtStart: bool = True):
+		"""Jump with "cde" selected, then check what is reported as unselected and where the caret lands."""
+		cm = CursorManager(text="abcdefghij", selection=(2, 5))
+		cm.isTextSelectionAnchoredAtStart = anchoredAtStart
+		with patch("cursorManager.speech.speakSelectionChange") as speakSelectionChange:
+			getattr(cm, scriptName)(None)
+		speakSelectionChange.assert_called_once()
+		oldInfo, newInfo = speakSelectionChange.call_args.args
+		self.assertEqual(oldInfo.text, "cde")
+		self.assertTrue(newInfo.isCollapsed)
+		self.assertEqual(cm.selectionOffsets, (expectedCaret, expectedCaret))
+
+	def test_topOfDocumentReportsUnselected(self):
+		"""#5549: jumping to the top reports the text that was unselected."""
+		self._assertUnselectedOnJump("script_topOfDocument", expectedCaret=0)
+		self._assertUnselectedOnJump("script_topOfDocument", expectedCaret=0, anchoredAtStart=False)
+
+	def test_bottomOfDocumentReportsUnselected(self):
+		"""#5549: jumping to the bottom reports the text that was unselected, and lands on the last character."""
+		self._assertUnselectedOnJump("script_bottomOfDocument", expectedCaret=9)
+		self._assertUnselectedOnJump("script_bottomOfDocument", expectedCaret=9, anchoredAtStart=False)
+
+	def test_topAndBottomOfDocumentWithoutSelection(self):
+		"""Jumping without a selection reports no selection change."""
+		cm = CursorManager(text="abcdefghij", selection=(4, 4))
+		with patch("cursorManager.speech.speakSelectionChange") as speakSelectionChange:
+			cm.script_bottomOfDocument(None)
+			self.assertEqual(cm.selectionOffsets, (9, 9))
+			cm.script_topOfDocument(None)
+			self.assertEqual(cm.selectionOffsets, (0, 0))
+		speakSelectionChange.assert_not_called()
+
+	def test_nextCharFromSelection(self):
+		"""Moving by character from a selection starts at its last character and reports the unselected text."""
+		self._assertUnselectedOnJump("script_moveByCharacter_forward", expectedCaret=5)
+
 
 class TestSelection(unittest.TestCase):
 	def test_selForward(self):

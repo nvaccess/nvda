@@ -124,6 +124,11 @@ class TestWordLineNavigation(unittest.TestCase):
 		text: str = "first\nlast\r"
 		obj: Mock = Mock()
 		obj.UIATextPattern.documentRange = _LineRange(text, 0, len(text))
+		# Caret at the start of the document, no selection.
+		obj.UIATextPattern.GetSelection.return_value = Mock(
+			length=1,
+			getElement=lambda index: _LineRange(text, 0, 0),
+		)
 		manager: Mock = Mock(isTextSelectionAnchoredAtStart=True)
 		manager.makeTextInfo.side_effect = lambda position: WordDocumentTextInfo(obj, position)
 		with (
